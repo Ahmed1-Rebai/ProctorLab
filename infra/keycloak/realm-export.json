@@ -1,0 +1,70 @@
+{
+  "realm": "proctorlab",
+  "displayName": "ProctorLab",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "roles": {
+    "realm": [
+      { "name": "admin", "description": "Institution administrator" },
+      { "name": "teacher", "description": "Creates exams and environments" },
+      { "name": "proctor", "description": "Monitors live sessions" },
+      { "name": "student", "description": "Takes exams" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "web",
+      "name": "ProctorLab web app",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:5173"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      }
+    },
+    {
+      "clientId": "dev-cli",
+      "name": "Local testing only: password grant for curl and scripts",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "teacher1",
+      "enabled": true,
+      "email": "teacher1@proctorlab.test",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Teacher",
+      "credentials": [{ "type": "password", "value": "teacher1", "temporary": false }],
+      "realmRoles": ["teacher"]
+    },
+    {
+      "username": "proctor1",
+      "enabled": true,
+      "email": "proctor1@proctorlab.test",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Proctor",
+      "credentials": [{ "type": "password", "value": "proctor1", "temporary": false }],
+      "realmRoles": ["proctor"]
+    },
+    {
+      "username": "student1",
+      "enabled": true,
+      "email": "student1@proctorlab.test",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Student",
+      "credentials": [{ "type": "password", "value": "student1", "temporary": false }],
+      "realmRoles": ["student"]
+    }
+  ]
+}
