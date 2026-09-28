@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: edge-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: platform-api
+              uri: http://localhost:8080
+              predicates:
+                - Path=/api/**,/ws/**,/v3/api-docs/**,/swagger-ui/**,/swagger-ui.html
+
+server:
+  port: 8000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

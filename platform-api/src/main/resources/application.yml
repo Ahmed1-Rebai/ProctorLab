@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: platform-api
+  datasource:
+    url: jdbc:postgresql://localhost:5432/proctorlab
+    username: proctorlab
+    password: proctorlab
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8081/realms/proctorlab
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

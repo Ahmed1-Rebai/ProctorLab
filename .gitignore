@@ -1,0 +1,28 @@
+# Maven
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+# Eclipse (m2e regenerates these from pom.xml)
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated
+.sts4-cache
+.springBeans
+bin/
+
+# IntelliJ / VS Code
+.idea
+*.iml
+.vscode/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local files
+*.log
+.env
+.env.*
