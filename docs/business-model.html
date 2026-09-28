@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ProctorLab Business Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* ProctorLab document system — shared by Papers 1–3 */
+:root{
+  --paper:#F3F5F9; --sheet:#FFFFFF; --sunk:#EBEFF5; --zone:#F7F9FC;
+  --ink:#0F172A; --ink-2:#465068; --ink-3:#77819A;
+  --rule:#D7DCE6; --rule-strong:#B6BFD0;
+  --brand:#2336B3; --brand-2:#3F55D9; --brand-soft:#E5E9FB; --on-brand:#FFFFFF;
+  --mark:#F7DE6E; --mark-ink:#0F172A;
+  --ok:#17784F; --ok-soft:#E1F2EA;
+  --warn:#A96200; --warn-soft:#FAEED7;
+  --risk:#BE2D38; --risk-soft:#FAE3E4;
+  --code-bg:#0E1526; --code-ink:#DCE3F0; --code-key:#9DB2FF; --code-str:#F2D479; --code-num:#7FD8B0; --code-com:#7F8AA3;
+  --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px -12px rgba(15,23,42,.18);
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media screen and (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0A0F1D; --sheet:#111829; --sunk:#0D1424; --zone:#0E1526;
+    --ink:#E6EAF3; --ink-2:#A6AFC4; --ink-3:#7A849B;
+    --rule:#232E46; --rule-strong:#35425F;
+    --brand:#93A4FF; --brand-2:#B3C0FF; --brand-soft:#1A2350; --on-brand:#0A0F1D;
+    --mark:#5A4C10; --mark-ink:#FFF3BF;
+    --ok:#4FC48D; --ok-soft:#0F2A1F;
+    --warn:#F1A640; --warn-soft:#2E2110;
+    --risk:#FF6E78; --risk-soft:#34151B;
+    --code-bg:#070B16;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0A0F1D; --sheet:#111829; --sunk:#0D1424; --zone:#0E1526;
+  --ink:#E6EAF3; --ink-2:#A6AFC4; --ink-3:#7A849B;
+  --rule:#232E46; --rule-strong:#35425F;
+  --brand:#93A4FF; --brand-2:#B3C0FF; --brand-soft:#1A2350; --on-brand:#0A0F1D;
+  --mark:#5A4C10; --mark-ink:#FFF3BF;
+  --ok:#4FC48D; --ok-soft:#0F2A1F;
+  --warn:#F1A640; --warn-soft:#2E2110;
+  --risk:#FF6E78; --risk-soft:#34151B;
+  --code-bg:#070B16;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--f-body); font-size:16.5px; line-height:1.62;
+  padding-inline:20px; padding-block:28px 64px;
+  font-feature-settings:"kern","liga";
+}
+a{color:var(--brand);text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:3px}
+.doc{max-width:1180px;margin-inline:auto;display:flex;flex-direction:column;gap:56px}
+.prose{max-width:74ch}
+p{margin:0}
+.stack{display:flex;flex-direction:column;gap:14px}
+.stack-lg{display:flex;flex-direction:column;gap:22px}
+strong{font-weight:600}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+:not(pre)>code{background:var(--sunk);border:1px solid var(--rule);border-radius:4px;padding:.05em .35em;white-space:nowrap}
+mark,.hl{background:linear-gradient(transparent 12%,var(--mark) 12%,var(--mark) 88%,transparent 88%);color:var(--mark-ink);padding:0 .12em}
+
+/* ── Cover sheet ─────────────────────────────── */
+.cover{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;box-shadow:var(--shadow);overflow:hidden}
+.cover-top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 28px;border-bottom:1px solid var(--rule);background:var(--zone)}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:750;font-size:18px;letter-spacing:.01em;color:var(--ink);font-stretch:108%}
+.brand svg{width:26px;height:26px;flex:none}
+.paper-no{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);display:flex;gap:18px;flex-wrap:wrap}
+.paper-no b{color:var(--ink);font-weight:500}
+.cover-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;padding:40px 28px 32px;align-items:start}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--brand)}
+h1{font-family:var(--f-display);font-weight:800;font-stretch:118%;font-size:clamp(2.3rem,5.2vw,3.9rem);line-height:1.02;letter-spacing:-.015em;margin:10px 0 18px;text-wrap:balance}
+.lede{font-size:clamp(1.05rem,1.6vw,1.22rem);line-height:1.55;color:var(--ink-2);max-width:62ch}
+.seal{width:132px;height:132px;color:var(--brand)}
+.fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--rule)}
+.field{padding:14px 28px 16px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:6px;min-width:0}
+.field:last-child{border-right:0}
+.field span{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.field b{font-family:var(--f-mono);font-weight:500;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+.boxes{display:flex;gap:3px}
+.boxes i{font-style:normal;width:22px;height:26px;border:1px solid var(--rule-strong);border-radius:2px;display:grid;place-items:center;font-family:var(--f-mono);font-size:13px;color:var(--ink);background:var(--sheet)}
+
+/* ── Contents ───────────────────────────────── */
+.toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 28px;padding:0;margin:0;list-style:none;border-top:1px solid var(--rule)}
+.toc li{border-bottom:1px solid var(--rule)}
+.toc a{display:flex;gap:14px;align-items:baseline;padding:10px 2px;color:var(--ink);text-decoration:none}
+.toc a:hover{color:var(--brand)}
+.toc .n{font-family:var(--f-mono);font-size:12px;color:var(--ink-3);min-width:2ch}
+
+/* ── Sections ───────────────────────────────── */
+section{display:flex;flex-direction:column;gap:22px;scroll-margin-top:24px}
+.sec-head{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:baseline;border-top:2px solid var(--ink);padding-top:14px}
+.sec-no{font-family:var(--f-mono);font-size:13px;color:var(--brand);letter-spacing:.06em}
+h2{font-family:var(--f-display);font-weight:760;font-stretch:108%;font-size:clamp(1.55rem,2.6vw,2.05rem);line-height:1.12;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.sec-head p{grid-column:2;color:var(--ink-2);max-width:70ch}
+h3{font-family:var(--f-body);font-weight:600;font-size:1.12rem;line-height:1.3;margin:0;text-wrap:balance}
+h4{font-family:var(--f-mono);font-weight:500;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin:0}
+ul.clean{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+ul.clean li::marker{color:var(--ink-3)}
+
+/* ── Figures ────────────────────────────────── */
+figure{margin:0;display:flex;flex-direction:column;gap:12px}
+.fig-frame{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:18px;overflow-x:auto}
+.fig-frame svg{display:block;width:100%;height:auto;min-width:760px}
+.fig-frame.narrow svg{min-width:560px}
+figcaption{font-size:14px;color:var(--ink-2);max-width:80ch}
+figcaption b{font-family:var(--f-mono);font-weight:500;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);margin-right:8px}
+
+/* SVG diagram vocabulary */
+.dg text{font-family:var(--f-body);fill:var(--ink);font-size:13px}
+.dg .t-title{font-weight:600;font-size:14.5px}
+.dg .t-sub{fill:var(--ink-2);font-size:12px}
+.dg .t-mono{font-family:var(--f-mono);font-size:11.5px;fill:var(--ink-2)}
+.dg .t-zone{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;fill:var(--ink-3)}
+.dg .t-label{font-family:var(--f-mono);font-size:11px;fill:var(--ink-2)}
+.dg .t-brand{fill:var(--brand)}
+.dg .t-risk{fill:var(--risk)}
+.dg .t-ok{fill:var(--ok)}
+.dg .t-warn{fill:var(--warn)}
+.dg .t-on{fill:var(--on-brand)}
+.dg .zone{fill:var(--zone);stroke:var(--rule-strong);stroke-width:1;stroke-dasharray:5 4}
+.dg .zone-risk{fill:var(--risk-soft);stroke:var(--risk);stroke-width:1;stroke-dasharray:5 4;fill-opacity:.55}
+.dg .node{fill:var(--sheet);stroke:var(--ink-3);stroke-width:1.2}
+.dg .node-strong{fill:var(--sheet);stroke:var(--ink);stroke-width:1.6}
+.dg .node-brand{fill:var(--brand-soft);stroke:var(--brand);stroke-width:1.6}
+.dg .node-fill{fill:var(--brand)}
+.dg .chip{fill:var(--sunk);stroke:var(--rule);stroke-width:1}
+.dg .edge{fill:none;stroke:var(--ink-2);stroke-width:1.4}
+.dg .edge-brand{fill:none;stroke:var(--brand);stroke-width:1.8}
+.dg .edge-dash{fill:none;stroke:var(--ink-3);stroke-width:1.3;stroke-dasharray:4 4}
+.dg .life{stroke:var(--rule-strong);stroke-width:1.2;stroke-dasharray:3 5}
+.dg .act{fill:var(--brand-soft);stroke:var(--brand);stroke-width:1}
+.dg .ah{fill:var(--ink-2)}
+.dg .ah-brand{fill:var(--brand)}
+.dg .dot-ok{fill:var(--ok)} .dg .dot-warn{fill:var(--warn)} .dg .dot-risk{fill:var(--risk)}
+.dg .grid-line{stroke:var(--rule);stroke-width:1}
+.dg .axis{stroke:var(--ink-2);stroke-width:1.4}
+
+/* ── Tables ─────────────────────────────────── */
+.table-wrap{overflow-x:auto;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.5}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--rule)}
+tr:last-child td{border-bottom:0}
+thead th{font-family:var(--f-mono);font-weight:500;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);background:var(--zone);white-space:nowrap}
+tbody th{font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td .sub{display:block;color:var(--ink-2);font-size:13.5px;margin-top:2px}
+.nowrap{white-space:nowrap}
+
+/* ── Tags, pills, chips ─────────────────────── */
+.tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:3px;white-space:nowrap;line-height:1.4}
+.tag.mvp{background:var(--brand);color:var(--on-brand)}
+.tag.road{background:transparent;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--rule-strong)}
+.tag.hyp{background:var(--warn-soft);color:var(--warn)}
+.tag.src{background:var(--ok-soft);color:var(--ok)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.risk{background:var(--risk-soft);color:var(--risk)}
+.ev{font-family:var(--f-mono);font-size:12px;font-weight:500;color:var(--ink);background:var(--sunk);border:1px solid var(--rule);border-radius:3px;padding:1px 6px;white-space:nowrap}
+
+/* ── Cards / grids ──────────────────────────── */
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:20px 20px 22px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card p{color:var(--ink-2);font-size:15px}
+.card .k{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.principle{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:start}
+.principle .glyph{grid-row:span 2;width:34px;height:34px;border-radius:5px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center}
+.principle .glyph svg{width:20px;height:20px}
+.principle p{color:var(--ink-2);font-size:15px}
+
+.note{display:grid;grid-template-columns:auto 1fr;gap:12px;background:var(--sunk);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;font-size:15px;color:var(--ink-2)}
+.note .tag{align-self:start;margin-top:2px}
+
+/* ── Code ───────────────────────────────────── */
+pre{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:6px;padding:18px 20px;overflow-x:auto;font-family:var(--f-mono);font-size:13px;line-height:1.6}
+pre .k{color:var(--code-key)} pre .s{color:var(--code-str)} pre .n{color:var(--code-num)} pre .c{color:var(--code-com);font-style:italic}
+.code-head{display:flex;justify-content:space-between;gap:12px;font-family:var(--f-mono);font-size:12px;color:var(--ink-2);padding:0 2px 8px}
+
+/* ── Footer ─────────────────────────────────── */
+.doc-foot{border-top:2px solid var(--ink);padding-top:18px;display:flex;flex-direction:column;gap:18px;font-size:14px;color:var(--ink-2)}
+.papers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.papers div{border:1px solid var(--rule);border-radius:5px;padding:12px 14px;background:var(--sheet);display:flex;flex-direction:column;gap:2px}
+.papers div.here{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.papers span{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.papers b{color:var(--ink);font-weight:600}
+.sources{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.sources li{overflow-wrap:anywhere}
+
+/* ── Responsive ─────────────────────────────── */
+@media (max-width:960px){
+  .grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .field:nth-child(3){border-right:0}
+  .field:nth-child(n+4){border-top:1px solid var(--rule)}
+  .field:last-child{grid-column:span 2}
+}
+@media (max-width:640px){
+  body{padding-inline:16px;font-size:16px}
+  .doc{gap:44px}
+  .cover-body{grid-template-columns:1fr;padding:28px 18px 24px}
+  .cover-top{padding:12px 18px}
+  .seal{width:96px;height:96px}
+  .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .field{padding:12px 18px}
+  .field:nth-child(3){border-right:1px solid var(--rule)}
+  .field:nth-child(2n){border-right:0}
+  .field:nth-child(n+3){border-top:1px solid var(--rule)}
+  .grid-2,.grid-3,.grid-4,.papers{grid-template-columns:1fr}
+  .sec-head{grid-template-columns:1fr}
+  .sec-head p{grid-column:1}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* ── Print / PDF (always light) ─────────────── */
+@page{size:A4;margin:13mm 12mm 14mm}
+@media print{
+  body{background:#fff;padding:0;font-size:10.5pt;line-height:1.5}
+  .doc{max-width:none;gap:26px}
+  .cover{box-shadow:none}
+  .fig-frame{padding:10px}
+  .fig-frame svg,.fig-frame.narrow svg{min-width:0}
+  figure,.card,.note,tr,.papers,.fields,.principle,pre{break-inside:avoid}
+  .sec-head{break-after:avoid}
+  .page-break{break-before:page}
+  a{color:var(--ink);text-decoration:none}
+  .table-wrap{overflow:visible}
+  table{font-size:9.5pt}
+  .toc{display:none}
+}
+
+/* ── Brand mark, seal, extra diagram vocabulary ── */
+.logo-bg{fill:var(--brand)}
+.logo-cell{fill:var(--on-brand);opacity:.45}
+.logo-cell.on{opacity:1}
+.seal .s-ring{font-family:var(--f-mono);font-size:10.5px;letter-spacing:2.2px;fill:currentColor}
+.seal .s-num{font-family:var(--f-display);font-weight:800;font-size:30px;font-stretch:112%;fill:currentColor}
+.seal .s-lab{font-family:var(--f-mono);font-size:9px;letter-spacing:1.8px;fill:currentColor}
+.dg .group{fill:var(--sunk);stroke:var(--ink-3);stroke-width:1.2}
+.dg .t-title-sm{font-weight:600;font-size:13px}
+.dg .t-hero{font-family:var(--f-display);font-weight:760;font-size:24px;font-stretch:110%}
+.dg .lbl-bg{fill:var(--sheet)}
+.dg .person{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-linecap:round}
+.dg .sysglyph{fill:none;stroke:var(--ink-2);stroke-width:1.4}
+.dg .bullet{fill:var(--brand)}
+.dg .step{fill:var(--ink)}
+.dg .t-step{font-family:var(--f-mono);font-size:10.5px;font-weight:500;fill:var(--paper)}
+
+
+/* ── Paper 2 specifics ── */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--rule);border-radius:6px;background:var(--sheet);overflow:hidden}
+.tile{padding:22px 24px 24px;display:flex;flex-direction:column;gap:8px;border-right:1px solid var(--rule);min-width:0}
+.tile:last-child{border-right:0}
+.tile .big{font-family:var(--f-display);font-weight:780;font-stretch:112%;font-size:clamp(2rem,3.6vw,2.7rem);line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.tile p{color:var(--ink-2);font-size:14.5px}
+.tile .tag{align-self:flex-start}
+
+.bmc{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-areas:
+  "kp kp ka ka vp vp cr cr cs cs"
+  "kp kp kr kr vp vp ch ch cs cs"
+  "co co co co co rv rv rv rv rv";
+  gap:1px;background:var(--ink);border:1px solid var(--ink);border-radius:4px;overflow:hidden}
+.bmc>div{background:var(--sheet);padding:14px 14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bmc h3{font-size:13px;font-family:var(--f-mono);font-weight:500;letter-spacing:.1em;text-transform:uppercase;display:flex;gap:8px;align-items:baseline;color:var(--ink)}
+.bmc h3 i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:11px;letter-spacing:0;flex:none}
+.bmc ul{margin:0;padding-left:1em;display:flex;flex-direction:column;gap:5px;font-size:13.5px;line-height:1.42;color:var(--ink-2)}
+.bmc ul li::marker{color:var(--ink-3)}
+.bmc b{color:var(--ink);font-weight:600}
+.bmc .kp{grid-area:kp}.bmc .ka{grid-area:ka}.bmc .kr{grid-area:kr}.bmc .vp{grid-area:vp;background:var(--brand-soft)}
+.bmc .cr{grid-area:cr}.bmc .ch{grid-area:ch}.bmc .cs{grid-area:cs}.bmc .co{grid-area:co}.bmc .rv{grid-area:rv}
+.bmc .vp h3 i{background:var(--brand);color:var(--on-brand)}
+.bmc .vp ul{color:var(--ink)}
+
+.persona .role{font-family:var(--f-display);font-weight:720;font-stretch:106%;font-size:1.15rem;line-height:1.2}
+.persona dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px}
+.persona dt{font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);padding-top:3px}
+.persona dd{margin:0;color:var(--ink-2)}
+
+.tier{gap:12px}
+.tier.featured{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.tier .price{font-family:var(--f-display);font-weight:780;font-stretch:110%;font-size:1.9rem;line-height:1.05;font-variant-numeric:tabular-nums}
+.tier .unit{font-size:13.5px;color:var(--ink-2)}
+.tier ul{margin:0;padding-left:1.05em;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--ink-2)}
+.tier .for{font-size:13px;color:var(--ink-3);border-top:1px solid var(--rule);padding-top:10px;margin-top:auto}
+
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;position:relative}
+.phase{padding:0 18px 0 0;display:flex;flex-direction:column;gap:10px;min-width:0}
+.phase .rail{display:flex;align-items:center;gap:0}
+.phase .rail b{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-family:var(--f-mono);font-weight:500;font-size:13px;flex:none}
+.phase .rail span{height:2px;background:var(--ink);flex:1}
+.phase:last-child .rail span{background:linear-gradient(90deg,var(--ink),transparent)}
+.phase .when{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--brand)}
+.phase p{color:var(--ink-2);font-size:14.5px}
+.phase ul{margin:0;padding-left:1.05em;font-size:14px;color:var(--ink-2);display:flex;flex-direction:column;gap:4px}
+
+tr.total td,tr.total th{border-top:2px solid var(--ink);font-weight:600}
+td.formula{font-family:var(--f-mono);font-size:12.5px;color:var(--ink-2)}
+
+@media (max-width:960px){
+  .bmc{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"cs vp" "ch cr" "rv rv" "kr ka" "kp kp" "co co"}
+  .phases{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:26px}
+  .phase:nth-child(2) .rail span{background:linear-gradient(90deg,var(--ink),transparent)}
+}
+@media (max-width:640px){
+  .tiles{grid-template-columns:1fr}
+  .tile{border-right:0;border-bottom:1px solid var(--rule)}
+  .tile:last-child{border-bottom:0}
+  .bmc{grid-template-columns:1fr;grid-template-areas:"cs" "vp" "ch" "cr" "rv" "kr" "ka" "kp" "co"}
+  .phases{grid-template-columns:1fr}
+  .phase .rail span{background:linear-gradient(90deg,var(--ink),transparent)}
+}
+@media print{
+  .bmc{grid-template-columns:repeat(10,minmax(0,1fr));grid-template-areas:
+    "kp kp ka ka vp vp cr cr cs cs" "kp kp kr kr vp vp ch ch cs cs" "co co co co co rv rv rv rv rv"}
+  .bmc ul{font-size:8pt}
+  .bmc h3{font-size:7.5pt}
+  .bmc>div{padding:8px}
+  .phases{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .phase .rail span{background:var(--ink)!important}
+  .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tile{border-right:1px solid var(--rule);border-bottom:0}
+}
+</style>
+
+<main class="doc">
+
+<!-- ═══════════════ COVER ═══════════════ -->
+<header class="cover">
+  <div class="cover-top">
+    <div class="brand">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><rect class="logo-bg" x="0" y="0" width="26" height="26" rx="6"/><rect class="logo-cell" x="5" y="5" width="4" height="4" rx="1"/><rect class="logo-cell" x="11" y="5" width="4" height="4" rx="1"/><rect class="logo-cell" x="17" y="5" width="4" height="4" rx="1"/><rect class="logo-cell" x="5" y="11" width="4" height="4" rx="1"/><rect class="logo-cell on" x="11" y="11" width="4" height="4" rx="1"/><rect class="logo-cell" x="17" y="11" width="4" height="4" rx="1"/><rect class="logo-cell" x="5" y="17" width="4" height="4" rx="1"/><rect class="logo-cell" x="11" y="17" width="4" height="4" rx="1"/><rect class="logo-cell" x="17" y="17" width="4" height="4" rx="1"/></svg>
+      ProctorLab
+    </div>
+    <div class="paper-no"><span>Paper <b>2</b> of 3</span><span>Business model</span></div>
+  </div>
+  <div class="cover-body">
+    <div>
+      <div class="eyebrow">Market · pricing · go-to-market</div>
+      <h1>Business Model</h1>
+      <p class="lede">Who pays for ProctorLab, why they would, what it costs to run one exam, and how the product grows from a single university course in Tunisia to a regional exam platform.</p>
+    </div>
+    <svg class="seal" viewBox="0 0 140 140" role="img" aria-label="ProctorLab seal, paper 2 of 3">
+      <defs><path id="seal-arc-2" d="M70,70 m-52,0 a52,52 0 1,1 104,0 a52,52 0 1,1 -104,0"/></defs>
+      <circle cx="70" cy="70" r="66" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <circle cx="70" cy="70" r="40" fill="none" stroke="currentColor" stroke-width="1"/>
+      <text class="s-ring"><textPath href="#seal-arc-2">PROCTORLAB · EXAM INTEGRITY · 2026 ·</textPath></text>
+      <text class="s-num" x="70" y="76" text-anchor="middle">02</text>
+      <text class="s-lab" x="70" y="92" text-anchor="middle">PAPER</text>
+    </svg>
+  </div>
+  <div class="fields">
+    <div class="field"><span>Document</span><div class="boxes"><i>B</i><i>I</i><i>Z</i><i>-</i><i>0</i><i>2</i></div></div>
+    <div class="field"><span>Version</span><b>1.0</b></div>
+    <div class="field"><span>Date</span><b>28 Sep 2026</b></div>
+    <div class="field"><span>Status</span><b>Hypotheses to validate</b></div>
+    <div class="field"><span>Reading time</span><b>14 min</b></div>
+  </div>
+</header>
+
+<nav aria-label="Contents">
+  <ol class="toc">
+    <li><a href="#summary"><span class="n">1</span>Summary</a></li>
+    <li><a href="#problem"><span class="n">2</span>The problem</a></li>
+    <li><a href="#solution"><span class="n">3</span>Value proposition</a></li>
+    <li><a href="#canvas"><span class="n">4</span>Business Model Canvas</a></li>
+    <li><a href="#customers"><span class="n">5</span>Customers and personas</a></li>
+    <li><a href="#competition"><span class="n">6</span>Competitive landscape</a></li>
+    <li><a href="#market"><span class="n">7</span>Market size</a></li>
+    <li><a href="#pricing"><span class="n">8</span>Pricing</a></li>
+    <li><a href="#economics"><span class="n">9</span>Unit economics</a></li>
+    <li><a href="#gtm"><span class="n">10</span>Go-to-market</a></li>
+    <li><a href="#kpis"><span class="n">11</span>Key metrics</a></li>
+    <li><a href="#risks"><span class="n">12</span>Risks and mitigations</a></li>
+  </ol>
+</nav>
+
+<!-- ═══════════════ 1 SUMMARY ═══════════════ -->
+<section id="summary">
+  <div class="sec-head"><span class="sec-no">01</span><h2>Summary</h2>
+    <p><strong>ProctorLab sells proctored exams in real development environments.</strong> A teacher ships one Docker image; every candidate gets an identical, offline copy of it inside a locked-down desktop client that detects extra screens, forbidden software and phones. Work is graded automatically at the deadline, and every flag comes with photo evidence for a human to confirm. The first market is Tunisian higher education, priced in dinars and hosted locally; company hiring follows.</p>
+  </div>
+  <div class="tiles">
+    <div class="tile">
+      <span class="big">US$ 869 M</span>
+      <p>Global online exam proctoring market in 2024, forecast to reach US$ 2.35 B by 2031 at 15.5 % a year.</p>
+      <span class="tag src">Source 1</span>
+    </div>
+    <div class="tile">
+      <span class="big">324,564</span>
+      <p>University students in Tunisia in 2024–25 (272,884 public, 51,680 private) across 289 institutions.</p>
+      <span class="tag src">Source 2</span>
+    </div>
+    <div class="tile">
+      <span class="big">≈ € 0.11</span>
+      <p>Estimated cost to run one two-hour proctored coding exam for one candidate, infrastructure included.</p>
+      <span class="tag hyp">Estimate · section 9</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ 2 PROBLEM ═══════════════ -->
+<section id="problem">
+  <div class="sec-head"><span class="sec-no">02</span><h2>The problem</h2>
+    <p>Universities have moved assessment online or into mixed formats, but the tools they can afford were built for multiple-choice quizzes, not for examining how a student actually builds software.</p>
+  </div>
+  <div class="grid-2">
+    <div class="card"><span class="k">Integrity</span><h3>Online exams are easy to game</h3><p>A second screen, a phone on the lap, a messaging app or an AI assistant in another window. A browser quiz sees none of them, and teachers are left with suspicion they cannot act on.</p></div>
+    <div class="card"><span class="k">Realism</span><h3>Coding exams test the wrong thing</h3><p>Puzzles in a browser editor, or local setups where every laptop differs and the internet is one tab away. Examining real work, such as a Spring Boot API with a database, fairly is almost impossible today.</p></div>
+    <div class="card"><span class="k">Workload</span><h3>Grading does not scale</h3><p>Project exams are graded by hand, often over several days, with no consistent record of what each student did during the exam.</p></div>
+    <div class="card"><span class="k">Access</span><h3>Existing tools are priced for other markets</h3><p>Reported prices run from US$ 3–5 per automated exam to US$ 12.60 for the first hour of live proctoring (source 3), billed in dollars, rarely available in French or Arabic, with data hosted abroad.</p></div>
+  </div>
+</section>
+
+<!-- ═══════════════ 3 VALUE ═══════════════ -->
+<section id="solution">
+  <div class="sec-head"><span class="sec-no">03</span><h2>Value proposition</h2>
+    <p>For a teacher running a coding exam for 120 students, here is what changes.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Step</th><th>Today</th><th>With ProctorLab</th></tr></thead>
+      <tbody>
+        <tr><th>Setup</th><td>Lab machines imaged by IT, or students' own laptops that all differ.</td><td>One Docker image; every candidate gets an identical copy that is ready at the start time.</td></tr>
+        <tr><th>Capacity</th><td>Limited by the number of lab seats, so the exam runs in several shifts.</td><td>Limited by cloud capacity, reserved and pre-warmed before the session.</td></tr>
+        <tr><th>Internet and AI</th><td>Blocked by network rules at best, open at worst.</td><td>The workspace has no network at all. Dependencies are installed in advance.</td></tr>
+        <tr><th>Supervision</th><td>Invigilators walking between rows, or nothing online.</td><td>Device checks, on-device AI and a live dashboard for one proctor per session.</td></tr>
+        <tr><th>Grading</th><td>By hand, over days.</td><td>Hidden tests run at the deadline; the teacher reviews scores and code in minutes.</td></tr>
+        <tr><th>Evidence</th><td>An invigilator's memory.</td><td>A timeline of flags with photos, and a logged decision for each one.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════ 4 CANVAS ═══════════════ -->
+<section id="canvas" class="page-break">
+  <div class="sec-head"><span class="sec-no">04</span><h2>Business Model Canvas</h2>
+    <p>The nine building blocks on one page. Numbers follow the usual reading order of the canvas, from customers to costs.</p>
+  </div>
+  <figure data-export="business-model-canvas">
+    <div class="bmc" role="img" aria-label="Business Model Canvas for ProctorLab">
+      <div class="kp"><h3><i>8</i>Key partners</h3><ul>
+        <li><b>Pilot universities</b> and engineering schools</li>
+        <li>Local cloud or hosting provider for <b>data residency</b></li>
+        <li>University identity providers (SSO)</li>
+        <li>Moodle community and LMS integrators</li>
+        <li>Bootcamps and certification bodies for content</li>
+        <li>Code-signing authority for the desktop client</li></ul></div>
+      <div class="ka"><h3><i>7</i>Key activities</h3><ul>
+        <li>Harden the Secure Client and AI detection</li>
+        <li>Run workspace capacity at exam peaks</li>
+        <li>Maintain the environment template library</li>
+        <li>Exam-day support and onboarding</li></ul></div>
+      <div class="kr"><h3><i>6</i>Key resources</h3><ul>
+        <li>Proctoring engine: checks, models, risk scoring</li>
+        <li>Workspace orchestration and grading platform</li>
+        <li>Templates and exam item library</li>
+        <li>Pilot references and compliance documents</li></ul></div>
+      <div class="vp"><h3><i>2</i>Value propositions</h3><ul>
+        <li><b>OnVUE-style integrity</b> without certification-industry prices</li>
+        <li><b>Real, identical, offline dev environments</b> for every candidate</li>
+        <li><b>Automatic grading</b> with hidden tests at the deadline</li>
+        <li><b>Evidence-based review</b>: AI flags, humans decide</li>
+        <li>Local hosting, prices in dinars, French / Arabic / English</li></ul></div>
+      <div class="cr"><h3><i>4</i>Customer relationships</h3><ul>
+        <li>Self-service freemium for teachers</li>
+        <li>Guided onboarding for campus contracts</li>
+        <li>Exam-day support line</li>
+        <li>Teacher community sharing templates</li></ul></div>
+      <div class="ch"><h3><i>3</i>Channels</h3><ul>
+        <li>Pilot course, then word of mouth across departments</li>
+        <li>Direct sales to deans and IT directors</li>
+        <li>Academic events and hackathons</li>
+        <li>Bootcamp and training-centre partners</li></ul></div>
+      <div class="cs"><h3><i>1</i>Customer segments</h3><ul>
+        <li><b>Universities and engineering schools</b>, Tunisia first</li>
+        <li>Private schools, bootcamps and training centres</li>
+        <li>Companies hiring developers</li>
+        <li>Certification and professional exam bodies</li></ul></div>
+      <div class="co"><h3><i>9</i>Cost structure</h3><ul>
+        <li><b>Engineering salaries</b>, the largest cost</li>
+        <li>Workspace compute, concentrated at exam peaks</li>
+        <li>Object storage for evidence, capped by retention</li>
+        <li>Exam-day support, code-signing certificates, legal and compliance</li></ul></div>
+      <div class="rv"><h3><i>5</i>Revenue streams</h3><ul>
+        <li><b>Campus subscription</b> per active student per year</li>
+        <li>Pay per candidate for occasional exams and hiring</li>
+        <li>Add-ons: live human proctoring, longer retention, premium templates</li>
+        <li>On-premise licence and setup services</li></ul></div>
+    </div>
+    <figcaption><b>Figure 1</b>ProctorLab Business Model Canvas. The highlighted block is the value proposition that every other block exists to deliver.</figcaption>
+  </figure>
+</section>
+
+<!-- ═══════════════ 5 CUSTOMERS ═══════════════ -->
+<section id="customers">
+  <div class="sec-head"><span class="sec-no">05</span><h2>Customers and personas</h2>
+    <p>The teacher adopts the product, the institution pays for it, and the candidate has to trust it. Each needs a different reason to say yes. The personas below are illustrative and will be replaced by interview findings from the pilot.</p>
+  </div>
+  <div class="grid-2">
+    <div class="card persona">
+      <span class="k">Champion · adopts</span>
+      <div class="role">Java teacher, faculty of sciences</div>
+      <dl>
+        <dt>Context</dt><dd>120 students, two lab exams a semester, computer rooms too small to seat everyone at once.</dd>
+        <dt>Pain</dt><dd>Three days of grading per exam. Suspects AI-written answers but has no evidence.</dd>
+        <dt>Wins</dt><dd>One environment for all, grading in minutes, a flag timeline to act on.</dd>
+      </dl>
+    </div>
+    <div class="card persona">
+      <span class="k">Buyer · pays</span>
+      <div class="role">Head of IT, private engineering school</div>
+      <dl>
+        <dt>Context</dt><dd>Runs exam infrastructure for several programmes and answers to the dean.</dd>
+        <dt>Pain</dt><dd>Exam days that break, data stored abroad, prices in dollars.</dd>
+        <dt>Wins</dt><dd>Per-student price in dinars, SSO, local hosting, a support line on exam day.</dd>
+      </dl>
+    </div>
+    <div class="card persona">
+      <span class="k">Buyer · pays per candidate</span>
+      <div class="role">Technical recruiter, software company</div>
+      <dl>
+        <dt>Context</dt><dd>Screens dozens of remote developers for each opening.</dd>
+        <dt>Pain</dt><dd>Take-home tests are done by friends or chatbots; puzzle tests do not show real skill.</dd>
+        <dt>Wins</dt><dd>A real project task in a monitored environment, with a report per candidate.</dd>
+      </dl>
+    </div>
+    <div class="card persona">
+      <span class="k">User · must trust</span>
+      <div class="role">Third-year student, candidate</div>
+      <dl>
+        <dt>Context</dt><dd>Sits the exam on a personal laptop with ordinary home bandwidth.</dd>
+        <dt>Pain</dt><dd>Fear of being flagged unfairly, and of cameras recording at home.</dd>
+        <dt>Wins</dt><dd>Clear rules, AI that runs on the laptop, humans who decide, data deleted after 30 days.</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ 6 COMPETITION ═══════════════ -->
+<section id="competition">
+  <div class="sec-head"><span class="sec-no">06</span><h2>Competitive landscape</h2>
+    <p>Existing products are strong on one axis. Proctoring tools lock the device but give candidates a quiz or a toy editor; coding platforms and cloud IDEs give real tooling but little or no exam control. ProctorLab aims at the empty corner.</p>
+  </div>
+  <figure data-export="competitive-map">
+    <div class="fig-frame narrow">
+      <svg class="dg" viewBox="0 0 760 520" role="img" aria-label="Positioning map. Proctoring tools such as Pearson OnVUE, Respondus, Proctorio, Honorlock and Safe Exam Browser sit high on exam integrity but low on environment realism. HackerRank and CodeSignal sit in the middle. GitHub Codespaces and Coder are high on realism but low on integrity. ProctorLab targets the top-right corner.">
+        <line class="grid-line" x1="405" y1="30" x2="405" y2="450" style="stroke-dasharray:4 5"/>
+        <line class="grid-line" x1="90" y1="240" x2="720" y2="240" style="stroke-dasharray:4 5"/>
+        <rect x="405" y="30" width="315" height="210" style="fill:var(--brand-soft);opacity:.55"/>
+        <line class="axis" x1="90" y1="450" x2="720" y2="450"/>
+        <line class="axis" x1="90" y1="450" x2="90" y2="30"/>
+        <text class="t-zone" x="390" y="50" text-anchor="end">SECURE, NOT REAL</text>
+        <text class="t-zone t-brand" x="706" y="50" text-anchor="end">TARGET: SECURE AND REAL</text>
+        <text class="t-zone" x="104" y="436">NEITHER</text>
+        <text class="t-zone" x="706" y="436" text-anchor="end">REAL, NO EXAM CONTROL</text>
+        <circle cx="184" cy="64" r="6" style="fill:var(--ink-2)"/><text x="196" y="68">Pearson OnVUE</text>
+        <circle cx="166" cy="131" r="6" style="fill:var(--ink-2)"/><text x="178" y="135">Respondus LockDown + Monitor</text>
+        <circle cx="216" cy="156" r="6" style="fill:var(--ink-2)"/><text x="228" y="160">Proctorio · Honorlock</text>
+        <circle cx="153" cy="206" r="6" style="fill:var(--ink-2)"/><text x="165" y="210">Safe Exam Browser</text>
+        <circle cx="430" cy="257" r="6" style="fill:var(--ink-2)"/><text x="442" y="261">HackerRank · CodeSignal</text>
+        <circle cx="657" cy="400" r="6" style="fill:var(--ink-2)"/><text x="645" y="404" text-anchor="end">GitHub Codespaces · Coder</text>
+        <circle cx="632" cy="97" r="15" style="fill:none;stroke:var(--brand);stroke-width:1.6"/>
+        <circle cx="632" cy="97" r="7" style="fill:var(--brand)"/>
+        <text class="t-title t-brand" x="632" y="134" text-anchor="middle">ProctorLab</text>
+        <text class="t-label t-brand" x="632" y="150" text-anchor="middle">design target</text>
+        <text class="t-label" x="96" y="470">low</text>
+        <text class="t-label" x="714" y="470" text-anchor="end">high</text>
+        <text class="t-title-sm" x="405" y="500" text-anchor="middle">Environment realism: can the teacher ship any toolchain?</text>
+        <text class="t-label" x="80" y="446" text-anchor="end">low</text>
+        <text class="t-label" x="80" y="40" text-anchor="end">high</text>
+        <text class="t-title-sm" transform="rotate(-90 44 240)" x="44" y="240" text-anchor="middle">Exam integrity: device, identity, AI</text>
+      </svg>
+    </div>
+    <figcaption><b>Figure 2</b>Qualitative positioning by the ProctorLab team, based on public product descriptions in September 2026. It is not a measured benchmark, and ProctorLab's point is a design target that the pilot must confirm.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Category</th><th>Examples</th><th>What they do well</th><th>Gap ProctorLab fills</th></tr></thead>
+      <tbody>
+        <tr><th>Certification proctoring</th><td>Pearson OnVUE</td><td>Strict check-in, single-monitor rule, human proctors.</td><td>Built for certification vendors, not for a teacher's own exam or development environment.</td></tr>
+        <tr><th>Academic proctoring</th><td>Proctorio, Honorlock, Respondus</td><td>LMS integration, automated AI review, lockdown browsers.</td><td>Quiz-oriented. No per-candidate development environment. Priced in USD.</td></tr>
+        <tr><th>Lockdown browser</th><td>Safe Exam Browser (open source)</td><td>Free, widely used, strong kiosk mode.</td><td>No camera analysis, no coding environment, no grading.</td></tr>
+        <tr><th>Coding assessment</th><td>HackerRank, CodeSignal</td><td>Large question banks, automatic scoring, hiring workflows.</td><td>Predefined stacks rather than any teacher image; corporate pricing.</td></tr>
+        <tr><th>Cloud dev environments</th><td>GitHub Codespaces, Coder</td><td>Real, reproducible environments from a definition file.</td><td>No exam controls, no proctoring, no deadline freeze.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════ 7 MARKET ═══════════════ -->
+<section id="market">
+  <div class="sec-head"><span class="sec-no">07</span><h2>Market size</h2>
+    <p>Top-down figures come from published sources. The beachhead and the three-year target are ProctorLab's own hypotheses and are labelled as such.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Level</th><th>Definition</th><th class="num">Size</th><th>Basis</th></tr></thead>
+      <tbody>
+        <tr><th>TAM</th><td>Global online exam proctoring</td><td class="num">US$ 869 M → 2.35 B</td><td>2024 value and 2031 forecast, 15.5 % CAGR. <span class="tag src">Source 1</span></td></tr>
+        <tr><th>SAM</th><td>Tunisian higher education, all students</td><td class="num">324,564 students</td><td>2024–25 enrolment, 289 institutions. <span class="tag src">Source 2</span></td></tr>
+        <tr><th>SAM value</th><td>Theoretical ceiling if every Tunisian student were on the Campus plan</td><td class="num">≈ 3.9 M TND / yr</td><td>324,564 × 12 TND. <span class="tag hyp">Hypothesis</span></td></tr>
+        <tr><th>SOM</th><td>Year-3 target: 10 institutions, 15,000 active students</td><td class="num">≈ 180 k TND / yr</td><td>4.6 % of Tunisian students, before hiring revenue. <span class="tag hyp">Hypothesis</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note"><span class="tag warn">Note</span><p>Analyst estimates of the proctoring market differ between research firms; most 2025 figures fall between roughly US$ 0.8 B and US$ 1.0 B with growth of 15–17 % a year. The Insight Partners figure is used here because it states both its base year and its method.</p></div>
+</section>
+
+<!-- ═══════════════ 8 PRICING ═══════════════ -->
+<section id="pricing">
+  <div class="sec-head"><span class="sec-no">08</span><h2>Pricing</h2>
+    <p>Priced below the reported international rates (source 3) and in the customer's currency. Every price here is a hypothesis to test in the pilot phase. Conversions assume 1 € ≈ 3.4 TND.</p>
+  </div>
+  <div class="grid-4">
+    <div class="card tier">
+      <span class="k">Free · teacher</span>
+      <div class="price">0 TND</div>
+      <span class="unit">for one teacher</span>
+      <ul><li>Up to 30 candidates per exam</li><li>3 exams a month</li><li>Browser mode with camera AI</li><li>Template library</li><li>7-day evidence retention</li></ul>
+      <p class="for">For: bottom-up adoption by teachers.</p>
+    </div>
+    <div class="card tier featured">
+      <span class="k">Campus · institution</span>
+      <div class="price">12 TND</div>
+      <span class="unit">per active student per year (≈ € 3.5)</span>
+      <ul><li>Secure Client with full device checks</li><li>Custom Docker environments</li><li>Automatic grading and gradebook</li><li>SSO and LMS export</li><li>30-day retention, exam-day support</li></ul>
+      <p class="for">For: universities and schools. <span class="tag hyp">Hypothesis</span></p>
+    </div>
+    <div class="card tier">
+      <span class="k">Pay per exam · occasional</span>
+      <div class="price">1.5 TND</div>
+      <span class="unit">per candidate per exam (≈ € 0.44)</span>
+      <ul><li>Everything in Campus for one session</li><li>No annual commitment</li><li>Ideal for resits and entrance exams</li></ul>
+      <p class="for">For: training centres, one-off sessions. <span class="tag hyp">Hypothesis</span></p>
+    </div>
+    <div class="card tier">
+      <span class="k">Hiring · companies</span>
+      <div class="price">€ 9</div>
+      <span class="unit">per assessed candidate</span>
+      <ul><li>Real project tasks</li><li>Identity check at start</li><li>Candidate report with evidence</li><li>ATS export (roadmap)</li></ul>
+      <p class="for">For: technical recruiters. <span class="tag hyp">Hypothesis</span></p>
+    </div>
+  </div>
+  <div class="note"><span class="tag road">Add-ons</span><p>Live human proctoring billed per hour, extended evidence retention, premium environment templates, and an on-premise licence (annual, quoted per institution) for public universities that must keep data in their own data centre.</p></div>
+</section>
+
+<!-- ═══════════════ 9 ECONOMICS ═══════════════ -->
+<section id="economics">
+  <div class="sec-head"><span class="sec-no">09</span><h2>Unit economics</h2>
+    <p>The cost of one candidate sitting one two-hour coding exam. The server price is published; the density and overhead figures are assumptions that the semester load test will replace with measurements.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Line</th><th>Assumption</th><th>Formula</th><th class="num">€ per candidate</th></tr></thead>
+      <tbody>
+        <tr><th>Server</th><td>Hetzner CCX43: 16 dedicated vCPU, 64 GB RAM, € 0.4423 per hour <span class="tag src">Source 4</span></td><td class="formula">—</td><td class="num">—</td></tr>
+        <tr><th>Density</th><td>28 workspaces of 1 vCPU / 2 GB per server (56 GB usable, bursty CPU) <span class="tag hyp">Assumption</span></td><td class="formula">—</td><td class="num">—</td></tr>
+        <tr><th>Workspace compute</th><td>2 h exam + 15 min pre-warm + 15 min grading and teardown</td><td class="formula">0.4423 × 2.5 h ÷ 28</td><td class="num">0.040</td></tr>
+        <tr><th>Peak inefficiency</th><td>Idle capacity equal to used capacity: servers start early and are not always full <span class="tag hyp">Assumption</span></td><td class="formula">+ 100 % of the line above</td><td class="num">0.040</td></tr>
+        <tr><th>Evidence storage</th><td>About 10 MB of photos, kept 30 days</td><td class="formula">object storage</td><td class="num">&lt; 0.001</td></tr>
+        <tr><th>Grading run</th><td>One sandbox, 1–2 CPU-minutes</td><td class="formula">sandbox time</td><td class="num">0.001</td></tr>
+        <tr><th>Platform overhead</th><td>API, database, queue, monitoring: € 150 a month over 5,000 candidate-exams <span class="tag hyp">Assumption</span></td><td class="formula">150 ÷ 5,000</td><td class="num">0.030</td></tr>
+        <tr class="total"><th>Total</th><td colspan="2">Cost of goods per candidate-exam</td><td class="num">≈ 0.11</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="grid-3">
+    <div class="card"><span class="k">Pay per exam</span><h3>≈ 75 % gross margin</h3><p>Price ≈ € 0.44 against a cost of ≈ € 0.11 per candidate-exam.</p></div>
+    <div class="card"><span class="k">Campus</span><h3>≈ 81 % gross margin</h3><p>≈ € 3.53 per student per year against six proctored exams at ≈ € 0.11 each.</p></div>
+    <div class="card"><span class="k">What moves it most</span><h3>Workspace density</h3><p>Doubling density to 56 per server lowers the compute line by half. The load test measures it directly.</p></div>
+  </div>
+</section>
+
+<!-- ═══════════════ 10 GTM ═══════════════ -->
+<section id="gtm">
+  <div class="sec-head"><span class="sec-no">10</span><h2>Go-to-market</h2>
+    <p>Start where the product was born, prove it with numbers, then sell to the institutions that decide fastest.</p>
+  </div>
+  <figure data-export="go-to-market">
+    <div class="phases">
+      <div class="phase"><div class="rail"><b>1</b><span></span></div><span class="when">Oct 2026 – Jan 2027</span><h3>Pilot</h3>
+        <p>Run the MVP in the author's own Web Services course.</p>
+        <ul><li>Measure time to IDE, false flags, grading hours saved</li><li>Publish a case study</li></ul></div>
+      <div class="phase"><div class="rail"><b>2</b><span></span></div><span class="when">Feb – Jun 2027</span><h3>Seed</h3>
+        <p>Free pilots in three departments or faculties.</p>
+        <ul><li>Grow the template library with teachers</li><li>Personal data declaration and processing agreement</li></ul></div>
+      <div class="phase"><div class="rail"><b>3</b><span></span></div><span class="when">Academic year 2027–28</span><h3>First revenue</h3>
+        <p>Campus contracts with private engineering schools, which decide faster than public universities.</p>
+        <ul><li>SSO and LMS export</li><li>Local hosting partner</li></ul></div>
+      <div class="phase"><div class="rail"><b>4</b><span></span></div><span class="when">2028–29</span><h3>Expand</h3>
+        <p>Maghreb and francophone Africa, the hiring product, and an on-premise edition.</p>
+        <ul><li>Kubernetes deployment</li><li>Live human proctoring add-on</li></ul></div>
+    </div>
+    <figcaption><b>Figure 3</b>Go-to-market phases. Each phase starts only when the previous one has produced its evidence: usage numbers, a case study, then paying references.</figcaption>
+  </figure>
+</section>
+
+<!-- ═══════════════ 11 KPIs ═══════════════ -->
+<section id="kpis">
+  <div class="sec-head"><span class="sec-no">11</span><h2>Key metrics</h2>
+    <p>Targets are hypotheses for the pilot and the first paid year.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Metric</th><th>Why it matters</th><th>Target</th></tr></thead>
+      <tbody>
+        <tr><th>Candidate-exams per month</th><td>The single measure of usage that drives both revenue and cost.</td><td class="nowrap">North-star metric</td></tr>
+        <tr><th>Flag precision</th><td>Share of flags that reviewers confirm. Low precision destroys trust.</td><td class="nowrap">≥ 70 % in pilot</td></tr>
+        <tr><th>Exam-day incident rate</th><td>Sessions disturbed by a platform failure.</td><td class="nowrap">&lt; 1 % of sessions</td></tr>
+        <tr><th>Grading time saved</th><td>The teacher's main reason to come back.</td><td class="nowrap">Days → &lt; 1 h of review</td></tr>
+        <tr><th>Cost per candidate-exam</th><td>Keeps prices affordable in dinars.</td><td class="nowrap">≤ € 0.15</td></tr>
+        <tr><th>Pilot → paid conversion</th><td>Proves institutions will pay after a free trial.</td><td class="nowrap">1 in 3 pilots</td></tr>
+        <tr><th>Net revenue retention</th><td>Institutions add students and programmes over time.</td><td class="nowrap">≥ 100 % by year 3</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════ 12 RISKS ═══════════════ -->
+<section id="risks">
+  <div class="sec-head"><span class="sec-no">12</span><h2>Risks and mitigations</h2>
+    <p>The risks that could stop adoption, and what the product and the business do about each.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr><th>Privacy and biometric data</th><td><span class="tag risk">High</span></td><td>Face images are sensitive data under the GDPR (Article 9 when used to identify a person) and Tunisian Organic Law 2004-63. Explicit consent, AI on the device, photos instead of video, 30-day deletion, local hosting and a data processing agreement template.</td></tr>
+        <tr><th>False flags hurt students</th><td><span class="tag risk">High</span></td><td>AI never decides. Calibration at check-in, adjustable thresholds, an appeal path, and flag precision tracked as a key metric.</td></tr>
+        <tr><th>Exam-day failure at peak</th><td><span class="tag risk">High</span></td><td>Pre-warmed pools, admission control when capacity is short, autosave every five minutes, automatic deadline extension after an outage.</td></tr>
+        <tr><th>Cheaters adapt</th><td><span class="tag warn">Medium</span></td><td>Server-side checks that do not trust the client, frequent client updates, randomised items, human review of high-risk sessions.</td></tr>
+        <tr><th>Weak student hardware or bandwidth</th><td><span class="tag warn">Medium</span></td><td>System check days before the exam, low-frame-rate AI mode, events buffered and resent when the connection returns.</td></tr>
+        <tr><th>Slow public-sector sales</th><td><span class="tag warn">Medium</span></td><td>Start with private schools and teacher-led freemium; public universities through the on-premise edition.</td></tr>
+        <tr><th>A large vendor copies the idea</th><td><span class="tag ok">Lower</span></td><td>Stay focused on real environments, local prices, languages and hosting, where large vendors are least likely to compete.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<footer class="doc-foot">
+  <div class="papers">
+    <div><span>Paper 1</span><b>System Architecture</b>Containers, flows, decisions</div>
+    <div class="here"><span>Paper 2</span><b>Business Model</b>This document</div>
+    <div><span>Paper 3</span><b>Features</b>Candidate journey, catalog, cheat matrix</div>
+  </div>
+  <div class="stack">
+    <h4>Sources</h4>
+    <ol class="sources">
+      <li>The Insight Partners via GlobeNewswire, “With 15.5% CAGR, Online Exam Proctoring Market Size to Gain USD 2.34 Billion by 2031”, 22 May 2025 (US$ 868.95 M in 2024): <a href="https://www.globenewswire.com/news-release/2025/05/22/3086803/0/en/With-15-5-CAGR-Online-Exam-Proctoring-Market-Size-to-Gain-USD-2-34-Billion-by-2031-The-Insight-Partners.html">globenewswire.com</a></li>
+      <li>Gnet news, reporting the Ministry of Higher Education indicators for 2024–2025: <a href="https://news.gnet.tn/enseignement-superieur-pres-de-273-000-etudiants-dans-le-public-pour-lannee-2024-2025/">news.gnet.tn</a></li>
+      <li>EduLegit, “Online Proctoring Cost Breakdown: Per-Student vs. Per-Exam Pricing Models Explained”, 17 August 2026: <a href="https://edulegit.com/blog/online-proctoring-cost-breakdown/">edulegit.com/blog/online-proctoring-cost-breakdown</a></li>
+      <li>Hetzner Docs, “Price Adjustment 15 June 2026” (CCX43: € 0.4423 per hour): <a href="https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/">docs.hetzner.com</a></li>
+      <li>Pearson VUE, “Testing requirements for OnVUE online exams”: <a href="https://www.pearsonvue.com/us/en/onvue/requirements.html">pearsonvue.com/us/en/onvue/requirements.html</a></li>
+      <li>Regulation (EU) 2016/679 (GDPR), Article 9, processing of special categories of personal data: <a href="https://gdpr-info.eu/art-9-gdpr/">gdpr-info.eu/art-9-gdpr</a></li>
+      <li>Loi organique n° 2004-63 du 27 juillet 2004 portant sur la protection des données à caractère personnel (Tunisia).</li>
+    </ol>
+  </div>
+  <p>ProctorLab · Web Services course project · 2026–27 · Document BIZ-02 v1.0. Prices, targets and conversion rates in this paper are hypotheses unless a source is given.</p>
+</footer>
+
+</main>
+
+</html>

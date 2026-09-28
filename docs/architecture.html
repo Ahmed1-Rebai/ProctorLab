@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ProctorLab Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* ProctorLab document system — shared by Papers 1–3 */
+:root{
+  --paper:#F3F5F9; --sheet:#FFFFFF; --sunk:#EBEFF5; --zone:#F7F9FC;
+  --ink:#0F172A; --ink-2:#465068; --ink-3:#77819A;
+  --rule:#D7DCE6; --rule-strong:#B6BFD0;
+  --brand:#2336B3; --brand-2:#3F55D9; --brand-soft:#E5E9FB; --on-brand:#FFFFFF;
+  --mark:#F7DE6E; --mark-ink:#0F172A;
+  --ok:#17784F; --ok-soft:#E1F2EA;
+  --warn:#A96200; --warn-soft:#FAEED7;
+  --risk:#BE2D38; --risk-soft:#FAE3E4;
+  --code-bg:#0E1526; --code-ink:#DCE3F0; --code-key:#9DB2FF; --code-str:#F2D479; --code-num:#7FD8B0; --code-com:#7F8AA3;
+  --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px -12px rgba(15,23,42,.18);
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media screen and (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0A0F1D; --sheet:#111829; --sunk:#0D1424; --zone:#0E1526;
+    --ink:#E6EAF3; --ink-2:#A6AFC4; --ink-3:#7A849B;
+    --rule:#232E46; --rule-strong:#35425F;
+    --brand:#93A4FF; --brand-2:#B3C0FF; --brand-soft:#1A2350; --on-brand:#0A0F1D;
+    --mark:#5A4C10; --mark-ink:#FFF3BF;
+    --ok:#4FC48D; --ok-soft:#0F2A1F;
+    --warn:#F1A640; --warn-soft:#2E2110;
+    --risk:#FF6E78; --risk-soft:#34151B;
+    --code-bg:#070B16;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0A0F1D; --sheet:#111829; --sunk:#0D1424; --zone:#0E1526;
+  --ink:#E6EAF3; --ink-2:#A6AFC4; --ink-3:#7A849B;
+  --rule:#232E46; --rule-strong:#35425F;
+  --brand:#93A4FF; --brand-2:#B3C0FF; --brand-soft:#1A2350; --on-brand:#0A0F1D;
+  --mark:#5A4C10; --mark-ink:#FFF3BF;
+  --ok:#4FC48D; --ok-soft:#0F2A1F;
+  --warn:#F1A640; --warn-soft:#2E2110;
+  --risk:#FF6E78; --risk-soft:#34151B;
+  --code-bg:#070B16;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--f-body); font-size:16.5px; line-height:1.62;
+  padding-inline:20px; padding-block:28px 64px;
+  font-feature-settings:"kern","liga";
+}
+a{color:var(--brand);text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:3px}
+.doc{max-width:1180px;margin-inline:auto;display:flex;flex-direction:column;gap:56px}
+.prose{max-width:74ch}
+p{margin:0}
+.stack{display:flex;flex-direction:column;gap:14px}
+.stack-lg{display:flex;flex-direction:column;gap:22px}
+strong{font-weight:600}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+:not(pre)>code{background:var(--sunk);border:1px solid var(--rule);border-radius:4px;padding:.05em .35em;white-space:nowrap}
+mark,.hl{background:linear-gradient(transparent 12%,var(--mark) 12%,var(--mark) 88%,transparent 88%);color:var(--mark-ink);padding:0 .12em}
+
+/* ── Cover sheet ─────────────────────────────── */
+.cover{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;box-shadow:var(--shadow);overflow:hidden}
+.cover-top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 28px;border-bottom:1px solid var(--rule);background:var(--zone)}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:750;font-size:18px;letter-spacing:.01em;color:var(--ink);font-stretch:108%}
+.brand svg{width:26px;height:26px;flex:none}
+.paper-no{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);display:flex;gap:18px;flex-wrap:wrap}
+.paper-no b{color:var(--ink);font-weight:500}
+.cover-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;padding:40px 28px 32px;align-items:start}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--brand)}
+h1{font-family:var(--f-display);font-weight:800;font-stretch:118%;font-size:clamp(2.3rem,5.2vw,3.9rem);line-height:1.02;letter-spacing:-.015em;margin:10px 0 18px;text-wrap:balance}
+.lede{font-size:clamp(1.05rem,1.6vw,1.22rem);line-height:1.55;color:var(--ink-2);max-width:62ch}
+.seal{width:132px;height:132px;color:var(--brand)}
+.fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--rule)}
+.field{padding:14px 28px 16px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:6px;min-width:0}
+.field:last-child{border-right:0}
+.field span{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.field b{font-family:var(--f-mono);font-weight:500;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+.boxes{display:flex;gap:3px}
+.boxes i{font-style:normal;width:22px;height:26px;border:1px solid var(--rule-strong);border-radius:2px;display:grid;place-items:center;font-family:var(--f-mono);font-size:13px;color:var(--ink);background:var(--sheet)}
+
+/* ── Contents ───────────────────────────────── */
+.toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 28px;padding:0;margin:0;list-style:none;border-top:1px solid var(--rule)}
+.toc li{border-bottom:1px solid var(--rule)}
+.toc a{display:flex;gap:14px;align-items:baseline;padding:10px 2px;color:var(--ink);text-decoration:none}
+.toc a:hover{color:var(--brand)}
+.toc .n{font-family:var(--f-mono);font-size:12px;color:var(--ink-3);min-width:2ch}
+
+/* ── Sections ───────────────────────────────── */
+section{display:flex;flex-direction:column;gap:22px;scroll-margin-top:24px}
+.sec-head{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:baseline;border-top:2px solid var(--ink);padding-top:14px}
+.sec-no{font-family:var(--f-mono);font-size:13px;color:var(--brand);letter-spacing:.06em}
+h2{font-family:var(--f-display);font-weight:760;font-stretch:108%;font-size:clamp(1.55rem,2.6vw,2.05rem);line-height:1.12;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.sec-head p{grid-column:2;color:var(--ink-2);max-width:70ch}
+h3{font-family:var(--f-body);font-weight:600;font-size:1.12rem;line-height:1.3;margin:0;text-wrap:balance}
+h4{font-family:var(--f-mono);font-weight:500;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin:0}
+ul.clean{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+ul.clean li::marker{color:var(--ink-3)}
+
+/* ── Figures ────────────────────────────────── */
+figure{margin:0;display:flex;flex-direction:column;gap:12px}
+.fig-frame{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:18px;overflow-x:auto}
+.fig-frame svg{display:block;width:100%;height:auto;min-width:760px}
+.fig-frame.narrow svg{min-width:560px}
+figcaption{font-size:14px;color:var(--ink-2);max-width:80ch}
+figcaption b{font-family:var(--f-mono);font-weight:500;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);margin-right:8px}
+
+/* SVG diagram vocabulary */
+.dg text{font-family:var(--f-body);fill:var(--ink);font-size:13px}
+.dg .t-title{font-weight:600;font-size:14.5px}
+.dg .t-sub{fill:var(--ink-2);font-size:12px}
+.dg .t-mono{font-family:var(--f-mono);font-size:11.5px;fill:var(--ink-2)}
+.dg .t-zone{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;fill:var(--ink-3)}
+.dg .t-label{font-family:var(--f-mono);font-size:11px;fill:var(--ink-2)}
+.dg .t-brand{fill:var(--brand)}
+.dg .t-risk{fill:var(--risk)}
+.dg .t-ok{fill:var(--ok)}
+.dg .t-warn{fill:var(--warn)}
+.dg .t-on{fill:var(--on-brand)}
+.dg .zone{fill:var(--zone);stroke:var(--rule-strong);stroke-width:1;stroke-dasharray:5 4}
+.dg .zone-risk{fill:var(--risk-soft);stroke:var(--risk);stroke-width:1;stroke-dasharray:5 4;fill-opacity:.55}
+.dg .node{fill:var(--sheet);stroke:var(--ink-3);stroke-width:1.2}
+.dg .node-strong{fill:var(--sheet);stroke:var(--ink);stroke-width:1.6}
+.dg .node-brand{fill:var(--brand-soft);stroke:var(--brand);stroke-width:1.6}
+.dg .node-fill{fill:var(--brand)}
+.dg .chip{fill:var(--sunk);stroke:var(--rule);stroke-width:1}
+.dg .edge{fill:none;stroke:var(--ink-2);stroke-width:1.4}
+.dg .edge-brand{fill:none;stroke:var(--brand);stroke-width:1.8}
+.dg .edge-dash{fill:none;stroke:var(--ink-3);stroke-width:1.3;stroke-dasharray:4 4}
+.dg .life{stroke:var(--rule-strong);stroke-width:1.2;stroke-dasharray:3 5}
+.dg .act{fill:var(--brand-soft);stroke:var(--brand);stroke-width:1}
+.dg .ah{fill:var(--ink-2)}
+.dg .ah-brand{fill:var(--brand)}
+.dg .dot-ok{fill:var(--ok)} .dg .dot-warn{fill:var(--warn)} .dg .dot-risk{fill:var(--risk)}
+.dg .grid-line{stroke:var(--rule);stroke-width:1}
+.dg .axis{stroke:var(--ink-2);stroke-width:1.4}
+
+/* ── Tables ─────────────────────────────────── */
+.table-wrap{overflow-x:auto;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.5}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--rule)}
+tr:last-child td{border-bottom:0}
+thead th{font-family:var(--f-mono);font-weight:500;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);background:var(--zone);white-space:nowrap}
+tbody th{font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td .sub{display:block;color:var(--ink-2);font-size:13.5px;margin-top:2px}
+.nowrap{white-space:nowrap}
+
+/* ── Tags, pills, chips ─────────────────────── */
+.tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:3px;white-space:nowrap;line-height:1.4}
+.tag.mvp{background:var(--brand);color:var(--on-brand)}
+.tag.road{background:transparent;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--rule-strong)}
+.tag.hyp{background:var(--warn-soft);color:var(--warn)}
+.tag.src{background:var(--ok-soft);color:var(--ok)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.risk{background:var(--risk-soft);color:var(--risk)}
+.ev{font-family:var(--f-mono);font-size:12px;font-weight:500;color:var(--ink);background:var(--sunk);border:1px solid var(--rule);border-radius:3px;padding:1px 6px;white-space:nowrap}
+
+/* ── Cards / grids ──────────────────────────── */
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:20px 20px 22px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card p{color:var(--ink-2);font-size:15px}
+.card .k{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.principle{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:start}
+.principle .glyph{grid-row:span 2;width:34px;height:34px;border-radius:5px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center}
+.principle .glyph svg{width:20px;height:20px}
+.principle p{color:var(--ink-2);font-size:15px}
+
+.note{display:grid;grid-template-columns:auto 1fr;gap:12px;background:var(--sunk);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;font-size:15px;color:var(--ink-2)}
+.note .tag{align-self:start;margin-top:2px}
+
+/* ── Code ───────────────────────────────────── */
+pre{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:6px;padding:18px 20px;overflow-x:auto;font-family:var(--f-mono);font-size:13px;line-height:1.6}
+pre .k{color:var(--code-key)} pre .s{color:var(--code-str)} pre .n{color:var(--code-num)} pre .c{color:var(--code-com);font-style:italic}
+.code-head{display:flex;justify-content:space-between;gap:12px;font-family:var(--f-mono);font-size:12px;color:var(--ink-2);padding:0 2px 8px}
+
+/* ── Footer ─────────────────────────────────── */
+.doc-foot{border-top:2px solid var(--ink);padding-top:18px;display:flex;flex-direction:column;gap:18px;font-size:14px;color:var(--ink-2)}
+.papers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.papers div{border:1px solid var(--rule);border-radius:5px;padding:12px 14px;background:var(--sheet);display:flex;flex-direction:column;gap:2px}
+.papers div.here{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.papers span{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.papers b{color:var(--ink);font-weight:600}
+.sources{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.sources li{overflow-wrap:anywhere}
+
+/* ── Responsive ─────────────────────────────── */
+@media (max-width:960px){
+  .grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .field:nth-child(3){border-right:0}
+  .field:nth-child(n+4){border-top:1px solid var(--rule)}
+  .field:last-child{grid-column:span 2}
+}
+@media (max-width:640px){
+  body{padding-inline:16px;font-size:16px}
+  .doc{gap:44px}
+  .cover-body{grid-template-columns:1fr;padding:28px 18px 24px}
+  .cover-top{padding:12px 18px}
+  .seal{width:96px;height:96px}
+  .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .field{padding:12px 18px}
+  .field:nth-child(3){border-right:1px solid var(--rule)}
+  .field:nth-child(2n){border-right:0}
+  .field:nth-child(n+3){border-top:1px solid var(--rule)}
+  .grid-2,.grid-3,.grid-4,.papers{grid-template-columns:1fr}
+  .sec-head{grid-template-columns:1fr}
+  .sec-head p{grid-column:1}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* ── Print / PDF (always light) ─────────────── */
+@page{size:A4;margin:13mm 12mm 14mm}
+@media print{
+  body{background:#fff;padding:0;font-size:10.5pt;line-height:1.5}
+  .doc{max-width:none;gap:26px}
+  .cover{box-shadow:none}
+  .fig-frame{padding:10px}
+  .fig-frame svg,.fig-frame.narrow svg{min-width:0}
+  figure,.card,.note,tr,.papers,.fields,.principle,pre{break-inside:avoid}
+  .sec-head{break-after:avoid}
+  .page-break{break-before:page}
+  a{color:var(--ink);text-decoration:none}
+  .table-wrap{overflow:visible}
+  table{font-size:9.5pt}
+  .toc{display:none}
+}
+
+/* ── Brand mark, seal, extra diagram vocabulary ── */
+.logo-bg{fill:var(--brand)}
+.logo-cell{fill:var(--on-brand);opacity:.45}
+.logo-cell.on{opacity:1}
+.seal .s-ring{font-family:var(--f-mono);font-size:10.5px;letter-spacing:2.2px;fill:currentColor}
+.seal .s-num{font-family:var(--f-display);font-weight:800;font-size:30px;font-stretch:112%;fill:currentColor}
+.seal .s-lab{font-family:var(--f-mono);font-size:9px;letter-spacing:1.8px;fill:currentColor}
+.dg .group{fill:var(--sunk);stroke:var(--ink-3);stroke-width:1.2}
+.dg .t-title-sm{font-weight:600;font-size:13px}
+.dg .t-hero{font-family:var(--f-display);font-weight:760;font-size:24px;font-stretch:110%}
+.dg .lbl-bg{fill:var(--sheet)}
+.dg .person{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-linecap:round}
+.dg .sysglyph{fill:none;stroke:var(--ink-2);stroke-width:1.4}
+.dg .bullet{fill:var(--brand)}
+.dg .step{fill:var(--ink)}
+.dg .t-step{font-family:var(--f-mono);font-size:10.5px;font-weight:500;fill:var(--paper)}
+
+</style>
+
+<main class="doc">
+
+<!-- ═══════════════ COVER ═══════════════ -->
+<header class="cover">
+  <div class="cover-top">
+    <div class="brand">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><rect class="logo-bg" x="0" y="0" width="26" height="26" rx="6"/><rect class="logo-cell" x="5" y="5" width="4" height="4" rx="1"/><rect class="logo-cell" x="11" y="5" width="4" height="4" rx="1"/><rect class="logo-cell" x="17" y="5" width="4" height="4" rx="1"/><rect class="logo-cell" x="5" y="11" width="4" height="4" rx="1"/><rect class="logo-cell on" x="11" y="11" width="4" height="4" rx="1"/><rect class="logo-cell" x="17" y="11" width="4" height="4" rx="1"/><rect class="logo-cell" x="5" y="17" width="4" height="4" rx="1"/><rect class="logo-cell" x="11" y="17" width="4" height="4" rx="1"/><rect class="logo-cell" x="17" y="17" width="4" height="4" rx="1"/></svg>
+      ProctorLab
+    </div>
+    <div class="paper-no"><span>Paper <b>1</b> of 3</span><span>Architecture</span></div>
+  </div>
+  <div class="cover-body">
+    <div>
+      <div class="eyebrow">System design · semester MVP baseline</div>
+      <h1>System Architecture</h1>
+      <p class="lede">How ProctorLab runs a proctored exam inside a real development environment: from the candidate's webcam and desktop, through the edge and the core services, to an isolated workspace that is frozen and graded at the deadline.</p>
+    </div>
+    <svg class="seal" viewBox="0 0 140 140" role="img" aria-label="ProctorLab seal, paper 1 of 3">
+      <defs><path id="seal-arc-1" d="M70,70 m-52,0 a52,52 0 1,1 104,0 a52,52 0 1,1 -104,0"/></defs>
+      <circle cx="70" cy="70" r="66" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <circle cx="70" cy="70" r="40" fill="none" stroke="currentColor" stroke-width="1"/>
+      <text class="s-ring"><textPath href="#seal-arc-1">PROCTORLAB · EXAM INTEGRITY · 2026 ·</textPath></text>
+      <text class="s-num" x="70" y="76" text-anchor="middle">01</text>
+      <text class="s-lab" x="70" y="92" text-anchor="middle">PAPER</text>
+    </svg>
+  </div>
+  <div class="fields">
+    <div class="field"><span>Document</span><div class="boxes"><i>A</i><i>R</i><i>C</i><i>-</i><i>0</i><i>1</i></div></div>
+    <div class="field"><span>Version</span><b>1.0</b></div>
+    <div class="field"><span>Date</span><b>28 Sep 2026</b></div>
+    <div class="field"><span>Status</span><b>Design baseline</b></div>
+    <div class="field"><span>Reading time</span><b>18 min</b></div>
+  </div>
+</header>
+
+<nav aria-label="Contents">
+  <ol class="toc">
+    <li><a href="#overview"><span class="n">1</span>Overview and principles</a></li>
+    <li><a href="#context"><span class="n">2</span>System context</a></li>
+    <li><a href="#containers"><span class="n">3</span>Containers and trust zones</a></li>
+    <li><a href="#flows"><span class="n">4</span>Key flows</a></li>
+    <li><a href="#contracts"><span class="n">5</span>API and data contracts</a></li>
+    <li><a href="#data"><span class="n">6</span>Data model</a></li>
+    <li><a href="#stack"><span class="n">7</span>Technology stack</a></li>
+    <li><a href="#deployment"><span class="n">8</span>Deployment</a></li>
+    <li><a href="#decisions"><span class="n">9</span>Architecture decisions</a></li>
+    <li><a href="#quality"><span class="n">10</span>Quality targets</a></li>
+  </ol>
+</nav>
+
+<!-- ═══════════════ 1 OVERVIEW ═══════════════ -->
+<section id="overview">
+  <div class="sec-head"><span class="sec-no">01</span><h2>Overview and principles</h2>
+    <p>ProctorLab is a multi-tenant SaaS for exams that must be both trustworthy and realistic. A teacher defines the exam and, for coding tasks, the exact development environment as a Docker image. Each candidate takes the exam in a locked-down desktop client that checks the device and runs AI proctoring locally, while coding happens in a personal, offline copy of the teacher's environment.</p>
+  </div>
+  <div class="grid-2">
+    <div class="card principle">
+      <div class="glyph"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 L17 5 V10 C17 14 14 17 10 18 C6 17 3 14 3 10 V5 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+      <h3>Isolate what can hurt the host</h3>
+      <p>Only the Runner Node talks to the Docker socket. A bug in the public API can never start or inspect containers directly.</p>
+    </div>
+    <div class="card principle">
+      <div class="glyph"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="6.5" cy="10" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 10 H18 M15 10 V13 M18 10 V12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+      <h3>Never trust the client alone</h3>
+      <p>Client events are signed and numbered. The server raises its own flags when a client goes silent, skips a sequence number or reports an outdated version.</p>
+    </div>
+    <div class="card principle">
+      <div class="glyph"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8 C7 4.5 13 4.5 17 8 M5.5 11 C8 9 12 9 14.5 11 M8 14 C9.2 13.2 10.8 13.2 12 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 3 L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+      <h3>Offline by construction</h3>
+      <p>Workspaces run with no network interface. Dependencies are baked into the image at build time, so AI assistants and web searches are blocked by design.</p>
+    </div>
+    <div class="card principle">
+      <div class="glyph"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 6 V10 L13 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+      <h3>Asynchronous by default</h3>
+      <p>Builds, pre-warming and grading return <code>202 Accepted</code> and report progress through messages, so an exam-day peak queues work instead of failing requests.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ 2 CONTEXT ═══════════════ -->
+<section id="context">
+  <div class="sec-head"><span class="sec-no">02</span><h2>System context</h2>
+    <p>Four kinds of people use ProctorLab, and three outside systems surround it. Identity federation with university accounts and grade sync with the LMS come after the semester MVP.</p>
+  </div>
+  <figure id="fig-context" data-export="architecture-context">
+    <div class="fig-frame">
+      <svg class="dg" viewBox="0 0 1100 424" role="img" aria-label="System context: candidates, teachers, proctors and institution admins use ProctorLab, which delegates login to an identity provider, sends email and exports grades to an LMS.">
+        <defs>
+          <marker id="f1-a" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+        </defs>
+        <!-- actors -->
+        <g>
+          <rect class="node" x="24" y="36" width="220" height="64" rx="5"/>
+          <circle class="person" cx="54" cy="60" r="7"/><path class="person" d="M42,82 Q54,66 66,82"/>
+          <text class="t-title" x="80" y="64">Candidate</text><text class="t-sub" x="80" y="82">student or job applicant</text>
+
+          <rect class="node" x="24" y="132" width="220" height="64" rx="5"/>
+          <circle class="person" cx="54" cy="156" r="7"/><path class="person" d="M42,178 Q54,162 66,178"/>
+          <text class="t-title" x="80" y="160">Teacher</text><text class="t-sub" x="80" y="178">exams &amp; environments</text>
+
+          <rect class="node" x="24" y="228" width="220" height="64" rx="5"/>
+          <circle class="person" cx="54" cy="252" r="7"/><path class="person" d="M42,274 Q54,258 66,274"/>
+          <text class="t-title" x="80" y="256">Proctor</text><text class="t-sub" x="80" y="274">watches sessions live</text>
+
+          <rect class="node" x="24" y="324" width="220" height="64" rx="5"/>
+          <circle class="person" cx="54" cy="348" r="7"/><path class="person" d="M42,370 Q54,354 66,370"/>
+          <text class="t-title" x="80" y="352">Institution admin</text><text class="t-sub" x="80" y="370">users, plan, data policy</text>
+        </g>
+        <!-- actor edges -->
+        <path class="edge" d="M244,68 H404" marker-end="url(#f1-a)"/><text class="t-label" x="324" y="61" text-anchor="middle">takes exams</text>
+        <path class="edge" d="M244,164 H404" marker-end="url(#f1-a)"/><text class="t-label" x="324" y="157" text-anchor="middle">builds, reviews</text>
+        <path class="edge" d="M244,260 H404" marker-end="url(#f1-a)"/><text class="t-label" x="324" y="253" text-anchor="middle">monitors, flags</text>
+        <path class="edge" d="M244,356 H404" marker-end="url(#f1-a)"/><text class="t-label" x="324" y="349" text-anchor="middle">administers</text>
+        <!-- system -->
+        <rect class="node-brand" x="404" y="36" width="292" height="352" rx="6"/>
+        <text class="t-zone t-brand" x="424" y="64">SAAS · MULTI-TENANT</text>
+        <text class="t-hero" x="424" y="96">ProctorLab</text>
+        <text class="t-sub" x="424" y="120">Proctored exams in real</text>
+        <text class="t-sub" x="424" y="137">development environments</text>
+        <line class="grid-line" x1="424" y1="156" x2="676" y2="156"/>
+        <g>
+          <rect class="bullet" x="424" y="176" width="6" height="6" rx="1"/><text x="440" y="183">Exam sessions and scheduling</text>
+          <rect class="bullet" x="424" y="204" width="6" height="6" rx="1"/><text x="440" y="211">Device integrity checks</text>
+          <rect class="bullet" x="424" y="232" width="6" height="6" rx="1"/><text x="440" y="239">On-device AI proctoring</text>
+          <rect class="bullet" x="424" y="260" width="6" height="6" rx="1"/><text x="440" y="267">Live proctor dashboard</text>
+          <rect class="bullet" x="424" y="288" width="6" height="6" rx="1"/><text x="440" y="295">Per-candidate dev workspaces</text>
+          <rect class="bullet" x="424" y="316" width="6" height="6" rx="1"/><text x="440" y="323">Automatic grading</text>
+          <rect class="bullet" x="424" y="344" width="6" height="6" rx="1"/><text x="440" y="351">Integrity review and reports</text>
+        </g>
+        <!-- externals -->
+        <path class="edge-dash" d="M696,116 H856" marker-end="url(#f1-a)"/><text class="t-label" x="776" y="109" text-anchor="middle">delegates login</text>
+        <path class="edge" d="M696,212 H856" marker-end="url(#f1-a)"/><text class="t-label" x="776" y="205" text-anchor="middle">sends mail</text>
+        <path class="edge-dash" d="M696,308 H856" marker-end="url(#f1-a)"/><text class="t-label" x="776" y="301" text-anchor="middle">exports grades</text>
+        <g>
+          <rect class="node" x="856" y="84" width="220" height="64" rx="5"/>
+          <rect class="sysglyph" x="870" y="104" width="22" height="18" rx="2"/><line class="sysglyph" x1="870" y1="109" x2="892" y2="109"/>
+          <text class="t-title" x="904" y="112">Identity provider</text><text class="t-sub" x="904" y="130">university SSO · roadmap</text>
+
+          <rect class="node" x="856" y="180" width="220" height="64" rx="5"/>
+          <rect class="sysglyph" x="870" y="200" width="22" height="18" rx="2"/><line class="sysglyph" x1="870" y1="205" x2="892" y2="205"/>
+          <text class="t-title" x="904" y="208">Email service</text><text class="t-sub" x="904" y="226">invitations, results</text>
+
+          <rect class="node" x="856" y="276" width="220" height="64" rx="5"/>
+          <rect class="sysglyph" x="870" y="296" width="22" height="18" rx="2"/><line class="sysglyph" x1="870" y1="301" x2="892" y2="301"/>
+          <text class="t-title" x="904" y="304">LMS (Moodle)</text><text class="t-sub" x="904" y="322">grade sync · roadmap</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>Figure 1</b>System context. Solid arrows exist in the semester MVP; dashed arrows are roadmap integrations. Candidates never use the web app to sit an exam: they are handed over to the Secure Client.</figcaption>
+  </figure>
+</section>
+
+<!-- ═══════════════ 3 CONTAINERS ═══════════════ -->
+<section id="containers">
+  <div class="sec-head"><span class="sec-no">03</span><h2>Containers and trust zones</h2>
+    <p>Five zones separate what ProctorLab trusts from what it does not. Every arrow crossing a zone boundary is authenticated, and the only component allowed to create containers sits alone in the execution zone.</p>
+  </div>
+  <figure id="fig-containers" data-export="architecture-containers">
+    <div class="fig-frame">
+      <svg class="dg" viewBox="0 0 1200 620" role="img" aria-label="Container diagram. The Secure Client and Web App talk only to the Edge Gateway. The gateway routes to the Platform API, Keycloak, MinIO and, with a workspace token, to each candidate's workspace. The Platform API exchanges commands and events with the Runner Node through RabbitMQ. Only the Runner Node controls the Docker Engine, which runs grading sandboxes and workspaces with no network.">
+        <defs>
+          <marker id="f2-a" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+          <marker id="f2-b" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-brand"/></marker>
+        </defs>
+
+        <!-- zones -->
+        <rect class="zone-risk" x="16" y="36" width="200" height="336" rx="8"/>
+        <text class="t-zone t-risk" x="30" y="56">CANDIDATE DEVICE</text>
+        <text class="t-zone t-risk" x="30" y="366">UNTRUSTED ZONE</text>
+        <rect class="zone" x="16" y="396" width="200" height="164" rx="8"/>
+        <text class="t-zone" x="30" y="416">STAFF BROWSER</text>
+        <rect class="zone" x="312" y="36" width="172" height="524" rx="8"/>
+        <text class="t-zone" x="326" y="56">EDGE · PUBLIC</text>
+        <rect class="zone" x="536" y="36" width="400" height="524" rx="8"/>
+        <text class="t-zone" x="550" y="56">CORE · PRIVATE NETWORK</text>
+        <rect class="zone" x="996" y="36" width="188" height="568" rx="8"/>
+        <text class="t-zone" x="1010" y="56">EXECUTION · ISOLATED</text>
+
+        <!-- Secure Client -->
+        <rect class="node-strong" x="30" y="72" width="172" height="280" rx="5"/>
+        <text class="t-title" x="44" y="98">Secure Client</text>
+        <text class="t-sub" x="44" y="116">Electron + React</text>
+        <line class="grid-line" x1="44" y1="130" x2="188" y2="130"/>
+        <text class="t-mono" x="44" y="154">kiosk lockdown</text>
+        <text class="t-mono" x="44" y="174">display scan</text>
+        <text class="t-mono" x="44" y="194">process scan</text>
+        <text class="t-mono" x="44" y="214">VM · virtual cam</text>
+        <text class="t-mono" x="44" y="234">on-device AI</text>
+        <text class="t-mono" x="44" y="254">signed events</text>
+        <text class="t-mono" x="44" y="274">10 s heartbeat</text>
+        <text class="t-mono" x="44" y="314">embedded IDE</text>
+
+        <!-- Web App -->
+        <rect class="node" x="30" y="432" width="172" height="108" rx="5"/>
+        <text class="t-title" x="44" y="458">Web App</text>
+        <text class="t-sub" x="44" y="476">React + TypeScript</text>
+        <text class="t-mono" x="44" y="500">teacher · proctor</text>
+        <text class="t-mono" x="44" y="520">admin · portal</text>
+
+        <!-- client → gateway -->
+        <path class="edge" d="M202,150 H326" marker-end="url(#f2-a)"/><text class="t-label" x="264" y="143" text-anchor="middle">signed events</text>
+        <path class="edge" d="M202,230 H326" marker-end="url(#f2-a)"/><text class="t-label" x="264" y="223" text-anchor="middle">evidence JPEG</text>
+        <path class="edge-brand" d="M202,310 H326" marker-end="url(#f2-b)"/><text class="t-label t-brand" x="264" y="303" text-anchor="middle">IDE traffic</text>
+        <path class="edge" d="M202,470 H326" marker-end="url(#f2-a)"/><text class="t-label" x="264" y="463" text-anchor="middle">REST · STOMP</text>
+
+        <!-- Gateway -->
+        <rect class="node-strong" x="326" y="72" width="144" height="468" rx="5"/>
+        <text class="t-title" x="340" y="98">Edge Gateway</text>
+        <text class="t-sub" x="340" y="116">Spring Cloud</text>
+        <text class="t-sub" x="340" y="132">Gateway</text>
+        <text class="t-label" x="340" y="154">/api · /ws</text>
+        <text class="t-mono" x="340" y="186" style="fill:var(--ink-3)">TLS · rate limits</text>
+        <text class="t-label" x="340" y="355">/auth</text>
+        <text class="t-label" x="340" y="443">/storage</text>
+        <text class="t-label t-brand" x="340" y="524">/workspaces/{wid}</text>
+
+        <!-- gateway → core -->
+        <path class="edge" d="M470,150 H552" marker-end="url(#f2-a)"/>
+        <path class="edge" d="M470,351 H552" marker-end="url(#f2-a)"/>
+        <path class="edge" d="M470,439 H552" marker-end="url(#f2-a)"/>
+
+        <!-- Platform API -->
+        <rect class="node-strong" x="552" y="72" width="228" height="220" rx="5"/>
+        <text class="t-title" x="568" y="98">Platform API</text>
+        <text class="t-sub" x="568" y="116">Spring Boot 4 · Modulith</text>
+        <g>
+          <rect class="chip" x="568" y="132" width="96" height="21" rx="3"/><text class="t-mono" x="616" y="146.5" text-anchor="middle">tenancy</text>
+          <rect class="chip" x="668" y="132" width="96" height="21" rx="3"/><text class="t-mono" x="716" y="146.5" text-anchor="middle">identity</text>
+          <rect class="chip" x="568" y="157" width="96" height="21" rx="3"/><text class="t-mono" x="616" y="171.5" text-anchor="middle">exam</text>
+          <rect class="chip" x="668" y="157" width="96" height="21" rx="3"/><text class="t-mono" x="716" y="171.5" text-anchor="middle">attempt</text>
+          <rect class="chip" x="568" y="182" width="96" height="21" rx="3"/><text class="t-mono" x="616" y="196.5" text-anchor="middle">proctoring</text>
+          <rect class="chip" x="668" y="182" width="96" height="21" rx="3"/><text class="t-mono" x="716" y="196.5" text-anchor="middle">environment</text>
+          <rect class="chip" x="568" y="207" width="96" height="21" rx="3"/><text class="t-mono" x="616" y="221.5" text-anchor="middle">workspace</text>
+          <rect class="chip" x="668" y="207" width="96" height="21" rx="3"/><text class="t-mono" x="716" y="221.5" text-anchor="middle">grading</text>
+          <rect class="chip" x="568" y="232" width="96" height="21" rx="3"/><text class="t-mono" x="616" y="246.5" text-anchor="middle">realtime</text>
+          <rect class="chip" x="668" y="232" width="96" height="21" rx="3"/><text class="t-mono" x="716" y="246.5" text-anchor="middle">billing</text>
+          <rect class="chip" x="568" y="257" width="96" height="21" rx="3"/><text class="t-mono" x="616" y="271.5" text-anchor="middle">privacy</text>
+          <rect class="chip" x="668" y="257" width="96" height="21" rx="3"/><text class="t-mono" x="716" y="271.5" text-anchor="middle">common</text>
+        </g>
+
+        <!-- RabbitMQ -->
+        <rect class="node" x="820" y="72" width="100" height="220" rx="5"/>
+        <rect class="chip" x="846" y="104" width="48" height="7" rx="1.5"/>
+        <rect class="chip" x="846" y="115" width="48" height="7" rx="1.5"/>
+        <rect class="chip" x="846" y="126" width="48" height="7" rx="1.5"/>
+        <text class="t-title" x="870" y="176" text-anchor="middle">RabbitMQ</text>
+        <text class="t-mono" x="870" y="198" text-anchor="middle">commands</text>
+        <text class="t-mono" x="870" y="214" text-anchor="middle">events</text>
+        <text class="t-mono" x="870" y="230" text-anchor="middle">DLQ · retry</text>
+        <path class="edge" d="M780,112 H820" marker-end="url(#f2-a)"/>
+        <path class="edge" d="M820,160 H780" marker-end="url(#f2-a)"/>
+        <path class="edge" d="M920,112 H1012" marker-end="url(#f2-a)"/><text class="t-label" x="966" y="105" text-anchor="middle">commands</text>
+        <path class="edge" d="M1012,160 H920" marker-end="url(#f2-a)"/><text class="t-label" x="966" y="153" text-anchor="middle">events</text>
+
+        <!-- stores -->
+        <rect class="node" x="552" y="322" width="148" height="58" rx="5"/>
+        <text class="t-title" x="566" y="346">Keycloak</text><text class="t-mono" x="566" y="366">OIDC · SSO</text>
+        <rect class="node" x="720" y="322" width="200" height="58" rx="5"/>
+        <text class="t-title" x="736" y="346">PostgreSQL</text><text class="t-mono" x="736" y="366">data · JSONB · outbox</text>
+        <rect class="node" x="552" y="410" width="148" height="58" rx="5"/>
+        <text class="t-title" x="566" y="434">MinIO</text><text class="t-mono" x="566" y="454">S3 object storage</text>
+        <rect class="node" x="552" y="492" width="368" height="48" rx="5"/>
+        <text class="t-title" x="566" y="521">Observability</text><text class="t-mono" x="688" y="521">Actuator → Prometheus → Grafana</text>
+
+        <path class="edge" d="M620,292 V322" marker-end="url(#f2-a)"/><text class="t-label" x="627" y="311">JWKS</text>
+        <path class="edge" d="M750,292 V322" marker-end="url(#f2-a)"/><text class="t-label" x="757" y="311">JPA</text>
+        <path class="edge" d="M710,292 V425 H700" marker-end="url(#f2-a)"/><text class="t-label" x="718" y="400">evidence · files</text>
+        <path class="edge" d="M1012,178 H956 V452 H700" marker-start="url(#f2-a)" marker-end="url(#f2-a)"/><text class="t-label" x="832" y="446" text-anchor="middle">snapshots · test files</text>
+
+        <!-- Runner Node -->
+        <rect class="node-strong" x="1012" y="72" width="156" height="112" rx="5"/>
+        <text class="t-title" x="1026" y="98">Runner Node</text>
+        <text class="t-sub" x="1026" y="116">docker-java client</text>
+        <text class="t-mono" x="1026" y="140">image builds</text>
+        <text class="t-mono" x="1026" y="157">pre-warm, snapshot</text>
+        <text class="t-mono t-brand" x="1026" y="174">owns Docker socket</text>
+        <path class="edge" d="M1090,184 V210" marker-end="url(#f2-a)"/><text class="t-label" x="1098" y="202">socket</text>
+
+        <!-- Docker Engine group -->
+        <rect class="group" x="1012" y="210" width="156" height="318" rx="5"/>
+        <text class="t-title-sm" x="1026" y="232">Docker Engine</text>
+        <text class="t-mono" x="1026" y="249">cgroups · seccomp</text>
+        <rect class="node" x="1024" y="264" width="132" height="56" rx="4"/>
+        <text class="t-title-sm" x="1036" y="286">Grading sandbox</text>
+        <text class="t-mono" x="1036" y="305">hidden tests</text>
+        <rect class="node" x="1036" y="344" width="126" height="150" rx="4"/>
+        <rect class="node" x="1030" y="350" width="126" height="150" rx="4"/>
+        <rect class="node-brand" x="1024" y="356" width="126" height="150" rx="4"/>
+        <text class="t-title-sm" x="1036" y="380">Workspace × N</text>
+        <text class="t-sub" x="1036" y="398">code-server</text>
+        <text class="t-mono t-brand" x="1036" y="420">network = none</text>
+        <text class="t-mono" x="1036" y="438">1 vCPU · 2 GB</text>
+        <text class="t-mono" x="1036" y="456">cap-drop ALL</text>
+        <text class="t-mono" x="1036" y="474">pids limit</text>
+        <text class="t-mono" x="1036" y="492">no new privs</text>
+
+        <path class="edge" d="M1090,528 V552" marker-start="url(#f2-a)" marker-end="url(#f2-a)"/><text class="t-label" x="1098" y="544">push · pull</text>
+        <rect class="node" x="1012" y="552" width="156" height="40" rx="5"/>
+        <text class="t-title-sm" x="1026" y="577">Image Registry</text>
+
+        <!-- gateway → workspaces (key path) -->
+        <path class="edge-brand" d="M398,540 V584 H976 V431 H1024" marker-end="url(#f2-b)"/>
+        <rect class="lbl-bg" x="566" y="566" width="244" height="14"/>
+        <text class="t-label t-brand" x="688" y="577" text-anchor="middle">workspace JWT · HTTP + WebSocket</text>
+      </svg>
+    </div>
+    <figcaption><b>Figure 2</b>Containers grouped by trust zone. The red-tinted zone is the candidate's own computer and is treated as hostile. The blue path is the only way into a workspace: the gateway checks a short-lived workspace token before proxying code-server's HTTP and WebSocket traffic. The Platform API validates every user token with Keycloak's public keys (JWKS).</figcaption>
+  </figure>
+
+  <div class="grid-3">
+    <div class="card"><span class="k">Boundary 1 · device → edge</span><h3>Signed, numbered, time-boxed</h3><p>Event batches carry an HMAC signature with a per-attempt key and a sequence number. Evidence goes straight to object storage through presigned URLs that expire after five minutes.</p></div>
+    <div class="card"><span class="k">Boundary 2 · edge → core</span><h3>One public door</h3><p>The gateway terminates TLS, applies rate limits and exposes four route families. Databases, queues and Keycloak's admin interface are never published.</p></div>
+    <div class="card"><span class="k">Boundary 3 · core → execution</span><h3>Commands, not calls</h3><p>The core never reaches into the execution zone. It publishes commands to RabbitMQ; the Runner Node acts on them and answers with events.</p></div>
+  </div>
+</section>
+
+<!-- ═══════════════ 4 FLOWS ═══════════════ -->
+<section id="flows">
+  <div class="sec-head"><span class="sec-no">04</span><h2>Key flows</h2>
+    <p>Three flows carry the product's promise: the candidate gets in securely, suspicious behaviour reaches a human within seconds, and the workspace ends up frozen and graded without anyone touching it.</p>
+  </div>
+
+  <h3>4.1 Launch and check-in</h3>
+  <figure id="fig-launch" data-export="architecture-flow-launch">
+    <div class="fig-frame">
+      <svg class="dg" viewBox="0 0 1100 604" role="img" aria-label="Sequence: the candidate starts the exam in the web app, which gets a one-time ticket and opens the Secure Client by deep link. The client exchanges the ticket for an attempt, runs the system check, submits check-in photos and calibration, and the server approves and sets the deadline.">
+        <defs>
+          <marker id="f3-a" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+        </defs>
+        <!-- heads -->
+        <rect class="node" x="60" y="16" width="160" height="44" rx="5"/><text class="t-title" x="140" y="43" text-anchor="middle">Candidate</text>
+        <rect class="node" x="300" y="16" width="160" height="44" rx="5"/><text class="t-title" x="380" y="43" text-anchor="middle">Web App</text>
+        <rect class="node-strong" x="560" y="16" width="160" height="44" rx="5"/><text class="t-title" x="640" y="43" text-anchor="middle">Secure Client</text>
+        <rect class="node" x="850" y="16" width="160" height="44" rx="5"/><text class="t-title" x="930" y="43" text-anchor="middle">Platform API</text>
+        <line class="life" x1="140" y1="60" x2="140" y2="594"/>
+        <line class="life" x1="380" y1="60" x2="380" y2="594"/>
+        <line class="life" x1="640" y1="60" x2="640" y2="594"/>
+        <line class="life" x1="930" y1="60" x2="930" y2="594"/>
+        <!-- step numbers -->
+        <g>
+          <circle class="step" cx="26" cy="100" r="9"/><text class="t-step" x="26" y="104" text-anchor="middle">1</text>
+          <circle class="step" cx="26" cy="148" r="9"/><text class="t-step" x="26" y="152" text-anchor="middle">2</text>
+          <circle class="step" cx="26" cy="192" r="9"/><text class="t-step" x="26" y="196" text-anchor="middle">3</text>
+          <circle class="step" cx="26" cy="236" r="9"/><text class="t-step" x="26" y="240" text-anchor="middle">4</text>
+          <circle class="step" cx="26" cy="290" r="9"/><text class="t-step" x="26" y="294" text-anchor="middle">5</text>
+          <circle class="step" cx="26" cy="342" r="9"/><text class="t-step" x="26" y="346" text-anchor="middle">6</text>
+          <circle class="step" cx="26" cy="400" r="9"/><text class="t-step" x="26" y="404" text-anchor="middle">7</text>
+          <circle class="step" cx="26" cy="480" r="9"/><text class="t-step" x="26" y="484" text-anchor="middle">8</text>
+          <circle class="step" cx="26" cy="532" r="9"/><text class="t-step" x="26" y="536" text-anchor="middle">9</text>
+          <circle class="step" cx="26" cy="574" r="9"/><text class="t-step" x="26" y="578" text-anchor="middle">10</text>
+        </g>
+        <!-- messages -->
+        <path class="edge" d="M140,100 H380" marker-end="url(#f3-a)"/><text x="154" y="93">clicks “Start exam”</text>
+        <path class="edge" d="M380,148 H930" marker-end="url(#f3-a)"/><text class="t-mono" x="394" y="141" style="fill:var(--ink)">POST /sessions/{id}/launch-ticket</text>
+        <path class="edge-dash" d="M930,192 H380" marker-end="url(#f3-a)"/><text x="916" y="185" text-anchor="end">one-time ticket · 60 s</text>
+        <path class="edge" d="M380,236 H640" marker-end="url(#f3-a)"/><text x="394" y="229">opens deep link</text><text class="t-mono" x="394" y="253">proctorlab://launch?ticket=…</text>
+        <path class="edge" d="M640,290 H930" marker-end="url(#f3-a)"/><text class="t-mono" x="654" y="283" style="fill:var(--ink)">POST /client/attempts</text><text class="t-mono" x="654" y="307">ticket · device info · version</text>
+        <path class="edge-dash" d="M930,342 H640" marker-end="url(#f3-a)"/><text x="916" y="335" text-anchor="end">attempt · HMAC key · config</text>
+        <rect class="act" x="634" y="378" width="12" height="52" rx="2"/>
+        <path class="edge" d="M646,386 H700 V422 H646" marker-end="url(#f3-a)"/>
+        <text x="712" y="398">runs the system check</text><text class="t-mono" x="712" y="416">displays · apps · VM · cam</text>
+        <path class="edge" d="M640,480 H930" marker-end="url(#f3-a)"/><text class="t-mono" x="654" y="473" style="fill:var(--ink)">POST /attempts/{id}/checkin</text><text class="t-mono" x="654" y="497">selfie · ID photo · calibration</text>
+        <path class="edge-dash" d="M930,532 H640" marker-end="url(#f3-a)"/><text x="916" y="525" text-anchor="end">approved · deadline from server</text>
+        <rect class="act" x="548" y="560" width="184" height="28" rx="4"/><text class="t-brand" x="640" y="579" text-anchor="middle">kiosk on · exam starts</text>
+      </svg>
+    </div>
+    <figcaption><b>Figure 3</b>Launch and check-in. The web app never holds exam content: it only obtains a single-use ticket (step 3) that the Secure Client exchanges for an attempt. The deadline in step 9 comes from the server clock, so changing the laptop's time gains nothing.</figcaption>
+  </figure>
+
+  <h3>4.2 Proctoring event pipeline</h3>
+  <figure id="fig-events" data-export="architecture-flow-events">
+    <div class="fig-frame">
+      <svg class="dg" viewBox="0 0 1100 624" role="img" aria-label="Sequence: the Secure Client detects a phone, obtains a presigned URL, uploads the evidence photo to MinIO, sends a signed event batch; the Platform API verifies it, updates the risk score and pushes the alert to the proctor dashboard; the proctor sends a warning that appears in the kiosk.">
+        <defs>
+          <marker id="f4-a" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+          <marker id="f4-r" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-brand"/></marker>
+        </defs>
+        <rect class="node-strong" x="60" y="16" width="160" height="44" rx="5"/><text class="t-title" x="140" y="43" text-anchor="middle">Secure Client</text>
+        <rect class="node" x="320" y="16" width="160" height="44" rx="5"/><text class="t-title" x="400" y="43" text-anchor="middle">MinIO</text>
+        <rect class="node" x="580" y="16" width="160" height="44" rx="5"/><text class="t-title" x="660" y="43" text-anchor="middle">Platform API</text>
+        <rect class="node" x="860" y="16" width="160" height="44" rx="5"/><text class="t-title" x="940" y="43" text-anchor="middle">Proctor dashboard</text>
+        <line class="life" x1="140" y1="60" x2="140" y2="570"/>
+        <line class="life" x1="400" y1="60" x2="400" y2="570"/>
+        <line class="life" x1="660" y1="60" x2="660" y2="570"/>
+        <line class="life" x1="940" y1="60" x2="940" y2="570"/>
+        <g>
+          <circle class="step" cx="26" cy="104" r="9"/><text class="t-step" x="26" y="108" text-anchor="middle">1</text>
+          <circle class="step" cx="26" cy="160" r="9"/><text class="t-step" x="26" y="164" text-anchor="middle">2</text>
+          <circle class="step" cx="26" cy="204" r="9"/><text class="t-step" x="26" y="208" text-anchor="middle">3</text>
+          <circle class="step" cx="26" cy="248" r="9"/><text class="t-step" x="26" y="252" text-anchor="middle">4</text>
+          <circle class="step" cx="26" cy="300" r="9"/><text class="t-step" x="26" y="304" text-anchor="middle">5</text>
+          <circle class="step" cx="26" cy="366" r="9"/><text class="t-step" x="26" y="370" text-anchor="middle">6</text>
+          <circle class="step" cx="26" cy="440" r="9"/><text class="t-step" x="26" y="444" text-anchor="middle">7</text>
+          <circle class="step" cx="26" cy="496" r="9"/><text class="t-step" x="26" y="500" text-anchor="middle">8</text>
+          <circle class="step" cx="26" cy="548" r="9"/><text class="t-step" x="26" y="552" text-anchor="middle">9</text>
+        </g>
+        <rect class="act" x="134" y="84" width="12" height="40" rx="2"/>
+        <path class="edge" d="M146,90 H196 V118 H146" marker-end="url(#f4-a)"/>
+        <text class="t-risk" x="208" y="101" style="font-weight:600">phone detected · 0.81</text><text class="t-mono" x="208" y="118">MediaPipe object detector</text>
+        <path class="edge" d="M140,160 H660" marker-end="url(#f4-a)"/><text class="t-mono" x="154" y="153" style="fill:var(--ink)">POST /attempts/{id}/evidence-uploads</text>
+        <path class="edge-dash" d="M660,204 H140" marker-end="url(#f4-a)"/><text x="646" y="197" text-anchor="end">presigned PUT URL · 5 min</text>
+        <path class="edge" d="M140,248 H400" marker-end="url(#f4-a)"/><text class="t-mono" x="154" y="241" style="fill:var(--ink)">PUT evidence/…/0931.jpg</text>
+        <path class="edge" d="M140,300 H660" marker-end="url(#f4-a)"/><text class="t-mono" x="154" y="293" style="fill:var(--ink)">POST /attempts/{id}/events</text><text class="t-mono" x="154" y="317">batch · seq 42 · HMAC-SHA256</text>
+        <rect class="act" x="654" y="344" width="12" height="48" rx="2"/>
+        <path class="edge" d="M666,350 H716 V386 H666" marker-end="url(#f4-a)"/>
+        <text x="728" y="362">verifies signature + seq</text><text class="t-mono" x="728" y="380">stores · updates risk score</text>
+        <path class="edge-brand" d="M660,440 H940" marker-end="url(#f4-r)"/><text class="t-mono" x="674" y="433" style="fill:var(--ink)">STOMP /topic/sessions/{id}/monitor</text><text class="t-mono t-risk" x="674" y="457">seat B07 · risk HIGH</text>
+        <path class="edge" d="M940,496 H660" marker-end="url(#f4-a)"/><text class="t-mono" x="926" y="489" text-anchor="end" style="fill:var(--ink)">POST /attempts/{id}/warn</text>
+        <path class="edge" d="M660,548 H140" marker-end="url(#f4-a)"/><text class="t-mono" x="646" y="541" text-anchor="end" style="fill:var(--ink)">STOMP /user/queue/messages</text><text class="t-mono" x="646" y="565" text-anchor="end">warning shown in kiosk</text>
+        <rect class="act" x="480" y="584" width="600" height="30" rx="4"/>
+        <text x="780" y="604" text-anchor="middle">Server rule: no heartbeat for 30 s raises <tspan class="t-mono" style="fill:var(--ink)">HEARTBEAT_MISSED</tspan> on its own</text>
+      </svg>
+    </div>
+    <figcaption><b>Figure 4</b>Proctoring event pipeline. The photo travels directly from the device to object storage (step 4), so the API only handles small signed JSON batches. The risk score is recalculated server-side, and a silent or tampered client produces a flag of its own.</figcaption>
+  </figure>
+
+  <h3>4.3 Workspace lifecycle</h3>
+  <figure id="fig-lifecycle" data-export="architecture-workspace-lifecycle">
+    <div class="fig-frame">
+      <svg class="dg" viewBox="0 0 1160 262" role="img" aria-label="Workspace lifecycle in seven stages: build, pre-warm, assign, autosave, freeze, grade, destroy, with the trigger, output and owner of each.">
+        <defs>
+          <marker id="f5-a" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+        </defs>
+        <g>
+          <text class="t-label" x="12" y="30">teacher saves env</text>
+          <rect class="node-strong" x="12" y="42" width="148" height="128" rx="5"/>
+          <circle class="step" cx="32" cy="64" r="11"/><text class="t-step" x="32" y="68" text-anchor="middle">1</text>
+          <text class="t-title" x="52" y="69">Build</text>
+          <text class="t-sub" x="26" y="100">Dockerfile or template</text><text class="t-sub" x="26" y="118">dependencies baked in</text><text class="t-sub" x="26" y="136">smoke test</text>
+          <rect class="chip" x="12" y="184" width="148" height="28" rx="3"/><text class="t-mono" x="22" y="202" style="fill:var(--ink)">image → registry</text>
+          <text class="t-label" x="12" y="236" style="fill:var(--ink-3)">Runner Node</text>
+        </g>
+        <path class="edge" d="M160,106 H176" marker-end="url(#f5-a)"/>
+        <g>
+          <text class="t-label" x="176" y="30">T − 15 min</text>
+          <rect class="node-strong" x="176" y="42" width="148" height="128" rx="5"/>
+          <circle class="step" cx="196" cy="64" r="11"/><text class="t-step" x="196" y="68" text-anchor="middle">2</text>
+          <text class="t-title" x="216" y="69">Pre-warm</text>
+          <text class="t-sub" x="190" y="100">N containers ready</text><text class="t-sub t-brand" x="190" y="118">network = none</text><text class="t-sub" x="190" y="136">capacity held</text>
+          <rect class="chip" x="176" y="184" width="148" height="28" rx="3"/><text class="t-mono" x="186" y="202" style="fill:var(--ink)">warm pool</text>
+          <text class="t-label" x="176" y="236" style="fill:var(--ink-3)">Runner Node</text>
+        </g>
+        <path class="edge" d="M324,106 H340" marker-end="url(#f5-a)"/>
+        <g>
+          <text class="t-label" x="340" y="30">candidate starts</text>
+          <rect class="node-brand" x="340" y="42" width="148" height="128" rx="5"/>
+          <circle class="step" cx="360" cy="64" r="11"/><text class="t-step" x="360" y="68" text-anchor="middle">3</text>
+          <text class="t-title" x="380" y="69">Assign</text>
+          <text class="t-sub" x="354" y="100">bound to the attempt</text><text class="t-sub" x="354" y="118">workspace JWT</text><text class="t-sub" x="354" y="136">IDE opens in kiosk</text>
+          <rect class="chip" x="340" y="184" width="148" height="28" rx="3"/><text class="t-mono" x="350" y="202" style="fill:var(--ink)">/workspaces/{wid}</text>
+          <text class="t-label" x="340" y="236" style="fill:var(--ink-3)">API · Gateway</text>
+        </g>
+        <path class="edge" d="M488,106 H504" marker-end="url(#f5-a)"/>
+        <g>
+          <text class="t-label" x="504" y="30">every 5 min</text>
+          <rect class="node-strong" x="504" y="42" width="148" height="128" rx="5"/>
+          <circle class="step" cx="524" cy="64" r="11"/><text class="t-step" x="524" y="68" text-anchor="middle">4</text>
+          <text class="t-title" x="544" y="69">Autosave</text>
+          <text class="t-sub" x="518" y="100">/workspace archived</text><text class="t-sub" x="518" y="118">crash recovery</text><text class="t-sub" x="518" y="136">no student action</text>
+          <rect class="chip" x="504" y="184" width="148" height="28" rx="3"/><text class="t-mono" x="514" y="202" style="fill:var(--ink)">snapshot → MinIO</text>
+          <text class="t-label" x="504" y="236" style="fill:var(--ink-3)">Runner Node</text>
+        </g>
+        <path class="edge" d="M652,106 H668" marker-end="url(#f5-a)"/>
+        <g>
+          <text class="t-label t-risk" x="668" y="30">deadline (server)</text>
+          <rect class="node-strong" x="668" y="42" width="148" height="128" rx="5"/>
+          <circle class="step" cx="688" cy="64" r="11"/><text class="t-step" x="688" y="68" text-anchor="middle">5</text>
+          <text class="t-title" x="708" y="69">Freeze</text>
+          <text class="t-sub" x="682" y="100">container paused</text><text class="t-sub" x="682" y="118">final archive</text><text class="t-sub" x="682" y="136">edits impossible</text>
+          <rect class="chip" x="668" y="184" width="148" height="28" rx="3"/><text class="t-mono" x="678" y="202" style="fill:var(--ink)">final.tar → MinIO</text>
+          <text class="t-label" x="668" y="236" style="fill:var(--ink-3)">Runner Node</text>
+        </g>
+        <path class="edge" d="M816,106 H832" marker-end="url(#f5-a)"/>
+        <g>
+          <text class="t-label" x="832" y="30">after freeze</text>
+          <rect class="node-strong" x="832" y="42" width="148" height="128" rx="5"/>
+          <circle class="step" cx="852" cy="64" r="11"/><text class="t-step" x="852" y="68" text-anchor="middle">6</text>
+          <text class="t-title" x="872" y="69">Grade</text>
+          <text class="t-sub" x="846" y="100">fresh sandbox</text><text class="t-sub" x="846" y="118">+ hidden tests</text><text class="t-sub" x="846" y="136">same image</text>
+          <rect class="chip" x="832" y="184" width="148" height="28" rx="3"/><text class="t-mono" x="842" y="202" style="fill:var(--ink)">JUnit XML → scores</text>
+          <text class="t-label" x="832" y="236" style="fill:var(--ink-3)">Runner · API</text>
+        </g>
+        <path class="edge" d="M980,106 H996" marker-end="url(#f5-a)"/>
+        <g>
+          <text class="t-label" x="996" y="30">after grading</text>
+          <rect class="node-strong" x="996" y="42" width="148" height="128" rx="5"/>
+          <circle class="step" cx="1016" cy="64" r="11"/><text class="t-step" x="1016" y="68" text-anchor="middle">7</text>
+          <text class="t-title" x="1036" y="69">Destroy</text>
+          <text class="t-sub" x="1010" y="100">container removed</text><text class="t-sub" x="1010" y="118">archive kept</text><text class="t-sub" x="1010" y="136">per retention rule</text>
+          <rect class="chip" x="996" y="184" width="148" height="28" rx="3"/><text class="t-mono" x="1006" y="202" style="fill:var(--ink)">retention: 30 days</text>
+          <text class="t-label" x="996" y="236" style="fill:var(--ink-3)">Runner Node</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>Figure 5</b>Workspace lifecycle. Top line: what triggers each stage. Chip: what the stage produces. Bottom line: which component owns it. Pre-warming (stage 2) is what lets 30 candidates press “Start” at 9:00 and get an IDE within seconds.</figcaption>
+  </figure>
+</section>
+
+<!-- ═══════════════ 5 CONTRACTS ═══════════════ -->
+<section id="contracts">
+  <div class="sec-head"><span class="sec-no">05</span><h2>API and data contracts</h2>
+    <p>The platform speaks REST with JSON everywhere: between the clients and the API, inside RabbitMQ messages, and in the JSONB columns that hold configuration. Errors use RFC 9457 <code>application/problem+json</code>, and long operations answer <code>202 Accepted</code> with a <code>Location</code> header to poll.</p>
+  </div>
+  <div class="grid-2">
+    <div>
+      <div class="code-head"><span>Signed event batch · Secure Client → API</span><span>202 Accepted</span></div>
+<pre><span class="c">POST /api/attempts/7f3c…/events</span>
+<span class="c">X-PL-Signature: sha256=9b1e…</span>
+{
+  <span class="k">"seq"</span>: <span class="n">42</span>,
+  <span class="k">"sentAt"</span>: <span class="s">"2026-10-14T09:31:07.412Z"</span>,
+  <span class="k">"clientVersion"</span>: <span class="s">"1.4.2"</span>,
+  <span class="k">"events"</span>: [
+    { <span class="k">"type"</span>: <span class="s">"PHONE_DETECTED"</span>,
+      <span class="k">"at"</span>: <span class="s">"2026-10-14T09:31:05.980Z"</span>,
+      <span class="k">"severity"</span>: <span class="s">"HIGH"</span>,
+      <span class="k">"data"</span>: { <span class="k">"confidence"</span>: <span class="n">0.81</span> },
+      <span class="k">"evidenceKey"</span>: <span class="s">"evidence/7f3c/0931.jpg"</span> },
+    { <span class="k">"type"</span>: <span class="s">"GAZE_AWAY"</span>,
+      <span class="k">"at"</span>: <span class="s">"2026-10-14T09:30:52.104Z"</span>,
+      <span class="k">"severity"</span>: <span class="s">"MEDIUM"</span>,
+      <span class="k">"data"</span>: { <span class="k">"direction"</span>: <span class="s">"DOWN"</span>, <span class="k">"durationMs"</span>: <span class="n">6200</span> } }
+  ]
+}</pre>
+    </div>
+    <div>
+      <div class="code-head"><span>Environment definition · stored as JSONB</span><span>teacher-authored</span></div>
+<pre>{
+  <span class="k">"name"</span>: <span class="s">"Java 25 · Spring Boot bank API"</span>,
+  <span class="k">"base"</span>: <span class="s">"template:java-maven"</span>,
+  <span class="k">"starterFiles"</span>: <span class="s">"s3://envs/t12/bank-api-starter.zip"</span>,
+  <span class="k">"prepare"</span>: [<span class="s">"mvn -q dependency:go-offline"</span>],
+  <span class="k">"resources"</span>: { <span class="k">"cpus"</span>: <span class="n">1</span>, <span class="k">"memoryMb"</span>: <span class="n">2048</span>, <span class="k">"pids"</span>: <span class="n">256</span> },
+  <span class="k">"network"</span>: <span class="s">"none"</span>,
+  <span class="k">"ide"</span>: { <span class="k">"type"</span>: <span class="s">"code-server"</span>,
+           <span class="k">"extensions"</span>: [<span class="s">"redhat.java"</span>] },
+  <span class="k">"grading"</span>: {
+    <span class="k">"hiddenTests"</span>: <span class="s">"s3://envs/t12/bank-api-tests.zip"</span>,
+    <span class="k">"command"</span>: <span class="s">"mvn -q -o test"</span>,
+    <span class="k">"reports"</span>: <span class="s">"target/surefire-reports/*.xml"</span>
+  }
+}</pre>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Area</th><th>Main endpoints</th><th>Behaviour</th></tr></thead>
+      <tbody>
+        <tr><th>Exams</th><td><code>POST /api/exams</code> · <code>/api/exams/{id}/items</code></td><td>Create and edit exams, MCQ and coding items. <span class="sub">201 Created with Location</span></td></tr>
+        <tr><th>Environments</th><td><code>POST /api/environments/{id}/build</code> · <code>GET …/build-log</code></td><td>Image build runs on a Runner Node. <span class="sub">202 Accepted, progress streamed</span></td></tr>
+        <tr><th>Sessions</th><td><code>POST /api/exams/{id}/sessions</code> · <code>POST /api/sessions/{id}/prewarm</code></td><td>Schedule, invite candidates by CSV, reserve capacity.</td></tr>
+        <tr><th>Candidate</th><td><code>POST /api/sessions/{id}/launch-ticket</code> · <code>POST /api/client/attempts</code> · <code>POST /api/attempts/{id}/checkin</code> · <code>POST /api/attempts/{id}/submit</code></td><td>Ticket exchange, check-in and submission. The deadline is always the server's.</td></tr>
+        <tr><th>Proctoring</th><td><code>POST /api/attempts/{id}/events</code> · <code>…/heartbeat</code> · <code>…/evidence-uploads</code> · <code>PATCH /api/events/{id}</code></td><td>Signed batches, presigned uploads, reviewer confirms or dismisses a flag.</td></tr>
+        <tr><th>Results</th><td><code>GET /api/sessions/{id}/results</code></td><td>JSON or CSV chosen by the <code>Accept</code> header.</td></tr>
+        <tr><th>Realtime</th><td><code>/topic/sessions/{id}/monitor</code> · <code>/user/queue/messages</code></td><td>STOMP over WebSocket, token checked on CONNECT.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════ 6 DATA ═══════════════ -->
+<section id="data">
+  <div class="sec-head"><span class="sec-no">06</span><h2>Data model</h2>
+    <p>One PostgreSQL database, shared by all tenants. Every tenant-owned row carries <code>institution_id</code>, and Hibernate's <code>@TenantId</code> adds the filter to every query so one school can never read another's data. Flyway versions the schema.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Aggregate</th><th>Tables</th><th>JSONB fields worth knowing</th></tr></thead>
+      <tbody>
+        <tr><th>Tenancy</th><td><code>institutions</code> · <code>users</code> · <code>usage_counters</code></td><td>Plan limits per institution.</td></tr>
+        <tr><th>Exams</th><td><code>exams</code> · <code>exam_items</code> · <code>exam_sessions</code> · <code>session_candidates</code></td><td><code>proctoring_config</code>: enabled checks, thresholds, allowed and blocked apps. MCQ item content.</td></tr>
+        <tr><th>Environments</th><td><code>environments</code></td><td><code>definition</code>: the document shown in section 5, plus build status and image digest.</td></tr>
+        <tr><th>Attempts</th><td><code>attempts</code> · <code>answers</code> · <code>checkins</code></td><td><code>device_info</code> (OS, displays, client version) and gaze <code>calibration</code>.</td></tr>
+        <tr><th>Proctoring</th><td><code>proctoring_events</code> · <code>audit_log</code></td><td>Per-type <code>data</code>, sequence number, evidence key, review status.</td></tr>
+        <tr><th>Execution</th><td><code>workspaces</code> · <code>grading_results</code></td><td>Container and node, last snapshot, per-test outcomes.</td></tr>
+        <tr><th>Platform</th><td><code>event_publication</code></td><td>Transactional outbox kept by Spring Modulith, so no command is lost between a commit and RabbitMQ.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════ 7 STACK ═══════════════ -->
+<section id="stack">
+  <div class="sec-head"><span class="sec-no">07</span><h2>Technology stack</h2>
+    <p>Mainstream, well-documented tools, chosen so a single developer can build the MVP in a semester and a team can scale it later without a rewrite.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Layer</th><th>Choice</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><th>Language &amp; build</th><td>Java 25 (LTS) · Maven multi-module with wrapper</td><td>Records, sealed types, virtual threads. One build for four modules.</td></tr>
+        <tr><th>Core service</th><td>Spring Boot 4 · Spring Modulith</td><td>A modular monolith whose module boundaries are verified by a test.</td></tr>
+        <tr><th>Web API</th><td>Spring MVC · Bean Validation · springdoc-openapi</td><td>Consistent JSON errors, generated OpenAPI and a typed TypeScript client.</td></tr>
+        <tr><th>Persistence</th><td>PostgreSQL 17 · Spring Data JPA · Flyway</td><td>Relational core with JSONB for flexible configuration.</td></tr>
+        <tr><th>Identity</th><td>Keycloak · OAuth2 Resource Server</td><td>OIDC login, future SSO with university accounts, no hand-written password code.</td></tr>
+        <tr><th>Messaging</th><td>RabbitMQ · Spring AMQP</td><td>Durable commands, retries and dead-letter queues between core and runners.</td></tr>
+        <tr><th>Realtime</th><td>STOMP over WebSocket</td><td>Live dashboard updates and proctor-to-candidate messages.</td></tr>
+        <tr><th>Edge</th><td>Spring Cloud Gateway</td><td>Dynamic per-workspace routes and WebSocket proxying in Java.</td></tr>
+        <tr><th>Object storage</th><td>MinIO (S3 API)</td><td>Presigned uploads and lifecycle rules that enforce evidence retention.</td></tr>
+        <tr><th>Execution</th><td>docker-java · code-server · local registry</td><td>One identical, offline IDE per candidate from the teacher's image.</td></tr>
+        <tr><th>Secure Client</th><td>Electron · systeminformation · MediaPipe Tasks Vision</td><td>Device checks the browser cannot do, and AI that runs on the candidate's machine.</td></tr>
+        <tr><th>Web</th><td>React · TypeScript · Vite · TanStack Query · shadcn/ui</td><td>Fast, typed UI shared between the web app and the Secure Client.</td></tr>
+        <tr><th>Quality</th><td>JUnit 5 · Testcontainers · Playwright · k6</td><td>Tests against real PostgreSQL, RabbitMQ and MinIO, plus load tests.</td></tr>
+        <tr><th>Operations</th><td>Docker Compose · GitHub Actions · Prometheus · Grafana</td><td>Reproducible stack, CI for every module, and metrics for exam days.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════ 8 DEPLOYMENT ═══════════════ -->
+<section id="deployment">
+  <div class="sec-head"><span class="sec-no">08</span><h2>Deployment</h2>
+    <p>The semester MVP runs on one laptop. Production swaps one class and a few managed services; the Platform API and the message contracts do not change.</p>
+  </div>
+  <figure id="fig-deployment" data-export="architecture-deployment">
+    <div class="fig-frame">
+      <svg class="dg" viewBox="0 0 1100 372" role="img" aria-label="Deployment comparison. Left: the semester MVP runs every service in Docker Compose on one host, with a Docker orchestrator starting about 30 workspaces. Right: production runs replicated services and managed stores, with a Kubernetes orchestrator starting workspace pods on an autoscaled node pool.">
+        <defs>
+          <marker id="f6-a" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker>
+        </defs>
+        <!-- left panel -->
+        <rect class="zone" x="12" y="12" width="528" height="348" rx="8"/>
+        <text class="t-zone" x="28" y="38">SEMESTER MVP · ONE HOST</text>
+        <text class="t-sub" x="28" y="58">Docker Compose on a 12-core, 46 GB laptop</text>
+        <g>
+          <rect class="node" x="28" y="76" width="158" height="30" rx="4"/><text x="107" y="96" text-anchor="middle">Edge Gateway</text>
+          <rect class="node" x="194" y="76" width="158" height="30" rx="4"/><text x="273" y="96" text-anchor="middle">Platform API</text>
+          <rect class="node" x="360" y="76" width="164" height="30" rx="4"/><text x="442" y="96" text-anchor="middle">Keycloak</text>
+          <rect class="node" x="28" y="114" width="158" height="30" rx="4"/><text x="107" y="134" text-anchor="middle">PostgreSQL</text>
+          <rect class="node" x="194" y="114" width="158" height="30" rx="4"/><text x="273" y="134" text-anchor="middle">RabbitMQ</text>
+          <rect class="node" x="360" y="114" width="164" height="30" rx="4"/><text x="442" y="134" text-anchor="middle">MinIO</text>
+          <rect class="node" x="28" y="152" width="158" height="30" rx="4"/><text x="107" y="172" text-anchor="middle">Image Registry</text>
+          <rect class="node" x="194" y="152" width="158" height="30" rx="4"/><text x="273" y="172" text-anchor="middle">Mailpit (SMTP)</text>
+          <rect class="node" x="360" y="152" width="164" height="30" rx="4"/><text x="442" y="172" text-anchor="middle">Prometheus · Grafana</text>
+        </g>
+        <rect class="node-strong" x="28" y="208" width="130" height="44" rx="4"/><text class="t-title-sm" x="93" y="235" text-anchor="middle">Runner Node</text>
+        <path class="edge" d="M158,230 H184" marker-end="url(#f6-a)"/>
+        <rect class="node-brand" x="184" y="208" width="186" height="44" rx="4"/><text class="t-title-sm t-brand" x="277" y="235" text-anchor="middle">DockerOrchestrator</text>
+        <path class="edge" d="M370,230 H392" marker-end="url(#f6-a)"/>
+        <rect class="node" x="392" y="208" width="132" height="44" rx="4"/><text class="t-title-sm" x="458" y="235" text-anchor="middle">Docker Engine</text>
+        <path class="edge" d="M458,252 V280" marker-end="url(#f6-a)"/><text class="t-label" x="466" y="271">runs</text>
+        <rect class="node" x="404" y="280" width="120" height="56" rx="4"/><rect class="node" x="398" y="286" width="120" height="56" rx="4"/><rect class="node" x="392" y="292" width="120" height="56" rx="4"/>
+        <text class="t-title-sm" x="452" y="316" text-anchor="middle">≈ 30 workspaces</text><text class="t-mono" x="452" y="334" text-anchor="middle">load-tested</text>
+        <text class="t-sub" x="28" y="306">One machine, one failure domain.</text>
+        <text class="t-sub" x="28" y="324">Enough for a course pilot.</text>
+
+        <!-- right panel -->
+        <rect class="zone" x="560" y="12" width="528" height="348" rx="8"/>
+        <text class="t-zone" x="576" y="38">PRODUCTION · KUBERNETES</text>
+        <text class="t-sub" x="576" y="58">Managed stores, replicated services, autoscaled nodes</text>
+        <g>
+          <rect class="node" x="576" y="76" width="158" height="30" rx="4"/><text x="655" y="96" text-anchor="middle">Gateway × 2</text>
+          <rect class="node" x="742" y="76" width="158" height="30" rx="4"/><text x="821" y="96" text-anchor="middle">Platform API × 3</text>
+          <rect class="node" x="908" y="76" width="164" height="30" rx="4"/><text x="990" y="96" text-anchor="middle">Keycloak × 2</text>
+          <rect class="node" x="576" y="114" width="158" height="30" rx="4"/><text x="655" y="134" text-anchor="middle">Managed PostgreSQL</text>
+          <rect class="node" x="742" y="114" width="158" height="30" rx="4"/><text x="821" y="134" text-anchor="middle">RabbitMQ cluster</text>
+          <rect class="node" x="908" y="114" width="164" height="30" rx="4"/><text x="990" y="134" text-anchor="middle">S3 object storage</text>
+          <rect class="node" x="576" y="152" width="158" height="30" rx="4"/><text x="655" y="172" text-anchor="middle">Container registry</text>
+          <rect class="node" x="742" y="152" width="158" height="30" rx="4"/><text x="821" y="172" text-anchor="middle">Transactional email</text>
+          <rect class="node" x="908" y="152" width="164" height="30" rx="4"/><text x="990" y="172" text-anchor="middle">Prometheus · Grafana</text>
+        </g>
+        <rect class="node-strong" x="576" y="208" width="130" height="44" rx="4"/><text class="t-title-sm" x="641" y="235" text-anchor="middle">Runner Node</text>
+        <path class="edge" d="M706,230 H724" marker-end="url(#f6-a)"/>
+        <rect class="node-brand" x="724" y="208" width="198" height="44" rx="4"/><text class="t-title-sm t-brand" x="823" y="235" text-anchor="middle">KubernetesOrchestrator</text>
+        <path class="edge" d="M922,230 H940" marker-end="url(#f6-a)"/>
+        <rect class="node" x="940" y="208" width="132" height="44" rx="4"/><text class="t-title-sm" x="1006" y="235" text-anchor="middle">Kubernetes API</text>
+        <path class="edge" d="M1006,252 V280" marker-end="url(#f6-a)"/><text class="t-label" x="1014" y="271">schedules</text>
+        <rect class="node" x="952" y="280" width="120" height="56" rx="4"/><rect class="node" x="946" y="286" width="120" height="56" rx="4"/><rect class="node" x="940" y="292" width="120" height="56" rx="4"/>
+        <text class="t-title-sm" x="1000" y="316" text-anchor="middle">workspace pods</text><text class="t-mono" x="1000" y="334" text-anchor="middle">warm pool</text>
+        <text class="t-sub" x="576" y="306">Many nodes, zones and replicas.</text>
+        <text class="t-sub" x="576" y="324">Sized per exam from the capacity plan.</text>
+      </svg>
+    </div>
+    <figcaption><b>Figure 6</b>From laptop to production. The highlighted box is the only code that changes: both classes implement the same <code>WorkspaceOrchestrator</code> interface, so the Runner Node's commands, events and grading logic stay identical.</figcaption>
+  </figure>
+</section>
+
+<!-- ═══════════════ 9 DECISIONS ═══════════════ -->
+<section id="decisions">
+  <div class="sec-head"><span class="sec-no">09</span><h2>Architecture decisions</h2>
+    <p>The choices a reviewer is most likely to question, with the reason and the price paid for each.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ADR</th><th>Decision</th><th>Because</th><th>Trade-off</th></tr></thead>
+      <tbody>
+        <tr><td class="mono nowrap">ADR-01</td><td><strong>Modular monolith</strong> for the core, not microservices</td><td>One developer, one deployable, boundaries still enforced by Spring Modulith tests.</td><td>The core scales as one unit. Gateway and Runner scale separately.</td></tr>
+        <tr><td class="mono nowrap">ADR-02</td><td><strong>Runner Node owns the Docker socket</strong> alone</td><td>Socket access is equivalent to root on the host. Compromising the API must not compromise the machine.</td><td>Every container action becomes an asynchronous command.</td></tr>
+        <tr><td class="mono nowrap">ADR-03</td><td><strong>AI runs on the candidate's device</strong></td><td>Video never leaves the laptop, there is no GPU bill, and capacity grows with the number of candidates.</td><td>A modified client could lie, hence signatures, heartbeats and server-side checks.</td></tr>
+        <tr><td class="mono nowrap">ADR-04</td><td><strong>Desktop Secure Client</strong> in addition to the web app</td><td>A browser cannot list running programs or reliably count displays.</td><td>Installers for three operating systems, and code signing.</td></tr>
+        <tr><td class="mono nowrap">ADR-05</td><td><strong>Workspaces with no network</strong>, dependencies baked at build</td><td>Blocks AI assistants, web search and data exfiltration by construction.</td><td>Teachers must declare dependencies before the exam; builds take minutes.</td></tr>
+        <tr><td class="mono nowrap">ADR-06</td><td><strong>RabbitMQ with a transactional outbox</strong></td><td>No command is lost between a database commit and the queue. Consumers are idempotent.</td><td>One more piece of infrastructure to run and monitor.</td></tr>
+        <tr><td class="mono nowrap">ADR-07</td><td><strong>Presigned uploads</strong> for evidence</td><td>Photos bypass the API, which keeps the API small and fast at exam peaks.</td><td>Object storage must be reachable through the gateway with short-lived URLs.</td></tr>
+        <tr><td class="mono nowrap">ADR-08</td><td><strong>Server-authoritative time</strong></td><td>Deadlines, freezes and late flags ignore the candidate's clock.</td><td>Clients must handle a deadline that arrives by message.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════ 10 QUALITY ═══════════════ -->
+<section id="quality">
+  <div class="sec-head"><span class="sec-no">10</span><h2>Quality targets</h2>
+    <p>Targets for the semester MVP. Each one is measured on the development laptop during the load-test phase and reported with the final project.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Quality</th><th>Target</th><th>How it is measured</th></tr></thead>
+      <tbody>
+        <tr><th>Time to IDE</th><td class="nowrap">≤ 5 s after “Start”</td><td>Timestamps from click to first code-server response, 30 simulated candidates, pre-warmed pool.</td></tr>
+        <tr><th>Alert latency</th><td class="nowrap">≤ 3 s at p95</td><td>Detection time on the client versus arrival on the proctor dashboard.</td></tr>
+        <tr><th>Density</th><td class="nowrap">≥ 30 workspaces per host</td><td>k6 plus scripted IDE activity on the 12-core, 46 GB machine.</td></tr>
+        <tr><th>Client cost</th><td class="nowrap">≤ 25 % CPU</td><td>AI at 5 frames per second for the face and 1–2 for objects, on a mid-range laptop.</td></tr>
+        <tr><th>Durability</th><td class="nowrap">0 lost submissions</td><td>“Deadline rush” with 300 candidates, reconciled against the database.</td></tr>
+        <tr><th>Isolation</th><td class="nowrap">0 escapes</td><td>Workspace escape suite: network call, fork bomb, disk fill, host path access.</td></tr>
+        <tr><th>Retention</th><td class="nowrap">30 days, configurable</td><td>MinIO lifecycle rule and a scheduled purge job, verified in an integration test.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<footer class="doc-foot">
+  <div class="papers">
+    <div class="here"><span>Paper 1</span><b>System Architecture</b>This document</div>
+    <div><span>Paper 2</span><b>Business Model</b>Market, pricing, go-to-market</div>
+    <div><span>Paper 3</span><b>Features</b>Candidate journey, catalog, cheat matrix</div>
+  </div>
+  <div class="stack">
+    <h4>References</h4>
+    <ol class="sources">
+      <li>Pearson VUE, “Testing requirements for OnVUE online exams” (inspiration for the check-in flow): <a href="https://www.pearsonvue.com/us/en/onvue/requirements.html">pearsonvue.com/us/en/onvue/requirements.html</a></li>
+      <li>Electron documentation, <code>screen</code> and <code>BrowserWindow</code> APIs: <a href="https://www.electronjs.org/docs/latest/api/screen">electronjs.org/docs/latest/api/screen</a></li>
+      <li>Google AI Edge, MediaPipe Face Landmarker and Object Detector: <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker">ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker</a></li>
+      <li>code-server by Coder: <a href="https://github.com/coder/code-server">github.com/coder/code-server</a></li>
+      <li>RFC 9457, Problem Details for HTTP APIs: <a href="https://www.rfc-editor.org/rfc/rfc9457">rfc-editor.org/rfc/rfc9457</a></li>
+      <li>Spring Modulith reference documentation: <a href="https://docs.spring.io/spring-modulith/reference/">docs.spring.io/spring-modulith/reference</a></li>
+    </ol>
+  </div>
+  <p>ProctorLab · Web Services course project · 2026–27 · Document ARC-01 v1.0</p>
+</footer>
+
+</main>
+
+</html>
