@@ -48,15 +48,15 @@ References: [Paper 1: Architecture](docs/architecture.html) · [Paper 2: Busines
 
 **Objective:** the skeleton of every part runs, and a logged-in user sees their name.
 
-- [ ] Parent `pom.xml` in Eclipse: **File → New → Maven Project → Create a simple project** → groupId `com.proctorlab`, artifactId `proctorlab-parent`, packaging `pom`; parent `spring-boot-starter-parent` 4.x; BOMs for Spring Cloud and Spring Modulith in `dependencyManagement`
-- [ ] Modules with **File → New → Other → Maven → Maven Module**: `platform-contracts`, `platform-api`, `runner-node`, `edge-gateway`
-- [ ] `platform-api` dependencies: web, validation, data-jpa, flyway, postgresql, oauth2-resource-server, actuator, springdoc-openapi
-- [ ] Maven wrapper for CI: **Run As → Maven build…** on the parent with goal `wrapper:wrapper` (creates `mvnw`)
-- [ ] `.gitignore`: `target/`, `.classpath`, `.project`, `.settings/`, `node_modules/`, `dist/`
-- [ ] `docker-compose.yml`: PostgreSQL, RabbitMQ (management UI), MinIO, Keycloak, local registry, Mailpit
-- [ ] Keycloak realm `proctorlab` exported to `infra/keycloak/realm-export.json`: public client `web` (PKCE), roles, demo users `teacher1`, `proctor1`, `student1`
-- [ ] `GET /api/me` returns the user from the JWT
-- [ ] `apps/web` (Vite + React + TypeScript): login with Keycloak, show `/api/me`
+- [x] Parent `pom.xml` in Eclipse: **File → New → Maven Project → Create a simple project** → groupId `com.proctorlab`, artifactId `proctorlab-parent`, packaging `pom`; parent `spring-boot-starter-parent` 4.x; BOMs for Spring Cloud and Spring Modulith in `dependencyManagement`
+- [x] Modules with **File → New → Other → Maven → Maven Module**: `platform-contracts`, `platform-api`, `runner-node`, `edge-gateway`
+- [x] `platform-api` dependencies: web, validation, data-jpa, flyway, postgresql, oauth2-resource-server, actuator, springdoc-openapi
+- [x] Maven wrapper for CI: **Run As → Maven build…** on the parent with goal `wrapper:wrapper` (creates `mvnw`)
+- [x] `.gitignore`: `target/`, `.classpath`, `.project`, `.settings/`, `node_modules/`, `dist/`
+- [x] `docker-compose.yml`: PostgreSQL, RabbitMQ (management UI), MinIO, Keycloak, local registry, Mailpit
+- [x] Keycloak realm `proctorlab` exported to `infra/keycloak/realm-export.json`: public client `web` (PKCE), roles, demo users `teacher1`, `proctor1`, `student1`
+- [x] `GET /api/me` returns the user from the JWT
+- [x] `apps/web` (Vite + React + TypeScript): login with Keycloak, show `/api/me`
 - [ ] GitHub Actions: `./mvnw -B verify` and `npm ci && npm run build`
 
 **Done when:** `docker compose up -d`, run `PlatformApiApplication` from Eclipse, log in to the web app and see your name. CI is green.
