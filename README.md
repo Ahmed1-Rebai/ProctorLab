@@ -1,9 +1,16 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="branding/proctorlab-logo-stacked-dark.svg">
+    <img src="branding/proctorlab-logo-stacked.svg" alt="ProctorLab: Secure Assessments. Real Skills." width="360">
+  </picture>
+</p>
+
 # ProctorLab
 
 Proctored exams in real development environments. Web Services course project, 2026–27.
 
 - Design: [Architecture](docs/architecture.html) · [Business model](docs/business-model.html)
-- Weekly plan: [TODO.md](TODO.md)
+- Brand assets: [branding/](branding/)
 
 ## Repository
 
@@ -17,10 +24,27 @@ Proctored exams in real development environments. Web Services course project, 2
 | `apps/web/` | Web app for teachers, proctors and students (port 5173) | VS Code + npm |
 | `docker-compose.yml` | PostgreSQL, Keycloak, RabbitMQ, object storage, registry, Mailpit | Docker |
 | `infra/keycloak/` | Keycloak realm imported at startup | |
+| `branding/` | Logo set: SVG sources and PNG exports | |
 
 ## Run it locally
 
-One-time setup (JDK 25, Eclipse, Docker access from Eclipse) is described in **Week 0** of [TODO.md](TODO.md).
+### One-time setup
+
+1. **JDK 25** for terminal builds:
+   ```bash
+   sudo apt install openjdk-25-jdk
+   echo 'export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64' >> ~/.bashrc
+   ```
+2. **Eclipse** (Flatpak `org.eclipse.Java`): in **Window → Preferences → Java → Installed JREs**, use Eclipse's bundled Java 25
+   (`/app/eclipse/plugins/org.eclipse.justj.openjdk.hotspot.jre.full.linux.x86_64_*/jre`).
+   The system JDK does not work inside Eclipse's sandbox, because Ubuntu keeps part of its configuration in `/etc`.
+3. **Docker access for Eclipse** (needed by Testcontainers and the Runner Node), then restart Eclipse:
+   ```bash
+   flatpak override --user --filesystem=/run/docker.sock --env=DOCKER_HOST=unix:///run/docker.sock org.eclipse.Java
+   ```
+4. **Node.js** 20.19 or newer.
+
+### Start everything
 
 1. **Start the infrastructure** in a terminal at the repository root:
    ```bash
