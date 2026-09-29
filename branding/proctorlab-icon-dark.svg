@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300.0 300.0" width="300" height="300" role="img" aria-label="ProctorLab">
+  <title>ProctorLab</title><rect width="300" height="300" rx="66" fill="#0B1530"/>
+  <g transform="translate(29.0 9.8) scale(0.86)">
+  <defs>
+    <linearGradient id="proctorlab-icon-dark-cap" x1="20" y1="22" x2="252" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3D7DFF"/><stop offset="1" stop-color="#6FB2FF"/>
+    </linearGradient>
+    <linearGradient id="proctorlab-icon-dark-stem" x1="52" y1="191" x2="102" y2="304" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3D7DFF"/><stop offset="1" stop-color="#6FB2FF"/>
+    </linearGradient>
+    <mask id="proctorlab-icon-dark-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="272" height="312">
+      <rect width="272" height="312" fill="#fff"/>
+      <path d="M34,168 C70,118 160,114 196,160 C160,204 80,212 34,168 Z" fill="#000"/>
+      <path d="M52,191 L102,209 L102,272 Q102,279 96,282 L66,297 Q52,304 52,290 Z" fill="#000" stroke="#000" stroke-width="14" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <path d="M20,64 L138,22 L252,64 L138,90 Z" fill="url(#proctorlab-icon-dark-cap)"/>
+  <path d="M240,67 V104" stroke="#5B9BFF" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <rect x="232" y="102" width="16" height="30" rx="6" fill="#5B9BFF"/>
+  <path d="M52,112 Q52,96 68,96 H156 A68,68 0 0 1 156,232 H52 Z" fill="#FFFFFF" mask="url(#proctorlab-icon-dark-cut)"/>
+  <circle cx="122" cy="160" r="27" fill="#FFFFFF"/>
+  <circle cx="131" cy="150" r="7.5" fill="#0B1530"/>
+  <path d="M52,191 L102,209 L102,272 Q102,279 96,282 L66,297 Q52,304 52,290 Z" fill="url(#proctorlab-icon-dark-stem)"/></g>
+</svg>

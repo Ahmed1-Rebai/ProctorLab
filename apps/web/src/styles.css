@@ -1,11 +1,11 @@
 :root {
   --paper: #f3f5f9;
   --sheet: #ffffff;
-  --ink: #0f172a;
+  --ink: #11234a;
   --ink-2: #465068;
   --rule: #d7dce6;
-  --brand: #2336b3;
-  --brand-soft: #e5e9fb;
+  --brand: #0a5ef8;
+  --brand-soft: #e3edff;
   --on-brand: #ffffff;
   --risk: #be2d38;
   --f-display: 'Archivo', 'Arial Narrow', system-ui, sans-serif;
@@ -20,8 +20,8 @@
     --ink: #e6eaf3;
     --ink-2: #a6afc4;
     --rule: #232e46;
-    --brand: #93a4ff;
-    --brand-soft: #1a2350;
+    --brand: #5b9bff;
+    --brand-soft: #14244d;
     --on-brand: #0a0f1d;
     --risk: #ff6e78;
     color-scheme: dark;
@@ -31,11 +31,7 @@
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.55; }
 .shell { min-height: 100vh; display: flex; flex-direction: column; }
 .topbar { display: flex; align-items: center; gap: 10px; padding: 14px 24px; border-bottom: 1px solid var(--rule); background: var(--sheet); }
-.logo { width: 26px; height: 26px; }
-.logo-bg { fill: var(--brand); }
-.logo-cell { fill: var(--on-brand); opacity: 0.45; }
-.logo-cell.on { opacity: 1; }
-.brand { font-family: var(--f-display); font-weight: 700; font-size: 18px; }
+.logo { display: block; height: 34px; width: auto; }
 .center { flex: 1; display: grid; place-items: center; padding: 32px 16px; }
 .card { width: min(440px, 100%); background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; padding: 28px; display: flex; flex-direction: column; gap: 14px; }
 .card h1 { font-family: var(--f-display); font-stretch: 112%; font-weight: 800; font-size: 1.8rem; line-height: 1.1; margin: 0; }

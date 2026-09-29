@@ -22,8 +22,10 @@ export default function App() {
   return (
     <div className="shell">
       <header className="topbar">
-        <Logo />
-        <span className="brand">ProctorLab</span>
+        <picture>
+          <source srcSet="/proctorlab-logo-dark.svg" media="(prefers-color-scheme: dark)" />
+          <img src="/proctorlab-logo.svg" alt="ProctorLab" className="logo" />
+        </picture>
       </header>
       <main className="center">
         {auth.isLoading ? (
@@ -69,14 +71,3 @@ export default function App() {
   )
 }
 
-function Logo() {
-  const cells = [5, 11, 17].flatMap((y) => [5, 11, 17].map((x) => ({ x, y })))
-  return (
-    <svg className="logo" viewBox="0 0 26 26" aria-hidden="true">
-      <rect width="26" height="26" rx="6" className="logo-bg" />
-      {cells.map(({ x, y }) => (
-        <rect key={`${x}-${y}`} x={x} y={y} width="4" height="4" rx="1" className={x === 11 && y === 11 ? 'logo-cell on' : 'logo-cell'} />
-      ))}
-    </svg>
-  )
-}
