@@ -1,0 +1,59 @@
+package com.proctorlab.platform.exam;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+/** JSON shapes of the exam API. */
+public final class ExamApi {
+
+	private ExamApi() {
+	}
+
+	public record ExamRequest(
+			@NotBlank @Size(max = 200) String title,
+			@Size(max = 5000) String description,
+			@Min(1) @Max(600) int durationMinutes,
+			@NotNull SecurityLevel securityLevel) {
+	}
+
+	public record ItemRequest(
+			@NotNull @DecimalMin("0") @DecimalMax("1000") BigDecimal points,
+			@NotNull @Valid ItemContent content) {
+	}
+
+	public record ExamSummary(UUID id, String title, int durationMinutes, SecurityLevel securityLevel,
+			long itemCount, BigDecimal totalPoints, Instant updatedAt) {
+	}
+
+	public record ItemView(UUID id, int position, BigDecimal points, ItemContent content) {
+
+		static ItemView of(ExamItem item) {
+			return new ItemView(item.getId(), item.getPosition(), item.getPoints(), item.getContent());
+		}
+
+	}
+
+	public record ExamDetails(UUID id, String title, String description, int durationMinutes,
+			SecurityLevel securityLevel, BigDecimal totalPoints, List<ItemView> items, Instant createdAt,
+			Instant updatedAt) {
+
+		static ExamDetails of(Exam exam) {
+			return new ExamDetails(exam.getId(), exam.getTitle(), exam.getDescription(), exam.getDurationMinutes(),
+					exam.getSecurityLevel(), exam.totalPoints(), exam.getItems().stream().map(ItemView::of).toList(),
+					exam.getCreatedAt(), exam.getUpdatedAt());
+		}
+
+	}
+
+}
