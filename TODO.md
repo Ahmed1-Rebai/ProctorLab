@@ -33,14 +33,14 @@ References: [Paper 1: Architecture](docs/architecture.html) · [Paper 2: Busines
 
 - [x] Install JDK 25: `sudo apt install openjdk-25-jdk`, then make it the terminal default:
       `echo 'export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64' >> ~/.bashrc`
-- [ ] Eclipse → **Window → Preferences → Java → Installed JREs**: use Eclipse's **bundled Java 25** and tick it as default.
+- [x] Eclipse → **Window → Preferences → Java → Installed JREs**: use Eclipse's **bundled Java 25** and tick it as default.
       If it is missing: **Add → Standard VM** → JRE home `/app/eclipse/plugins/org.eclipse.justj.openjdk.hotspot.jre.full.linux.x86_64_25.0.4.v20260826-0822/jre`.
       Do not use the system JDK (`/run/host/usr/lib/jvm/…`) inside Eclipse: its configuration lives in `/etc`, which the Flatpak sandbox cannot see.
       Terminal builds keep using the system JDK 25; both are version 25.0.4.1.
-- [ ] Give Eclipse access to Docker (needed by the Runner Node and by Testcontainers), then restart Eclipse:
+- [x] Give Eclipse access to Docker (needed by the Runner Node and by Testcontainers), then restart Eclipse:
       `flatpak override --user --filesystem=/run/docker.sock --env=DOCKER_HOST=unix:///run/docker.sock org.eclipse.Java`
 - [ ] Optional: **Help → Eclipse Marketplace** → search “Spring Tools” → install (adds the Boot Dashboard)
-- [ ] Check Node (`node -v`, need 20.19 or newer) and Docker Compose (`docker compose version`)
+- [x] Check Node (`node -v`, need 20.19 or newer) and Docker Compose (`docker compose version`)
 - [ ] Read Paper 1 sections 3 and 4 again: the diagrams are the map for the whole semester
 
 **Done when:** a throw-away Maven project created in Eclipse compiles with Java 25.
