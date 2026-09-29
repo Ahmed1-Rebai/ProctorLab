@@ -7,10 +7,22 @@
   "loginWithEmailAllowed": true,
   "roles": {
     "realm": [
-      { "name": "admin", "description": "Institution administrator" },
-      { "name": "teacher", "description": "Creates exams and environments" },
-      { "name": "proctor", "description": "Monitors live sessions" },
-      { "name": "student", "description": "Takes exams" }
+      {
+        "name": "admin",
+        "description": "Institution administrator"
+      },
+      {
+        "name": "teacher",
+        "description": "Creates exams and environments"
+      },
+      {
+        "name": "proctor",
+        "description": "Monitors live sessions"
+      },
+      {
+        "name": "student",
+        "description": "Takes exams"
+      }
     ]
   },
   "clients": [
@@ -20,19 +32,53 @@
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
-      "redirectUris": ["http://localhost:5173/*"],
-      "webOrigins": ["http://localhost:5173"],
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:5173/*"
-      }
+      },
+      "protocolMappers": [
+        {
+          "name": "institutions",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "institutions",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     },
     {
       "clientId": "dev-cli",
       "name": "Local testing only: password grant for curl and scripts",
       "publicClient": true,
       "standardFlowEnabled": false,
-      "directAccessGrantsEnabled": true
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "institutions",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "institutions",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -43,8 +89,19 @@
       "emailVerified": true,
       "firstName": "Demo",
       "lastName": "Teacher",
-      "credentials": [{ "type": "password", "value": "teacher1", "temporary": false }],
-      "realmRoles": ["teacher"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "teacher1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "teacher"
+      ],
+      "groups": [
+        "/demo-university"
+      ]
     },
     {
       "username": "proctor1",
@@ -53,8 +110,19 @@
       "emailVerified": true,
       "firstName": "Demo",
       "lastName": "Proctor",
-      "credentials": [{ "type": "password", "value": "proctor1", "temporary": false }],
-      "realmRoles": ["proctor"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "proctor1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "proctor"
+      ],
+      "groups": [
+        "/demo-university"
+      ]
     },
     {
       "username": "student1",
@@ -63,8 +131,48 @@
       "emailVerified": true,
       "firstName": "Demo",
       "lastName": "Student",
-      "credentials": [{ "type": "password", "value": "student1", "temporary": false }],
-      "realmRoles": ["student"]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "student1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "student"
+      ],
+      "groups": [
+        "/demo-university"
+      ]
+    },
+    {
+      "username": "teacher2",
+      "enabled": true,
+      "email": "teacher2@proctorlab.test",
+      "emailVerified": true,
+      "firstName": "Other",
+      "lastName": "Teacher",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "teacher2",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "teacher"
+      ],
+      "groups": [
+        "/second-school"
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "demo-university"
+    },
+    {
+      "name": "second-school"
     }
   ]
 }

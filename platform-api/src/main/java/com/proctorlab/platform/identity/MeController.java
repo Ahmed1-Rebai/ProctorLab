@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.proctorlab.platform.tenancy.CurrentTenant;
+
 @RestController
 @RequestMapping("/api")
 class MeController {
@@ -20,10 +22,11 @@ class MeController {
 			jwt.getClaimAsString("preferred_username"),
 			jwt.getClaimAsString("name"),
 			jwt.getClaimAsString("email"),
+			CurrentTenant.of(jwt).orElse(null),
 			KeycloakRoles.of(jwt));
 	}
 
-	record Me(String id, String username, String name, String email, List<String> roles) {
+	record Me(String id, String username, String name, String email, String institution, List<String> roles) {
 	}
 
 }

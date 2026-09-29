@@ -26,6 +26,9 @@ class MeControllerTest {
 	@MockitoBean
 	JwtDecoder jwtDecoder;
 
+	@MockitoBean
+	AccountProvisioning provisioning;
+
 	@Test
 	void returnsTheUserDescribedByTheToken() throws Exception {
 		mvc.perform(get("/api/me").with(jwt().jwt(token -> token
@@ -33,11 +36,13 @@ class MeControllerTest {
 				.claim("preferred_username", "student1")
 				.claim("name", "Demo Student")
 				.claim("email", "student1@proctorlab.test")
+				.claim("institutions", List.of("demo-university"))
 				.claim("realm_access", Map.of("roles", List.of("student", "offline_access"))))))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.id").value("7f3c2a9e"))
 			.andExpect(jsonPath("$.username").value("student1"))
 			.andExpect(jsonPath("$.name").value("Demo Student"))
+			.andExpect(jsonPath("$.institution").value("demo-university"))
 			.andExpect(jsonPath("$.roles.length()").value(1))
 			.andExpect(jsonPath("$.roles[0]").value("student"));
 	}
