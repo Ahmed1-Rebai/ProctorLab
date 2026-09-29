@@ -33,8 +33,10 @@ References: [Paper 1: Architecture](docs/architecture.html) · [Paper 2: Busines
 
 - [x] Install JDK 25: `sudo apt install openjdk-25-jdk`, then make it the terminal default:
       `echo 'export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64' >> ~/.bashrc`
-- [ ] Eclipse → **Window → Preferences → Java → Installed JREs → Add → Standard VM**
-      JRE home: `/run/host/usr/lib/jvm/java-25-openjdk-amd64` (Eclipse runs in a Flatpak sandbox and sees the system under `/run/host`) → tick it as default
+- [ ] Eclipse → **Window → Preferences → Java → Installed JREs**: use Eclipse's **bundled Java 25** and tick it as default.
+      If it is missing: **Add → Standard VM** → JRE home `/app/eclipse/plugins/org.eclipse.justj.openjdk.hotspot.jre.full.linux.x86_64_25.0.4.v20260826-0822/jre`.
+      Do not use the system JDK (`/run/host/usr/lib/jvm/…`) inside Eclipse: its configuration lives in `/etc`, which the Flatpak sandbox cannot see.
+      Terminal builds keep using the system JDK 25; both are version 25.0.4.1.
 - [ ] Give Eclipse access to Docker (needed by the Runner Node and by Testcontainers), then restart Eclipse:
       `flatpak override --user --filesystem=/run/docker.sock --env=DOCKER_HOST=unix:///run/docker.sock org.eclipse.Java`
 - [ ] Optional: **Help → Eclipse Marketplace** → search “Spring Tools” → install (adds the Boot Dashboard)
