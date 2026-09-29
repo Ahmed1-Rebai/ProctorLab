@@ -65,11 +65,24 @@ or `./mvnw verify` in a terminal.
 
 ## Demo accounts (Keycloak realm `proctorlab`)
 
-| Username | Password | Role |
-|---|---|---|
-| `teacher1` | `teacher1` | teacher |
-| `proctor1` | `proctor1` | proctor |
-| `student1` | `student1` | student |
+Each institution is a Keycloak group; a user only ever sees their own institution's data.
+
+| Username | Password | Role | Institution |
+|---|---|---|---|
+| `teacher1` | `teacher1` | teacher | demo-university |
+| `proctor1` | `proctor1` | proctor | demo-university |
+| `student1` | `student1` | student | demo-university |
+| `teacher2` | `teacher2` | teacher | second-school |
+
+After changing the realm file, recreate Keycloak so it is imported again: `docker compose up -d --force-recreate keycloak`.
+
+## Web app notes
+
+- UI components come from [shadcn/ui](https://ui.shadcn.com) (`apps/web/src/components/ui`); add more with `npx shadcn@latest add <name> --cwd apps/web`.
+- The API client is typed from the API's OpenAPI description. With the Platform API running, regenerate it after changing a controller or DTO:
+  ```bash
+  npm run api:generate -w apps/web
+  ```
 
 ## Local URLs
 

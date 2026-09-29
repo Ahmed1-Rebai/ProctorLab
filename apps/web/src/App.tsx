@@ -1,73 +1,34 @@
-import { useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { useAuth } from 'react-oidc-context'
-import { fetchMe, type Me } from './api'
+import { Layout } from '@/app/Layout'
+import { RequireStaff } from '@/app/roles'
+import { ExamEditorPage } from '@/pages/ExamEditorPage'
+import { ExamsPage } from '@/pages/ExamsPage'
+import { HomePage } from '@/pages/HomePage'
+import { NewExamPage } from '@/pages/NewExamPage'
+import { SignInPage } from '@/pages/SignInPage'
 
 export default function App() {
   const auth = useAuth()
-  const token = auth.user?.access_token
-  const [me, setMe] = useState<Me | null>(null)
-  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!token) {
-      setMe(null)
-      return
-    }
-    setError(null)
-    fetchMe(token)
-      .then(setMe)
-      .catch((e: Error) => setError(e.message))
-  }, [token])
+  if (auth.isLoading) {
+    return <div className="grid min-h-svh place-items-center text-muted-foreground">Loading…</div>
+  }
+  if (!auth.isAuthenticated) {
+    return <SignInPage error={auth.error} onSignIn={() => auth.signinRedirect()} />
+  }
 
   return (
-    <div className="shell">
-      <header className="topbar">
-        <picture>
-          <source srcSet="/proctorlab-logo-dark.svg" media="(prefers-color-scheme: dark)" />
-          <img src="/proctorlab-logo.svg" alt="ProctorLab" className="logo" />
-        </picture>
-      </header>
-      <main className="center">
-        {auth.isLoading ? (
-          <p className="muted">Loading…</p>
-        ) : auth.error ? (
-          <section className="card">
-            <h1>Sign-in failed</h1>
-            <p className="error">{auth.error.message}</p>
-            <button onClick={() => auth.signinRedirect()}>Try again</button>
-          </section>
-        ) : !auth.isAuthenticated ? (
-          <section className="card">
-            <p className="eyebrow">Proctored exams in real development environments</p>
-            <h1>Sign in to ProctorLab</h1>
-            <p className="muted">Use your institution account.</p>
-            <button onClick={() => auth.signinRedirect()}>Sign in</button>
-          </section>
-        ) : (
-          <section className="card">
-            <p className="eyebrow">Signed in</p>
-            <h1>{me?.name ?? auth.user?.profile.name ?? 'Welcome'}</h1>
-            {error && <p className="error">{error}</p>}
-            {me && (
-              <dl className="facts">
-                <dt>Username</dt>
-                <dd>{me.username}</dd>
-                <dt>Email</dt>
-                <dd>{me.email ?? '—'}</dd>
-                <dt>Roles</dt>
-                <dd className="roles">
-                  {me.roles.length ? me.roles.map((role) => <span key={role}>{role}</span>) : '—'}
-                </dd>
-              </dl>
-            )}
-            <p className="note">Loaded from GET /api/me through the Edge Gateway.</p>
-            <button className="secondary" onClick={() => auth.signoutRedirect()}>
-              Sign out
-            </button>
-          </section>
-        )}
-      </main>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<HomePage />} />
+          <Route path="exams" element={<RequireStaff><ExamsPage /></RequireStaff>} />
+          <Route path="exams/new" element={<RequireStaff><NewExamPage /></RequireStaff>} />
+          <Route path="exams/:examId" element={<RequireStaff><ExamEditorPage /></RequireStaff>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
-
