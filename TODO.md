@@ -31,7 +31,8 @@ References: [Paper 1: Architecture](docs/architecture.html) · [Paper 2: Busines
 
 **Objective:** a machine where Eclipse, Java 25, Docker and Node all work together.
 
-- [ ] Install JDK 25: `sudo apt install openjdk-25-jdk`
+- [x] Install JDK 25: `sudo apt install openjdk-25-jdk`, then make it the terminal default:
+      `echo 'export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64' >> ~/.bashrc`
 - [ ] Eclipse → **Window → Preferences → Java → Installed JREs → Add → Standard VM**
       JRE home: `/run/host/usr/lib/jvm/java-25-openjdk-amd64` (Eclipse runs in a Flatpak sandbox and sees the system under `/run/host`) → tick it as default
 - [ ] Give Eclipse access to Docker (needed by the Runner Node and by Testcontainers), then restart Eclipse:
