@@ -6,6 +6,7 @@ import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { Badge } from '@proctorlab/ui/components/badge'
 import { Button } from '@proctorlab/ui/components/button'
 import { Skeleton } from '@proctorlab/ui/components/skeleton'
+import { OpenInSecureClient } from './OpenInSecureClient'
 import { StartExamDialog } from './StartExamDialog'
 
 function Action({ session }: { session: MySession }) {
@@ -17,6 +18,8 @@ function Action({ session }: { session: MySession }) {
       </div>
     )
   }
+  const secureClient = session.securityLevel === 'SECURE_CLIENT'
+  if (secureClient && session.sessionStatus === 'OPEN') return <OpenInSecureClient session={session} />
   if (session.attemptStatus === 'IN_PROGRESS' && session.attemptId) {
     return <Button asChild><Link to={`/attempts/${session.attemptId}`}>Continue <ArrowRightIcon /></Link></Button>
   }
@@ -46,6 +49,7 @@ export function MyExams() {
             <p className="text-sm text-muted-foreground">
               {formatDateTime(session.startsAt)} → {formatDateTime(session.endsAt)} · {formatDuration(session.durationMinutes)} ·{' '}
               {plural(session.questionCount, 'question')}
+              {session.securityLevel === 'SECURE_CLIENT' && ' · Secure Client'}
             </p>
           </div>
           <Action session={session} />

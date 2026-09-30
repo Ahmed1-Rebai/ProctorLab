@@ -217,3 +217,11 @@ export function useStartAttempt() {
     },
   })
 }
+
+/** A single-use link (valid one minute) that opens the Secure Client for this session. */
+export function useLaunchTicket() {
+  return useMutation({
+    mutationFn: async (sessionId: string) =>
+      unwrap(await api.POST('/api/sessions/{id}/launch-ticket', { params: { path: { id: sessionId } } })),
+  })
+}
