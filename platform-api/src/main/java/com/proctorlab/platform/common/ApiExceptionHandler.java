@@ -27,6 +27,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		return problem;
 	}
 
+	@ExceptionHandler(ProblemException.class)
+	ProblemDetail problem(ProblemException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(exception.getStatus(), exception.getMessage());
+		problem.setTitle(exception.getTitle());
+		return problem;
+	}
+
 	@ExceptionHandler(MissingInstitutionException.class)
 	ProblemDetail missingInstitution(MissingInstitutionException exception) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());

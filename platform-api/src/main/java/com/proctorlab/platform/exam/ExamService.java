@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.proctorlab.platform.common.NotFoundException;
+import com.proctorlab.platform.common.ProblemException;
 import com.proctorlab.platform.exam.ExamApi.ExamDetails;
 import com.proctorlab.platform.exam.ExamApi.ExamRequest;
 import com.proctorlab.platform.exam.ExamApi.ExamSummary;
@@ -23,10 +24,13 @@ public class ExamService {
 
 	private final ExamRepository exams;
 
+	private final ExamSessionRepository sessions;
+
 	private final Clock clock;
 
-	ExamService(ExamRepository exams, Clock clock) {
+	ExamService(ExamRepository exams, ExamSessionRepository sessions, Clock clock) {
 		this.exams = exams;
+		this.sessions = sessions;
 		this.clock = clock;
 	}
 
@@ -53,7 +57,12 @@ public class ExamService {
 	}
 
 	public void delete(UUID id) {
-		exams.delete(find(id));
+		Exam exam = find(id);
+		if (sessions.existsByExamId(id)) {
+			throw ProblemException.conflict("Exam has sessions",
+					"Delete this exam's sessions first. Each session keeps its own copy of the questions.");
+		}
+		exams.delete(exam);
 	}
 
 	public ItemView addItem(UUID examId, ItemRequest request) {

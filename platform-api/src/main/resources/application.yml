@@ -1,6 +1,12 @@
 spring:
   application:
     name: platform-api
+  threads:
+    virtual:
+      enabled: true
+  mail:
+    host: localhost
+    port: 1025
   datasource:
     url: jdbc:postgresql://localhost:5432/proctorlab
     username: proctorlab
@@ -36,3 +42,10 @@ management:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+proctorlab:
+  # Link used in invitation emails.
+  web-url: http://localhost:5173
+  mail-from: ProctorLab <no-reply@proctorlab.test>
+  # Times in emails are written in this zone.
+  time-zone: Africa/Tunis

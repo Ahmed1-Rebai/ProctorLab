@@ -1,0 +1,163 @@
+package com.proctorlab.platform.exam;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.proctorlab.platform.common.NotFoundException;
+import com.proctorlab.platform.common.ProblemException;
+import com.proctorlab.platform.exam.SessionApi.CandidateSession;
+import com.proctorlab.platform.exam.SessionApi.InviteResult;
+import com.proctorlab.platform.exam.SessionApi.Roster;
+import com.proctorlab.platform.exam.SessionApi.SessionDetails;
+import com.proctorlab.platform.exam.SessionApi.SessionRequest;
+import com.proctorlab.platform.exam.SessionApi.SessionSummary;
+import com.proctorlab.platform.identity.CurrentUser;
+
+/** Scheduling sessions and inviting candidates, limited to the current institution. */
+@Service
+@Transactional
+public class ExamSessionService {
+
+	private final ExamRepository exams;
+
+	private final ExamSessionRepository sessions;
+
+	private final ApplicationEventPublisher events;
+
+	private final Clock clock;
+
+	ExamSessionService(ExamRepository exams, ExamSessionRepository sessions, ApplicationEventPublisher events,
+			Clock clock) {
+		this.exams = exams;
+		this.sessions = sessions;
+		this.events = events;
+		this.clock = clock;
+	}
+
+	// ── Teacher side ─────────────────────────────────────────────────────
+
+	public SessionDetails schedule(UUID examId, SessionRequest request) {
+		Exam exam = exams.findById(examId).orElseThrow(() -> examNotFound(examId));
+		if (exam.getItems().isEmpty()) {
+			throw ProblemException.conflict("Exam has no questions", "Add at least one question before scheduling a session.");
+		}
+		Instant now = clock.instant();
+		if (!request.endsAt().isAfter(now)) {
+			throw ProblemException.badRequest("Invalid window", "The session must end in the future.");
+		}
+		String title = request.title() == null || request.title().isBlank() ? exam.getTitle() : request.title().strip();
+		ExamSession session = new ExamSession(examId, title, request.startsAt(), request.endsAt(), newAccessCode(),
+				ExamSnapshot.of(exam), CurrentUser.id(), now);
+		return SessionDetails.of(sessions.save(session), now);
+	}
+
+	@Transactional(readOnly = true)
+	public List<SessionSummary> listForExam(UUID examId) {
+		if (!exams.existsById(examId)) {
+			throw examNotFound(examId);
+		}
+		Instant now = clock.instant();
+		return sessions.findByExamIdOrderByStartsAtDesc(examId).stream().map(s -> SessionSummary.of(s, now)).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public SessionDetails details(UUID sessionId) {
+		return SessionDetails.of(find(sessionId), clock.instant());
+	}
+
+	public void delete(UUID sessionId) {
+		ExamSession session = find(sessionId);
+		try {
+			sessions.delete(session);
+			sessions.flush();
+		}
+		catch (DataIntegrityViolationException exception) {
+			throw ProblemException.conflict("Session already started",
+					"Candidates have started this session, so it can no longer be deleted.");
+		}
+	}
+
+	public InviteResult invite(UUID sessionId, Iterable<String> entries) {
+		return invite(sessionId, CandidateEmails.parse(entries));
+	}
+
+	public InviteResult importCsv(UUID sessionId, List<String> lines) {
+		return invite(sessionId, CandidateEmails.parseCsv(lines));
+	}
+
+	private InviteResult invite(UUID sessionId, CandidateEmails emails) {
+		ExamSession session = find(sessionId);
+		Instant now = clock.instant();
+		List<String> added = new ArrayList<>();
+		List<String> alreadyInvited = new ArrayList<>();
+		for (String email : emails.valid()) {
+			(session.invite(email, now) ? added : alreadyInvited).add(email);
+		}
+		if (!added.isEmpty()) {
+			ExamSnapshot exam = session.getExam();
+			events.publishEvent(new CandidatesInvited(session.getId(), session.getTitle(), exam.title(),
+					session.getStartsAt(), session.getEndsAt(), exam.durationMinutes(), List.copyOf(added)));
+		}
+		return new InviteResult(added, alreadyInvited, emails.invalid());
+	}
+
+	public void uninvite(UUID sessionId, String email) {
+		if (!find(sessionId).uninvite(email.toLowerCase(Locale.ROOT))) {
+			throw new NotFoundException("Candidate not found", email + " is not invited to this session.");
+		}
+	}
+
+	// ── Used by the attempt module ───────────────────────────────────────
+
+	/** The session, if it exists in this institution and the email is invited to it. */
+	@Transactional(readOnly = true)
+	public Optional<CandidateSession> forCandidate(UUID sessionId, String email) {
+		Instant now = clock.instant();
+		return sessions.findById(sessionId)
+			.filter(session -> session.isInvited(email))
+			.map(session -> CandidateSession.of(session, now));
+	}
+
+	/** Every session the email is invited to, earliest first. */
+	@Transactional(readOnly = true)
+	public List<CandidateSession> forCandidate(String email) {
+		Instant now = clock.instant();
+		return sessions.findByCandidate(email).stream().map(session -> CandidateSession.of(session, now)).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public Roster roster(UUID sessionId) {
+		ExamSession session = find(sessionId);
+		return new Roster(session.getId(), session.getTitle(), session.getExam(),
+				session.getCandidates().stream().map(ExamSession.Candidate::getEmail).toList());
+	}
+
+	private ExamSession find(UUID sessionId) {
+		return sessions.findById(sessionId)
+			.orElseThrow(() -> new NotFoundException("Session not found", "No session with id " + sessionId + " in your institution."));
+	}
+
+	private String newAccessCode() {
+		String code;
+		do {
+			code = AccessCodes.generate();
+		}
+		while (sessions.accessCodeTaken(code));
+		return code;
+	}
+
+	private static NotFoundException examNotFound(UUID examId) {
+		return new NotFoundException("Exam not found", "No exam with id " + examId + " in your institution.");
+	}
+
+}

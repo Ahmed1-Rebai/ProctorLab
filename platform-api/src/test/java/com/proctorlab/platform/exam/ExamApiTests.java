@@ -16,22 +16,14 @@ import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.jayway.jsonpath.JsonPath;
-import com.proctorlab.platform.TestcontainersConfiguration;
+import com.proctorlab.platform.ApiTestSupport;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
-class ExamApiTests {
+class ExamApiTests extends ApiTestSupport {
 
 	private static final String JAVA_EXAM = """
 			{"title": "Java basics", "description": "Midterm", "durationMinutes": 60, "securityLevel": "BROWSER"}
@@ -43,9 +35,6 @@ class ExamApiTests {
 			  "options": [{"id": "a", "text": "class", "correct": false},
 			              {"id": "b", "text": "new", "correct": true}]}}
 			""";
-
-	@Autowired
-	MockMvc mvc;
 
 	@Test
 	void teacherCreatesAnExamAndAddsQuestions() throws Exception {
@@ -131,11 +120,6 @@ class ExamApiTests {
 			.andExpect(header().exists("Location"))
 			.andReturn().getResponse().getContentAsString();
 		return JsonPath.read(body, "$.id");
-	}
-
-	/** A unique institution per test, so tests never see each other's data. */
-	private static String institution() {
-		return "school-" + UUID.randomUUID().toString().substring(0, 8);
 	}
 
 	private static RequestPostProcessor user(String institution, String role) {
