@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +17,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import com.proctorlab.platform.attempt.AttemptService;
 import com.proctorlab.platform.attempt.AttemptService.MonitoredAttempt;
+import com.proctorlab.platform.audit.AuditLog;
 import com.proctorlab.platform.common.NotFoundException;
 import com.proctorlab.platform.common.ProblemException;
 import com.proctorlab.platform.identity.CurrentUser;
@@ -54,13 +56,20 @@ public class CheckInService {
 
 	private final Clock clock;
 
-	CheckInService(AttemptService attempts, UserDirectory users, ObjectStorage storage, JdbcClient jdbc, JsonMapper json, Clock clock) {
+	private final AuditLog audit;
+
+	private final ApplicationEventPublisher publisher;
+
+	CheckInService(AttemptService attempts, UserDirectory users, ObjectStorage storage, JdbcClient jdbc, JsonMapper json, Clock clock,
+			AuditLog audit, ApplicationEventPublisher publisher) {
 		this.attempts = attempts;
 		this.users = users;
 		this.storage = storage;
 		this.jdbc = jdbc;
 		this.json = json;
 		this.clock = clock;
+		this.audit = audit;
+		this.publisher = publisher;
 	}
 
 	/** Secure Client: the candidate's check-in, if submitted. */
@@ -97,6 +106,7 @@ public class CheckInService {
 			.param("idCard", request.idCardEvidenceId())
 			.param("calibration", json.writeValueAsString(request.calibration()))
 			.update();
+		publisher.publishEvent(new SeatChanged(attempt.id(), institution));
 		return view(find(attempt.id()).orElseThrow());
 	}
 
@@ -126,11 +136,14 @@ public class CheckInService {
 	public void approve(UUID attemptId) {
 		review(attemptId, CheckInStatus.APPROVED, null);
 		attempts.beginAfterCheckIn(attemptId);
+		audit.record("CHECKIN_APPROVED", "ATTEMPT", attemptId, Map.of());
 	}
 
 	/** Proctors: the candidate must check in again, for this reason. */
 	public void reject(UUID attemptId, String reason) {
 		review(attemptId, CheckInStatus.REJECTED, reason);
+		audit.record("CHECKIN_REJECTED", "ATTEMPT", attemptId, Map.of("reason", reason));
+		publisher.publishEvent(new SeatChanged(attemptId, CurrentTenant.fromSecurityContext().orElseThrow(MissingInstitutionException::new)));
 	}
 
 	private void review(UUID attemptId, CheckInStatus decision, String reason) {

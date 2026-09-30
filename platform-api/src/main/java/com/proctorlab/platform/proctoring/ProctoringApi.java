@@ -81,7 +81,7 @@ public final class ProctoringApi {
 	/** An event as the proctor sees it; {@code evidenceUrl} shows its photo for a few minutes. */
 	public record EventView(UUID id, ProctoringEventType type, Severity severity, EventSource source,
 			Instant occurredAt, Instant receivedAt, @Nullable Long batchSeq, Map<String, Object> data,
-			@Nullable UUID evidenceId, @Nullable String evidenceUrl) {
+			@Nullable UUID evidenceId, @Nullable String evidenceUrl, MonitorApi.ReviewStatus review, @Nullable String reviewNote) {
 	}
 
 	/** Upper bound of a batch body, in bytes. */

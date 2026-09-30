@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -33,10 +34,13 @@ class EventLog {
 
 	private final ObjectStorage storage;
 
-	EventLog(JdbcClient jdbc, JsonMapper json, ObjectStorage storage) {
+	private final ApplicationEventPublisher publisher;
+
+	EventLog(JdbcClient jdbc, JsonMapper json, ObjectStorage storage, ApplicationEventPublisher publisher) {
 		this.jdbc = jdbc;
 		this.json = json;
 		this.storage = storage;
+		this.publisher = publisher;
 	}
 
 	void record(UUID attemptId, String institutionId, ProctoringEventType type, EventSource source, Instant occurredAt,
@@ -46,11 +50,12 @@ class EventLog {
 
 	void record(UUID attemptId, String institutionId, ProctoringEventType type, EventSource source, Instant occurredAt,
 			Instant receivedAt, @Nullable Long batchSeq, Map<String, ?> data, @Nullable UUID evidenceId) {
+		UUID id = UUID.randomUUID();
 		jdbc.sql("""
 				insert into proctoring_events (id, institution_id, attempt_id, type, severity, source, occurred_at, received_at, batch_seq, data, evidence_id)
 				values (:id, :institution, :attempt, :type, :severity, :source, :occurred, :received, :seq, cast(:data as jsonb), :evidence)
 				""")
-			.param("id", UUID.randomUUID())
+			.param("id", id)
 			.param("institution", institutionId)
 			.param("attempt", attemptId)
 			.param("type", type.name())
@@ -62,13 +67,14 @@ class EventLog {
 			.param("data", json.writeValueAsString(data))
 			.param("evidence", evidenceId)
 			.update();
+		publisher.publishEvent(new EventRecorded(id, attemptId, institutionId));
 	}
 
 	/** An attempt's events in the order they happened. */
 	List<EventView> forAttempt(UUID attemptId, String institutionId) {
 		return jdbc.sql("""
 				select e.id, e.type, e.severity, e.source, e.occurred_at, e.received_at, e.batch_seq, e.data::text as data,
-				       e.evidence_id, v.object_key
+				       e.evidence_id, v.object_key, e.review_status, e.review_note
 				from proctoring_events e left join evidence v on v.id = e.evidence_id
 				where e.attempt_id = :attempt and e.institution_id = :institution
 				order by e.occurred_at, e.received_at
@@ -80,7 +86,8 @@ class EventLog {
 					EventSource.valueOf(rs.getString("source")), rs.getTimestamp("occurred_at").toInstant(),
 					rs.getTimestamp("received_at").toInstant(), rs.getObject("batch_seq", Long.class),
 					json.readValue(rs.getString("data"), DATA), rs.getObject("evidence_id", UUID.class),
-					rs.getString("object_key") == null ? null : storage.presignDownload(rs.getString("object_key"), VIEW_LIFETIME)))
+					rs.getString("object_key") == null ? null : storage.presignDownload(rs.getString("object_key"), VIEW_LIFETIME),
+					MonitorApi.ReviewStatus.valueOf(rs.getString("review_status")), rs.getString("review_note")))
 			.list();
 	}
 

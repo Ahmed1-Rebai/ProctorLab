@@ -72,6 +72,9 @@ public class Attempt {
 	@Column(name = "device_info")
 	private DeviceReport deviceInfo;
 
+	@Column(name = "ended_by")
+	private String endedBy;
+
 	@Version
 	private Long version;
 
@@ -111,6 +114,13 @@ public class Attempt {
 		this.deadline = deadline;
 	}
 
+	/** A proctor ended the attempt: graded like a submission, but marked as ended. */
+	void terminate(Map<UUID, BigDecimal> pointsByItem, Instant at, String proctorId) {
+		submit(pointsByItem, at, false);
+		this.status = AttemptStatus.TERMINATED;
+		this.endedBy = proctorId;
+	}
+
 	/** Still running but past its deadline: it must be submitted with the answers saved so far. */
 	boolean isExpired(Instant now) {
 		return status == AttemptStatus.IN_PROGRESS && deadline != null && !now.isBefore(deadline);
@@ -134,6 +144,10 @@ public class Attempt {
 
 	public UUID getSessionId() {
 		return sessionId;
+	}
+
+	public String getInstitutionId() {
+		return institutionId;
 	}
 
 	public String getCandidateId() {

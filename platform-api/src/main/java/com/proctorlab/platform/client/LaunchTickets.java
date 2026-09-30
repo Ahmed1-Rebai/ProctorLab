@@ -84,7 +84,7 @@ public class LaunchTickets {
 		if (session.securityLevel() != SecurityLevel.SECURE_CLIENT) {
 			throw ProblemException.conflict("Browser exam", "This exam is taken in the web browser: start it from your list of exams.");
 		}
-		if (session.attemptStatus() == AttemptStatus.SUBMITTED) {
+		if (session.attemptStatus() == AttemptStatus.SUBMITTED || session.attemptStatus() == AttemptStatus.TERMINATED) {
 			throw ProblemException.conflict("Already submitted", "You have already submitted this exam.");
 		}
 		switch (session.sessionStatus()) {

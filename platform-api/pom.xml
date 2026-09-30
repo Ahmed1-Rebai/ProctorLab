@@ -58,6 +58,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-mail</artifactId>
 		</dependency>
+		<!-- STOMP over WebSocket: the live proctor dashboard, and messages to candidates. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-websocket</artifactId>
+		</dependency>
 		<!-- S3 API of the object storage (RustFS): evidence photos, later workspace archives. -->
 		<dependency>
 			<groupId>software.amazon.awssdk</groupId>

@@ -15,6 +15,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,11 +63,20 @@ public class AttemptService {
 
 	private final Clock clock;
 
-	AttemptService(AttemptRepository attempts, ExamSessionService sessions, UserDirectory users, Clock clock) {
+	private final ApplicationEventPublisher events;
+
+	AttemptService(AttemptRepository attempts, ExamSessionService sessions, UserDirectory users, Clock clock,
+			ApplicationEventPublisher events) {
 		this.attempts = attempts;
 		this.sessions = sessions;
 		this.users = users;
 		this.clock = clock;
+		this.events = events;
+	}
+
+	/** Tells the live dashboard (after the transaction commits). */
+	private void changed(Attempt attempt) {
+		events.publishEvent(new AttemptChanged(attempt.getId(), attempt.getSessionId(), attempt.getInstitutionId()));
 	}
 
 	public List<MySession> mySessions() {
@@ -124,7 +134,7 @@ public class AttemptService {
 		if (existing.isPresent()) {
 			Attempt attempt = existing.get();
 			finishIfExpired(attempt, session.exam());
-			if (attempt.getStatus() == AttemptStatus.SUBMITTED) {
+			if (attempt.getStatus() == AttemptStatus.SUBMITTED || attempt.getStatus() == AttemptStatus.TERMINATED) {
 				throw ProblemException.conflict("Already submitted", "You have already submitted this exam.");
 			}
 			return new Started(view(attempt, session), false);
@@ -151,6 +161,7 @@ public class AttemptService {
 			attempt = attempts.findBySessionIdAndCandidateId(sessionId, CurrentUser.id()).orElseThrow();
 			return new Started(view(attempt, session), false);
 		}
+		changed(attempt);
 		return new Started(view(attempt, session), true);
 	}
 
@@ -187,6 +198,7 @@ public class AttemptService {
 		CandidateSession session = sessionOf(attempt);
 		refuseIfClosed(attempt, session.exam());
 		attempt.submit(Grader.grade(session.exam(), attempt.getAnswers()), clock.instant(), false);
+		changed(attempt);
 		return view(attempt, session);
 	}
 
@@ -223,11 +235,45 @@ public class AttemptService {
 			throw ProblemException.conflict("Session closed", "This session closed at " + session.endsAt() + ".");
 		}
 		attempt.begin(now, deadline(now, session.durationMinutes(), session.endsAt()));
+		changed(attempt);
 	}
 
 	private static Instant deadline(Instant start, int durationMinutes, Instant sessionEnd) {
 		Instant byDuration = start.plusSeconds(60L * durationMinutes);
 		return byDuration.isBefore(sessionEnd) ? byDuration : sessionEnd;
+	}
+
+	/** The current candidate's own attempt, whatever its state (e.g. to read messages after it ended). */
+	public AttemptInfo mine(UUID attemptId) {
+		Attempt attempt = attempts.findById(attemptId)
+			.filter(a -> a.getCandidateId().equals(CurrentUser.id()))
+			.orElseThrow(() -> new NotFoundException("Attempt not found", "No attempt with id " + attemptId + " is yours."));
+		return new AttemptInfo(attempt.getId(), attempt.getSessionId(), attempt.getCandidateId(), attempt.getStatus());
+	}
+
+	/** For proctors: whose attempt this is, in which session. */
+	public record AttemptInfo(UUID id, UUID sessionId, String candidateId, AttemptStatus status) {
+	}
+
+	/** For proctors: an attempt of the current institution. */
+	public AttemptInfo info(UUID attemptId) {
+		Attempt attempt = attempts.findById(attemptId)
+			.orElseThrow(() -> new NotFoundException("Attempt not found", "No attempt with id " + attemptId + "."));
+		return new AttemptInfo(attempt.getId(), attempt.getSessionId(), attempt.getCandidateId(), attempt.getStatus());
+	}
+
+	/** For proctors: ends a running attempt (or a check-in), grading the answers saved so far. */
+	public AttemptInfo terminate(UUID attemptId) {
+		Attempt attempt = attempts.findByIdForUpdate(attemptId)
+			.orElseThrow(() -> new NotFoundException("Attempt not found", "No attempt with id " + attemptId + "."));
+		ExamSnapshot exam = sessions.roster(attempt.getSessionId()).exam();
+		finishIfExpired(attempt, exam);
+		if (attempt.getStatus() != AttemptStatus.IN_PROGRESS && attempt.getStatus() != AttemptStatus.CHECKING_IN) {
+			throw ProblemException.conflict("Not running", "This attempt is already over.");
+		}
+		attempt.terminate(Grader.grade(exam, attempt.getAnswers()), clock.instant(), CurrentUser.id());
+		changed(attempt);
+		return new AttemptInfo(attempt.getId(), attempt.getSessionId(), attempt.getCandidateId(), attempt.getStatus());
 	}
 
 	/** Whether the attempt exists in the current institution. */
@@ -259,14 +305,15 @@ public class AttemptService {
 
 	private static ResultRow row(String email, Attempt attempt, UserAccount person, BigDecimal maxScore) {
 		if (attempt == null) {
-			return new ResultRow(email, null, CandidateStatus.NOT_STARTED, null, null, false, null, maxScore);
+			return new ResultRow(null, email, null, CandidateStatus.NOT_STARTED, null, null, false, null, maxScore);
 		}
 		CandidateStatus status = switch (attempt.getStatus()) {
 			case CHECKING_IN -> CandidateStatus.CHECKING_IN;
 			case IN_PROGRESS -> CandidateStatus.IN_PROGRESS;
 			case SUBMITTED -> CandidateStatus.SUBMITTED;
+			case TERMINATED -> CandidateStatus.TERMINATED;
 		};
-		return new ResultRow(email, person == null ? null : person.getDisplayName(), status, attempt.getStartedAt(),
+		return new ResultRow(attempt.getId(), email, person == null ? null : person.getDisplayName(), status, attempt.getStartedAt(),
 				attempt.getSubmittedAt(), attempt.isAutoSubmitted(), attempt.getScore(), attempt.getMaxScore());
 	}
 
@@ -281,12 +328,16 @@ public class AttemptService {
 		if (attempt.getStatus() == AttemptStatus.CHECKING_IN) {
 			throw ProblemException.conflict("Check-in not approved", "The exam starts once a proctor has approved your check-in.");
 		}
+		if (attempt.getStatus() == AttemptStatus.TERMINATED) {
+			throw ProblemException.conflict("Exam ended", "A proctor ended your exam. Your answers saved until then were kept.");
+		}
 	}
 
 	/** Submits an attempt whose deadline has passed, with the answers saved before it. */
 	private boolean finishIfExpired(Attempt attempt, ExamSnapshot exam) {
 		if (attempt.isExpired(clock.instant())) {
 			attempt.submit(Grader.grade(exam, attempt.getAnswers()), attempt.getDeadline(), true);
+			changed(attempt);
 			return true;
 		}
 		return false;
@@ -329,7 +380,7 @@ public class AttemptService {
 
 	private AttemptView view(Attempt attempt, CandidateSession session) {
 		ExamSnapshot exam = session.exam();
-		boolean submitted = attempt.getStatus() == AttemptStatus.SUBMITTED;
+		boolean submitted = attempt.getStatus() == AttemptStatus.SUBMITTED || attempt.getStatus() == AttemptStatus.TERMINATED;
 		return new AttemptView(attempt.getId(), session.id(), session.title(), exam.title(), exam.description(),
 				attempt.getStatus(), attempt.getStartedAt(), attempt.getDeadline(), clock.instant(),
 				attempt.getSubmittedAt(), attempt.isAutoSubmitted(),

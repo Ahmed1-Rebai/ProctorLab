@@ -38,6 +38,10 @@ public enum ProctoringEventType {
 	HEARTBEAT_RESUMED(Severity.INFO, EventSource.SERVER),
 	/** Batches are missing: numbers were skipped (data: missingFrom, missingTo). */
 	SEQUENCE_GAP(Severity.MEDIUM, EventSource.SERVER),
+	/** A proctor warned the candidate (data: text). */
+	WARNING_SENT(Severity.INFO, EventSource.SERVER),
+	/** A proctor ended the attempt (data: reason). */
+	ATTEMPT_TERMINATED(Severity.INFO, EventSource.SERVER),
 	/** Monitoring started again during the exam: the Secure Client was restarted (data: epoch). */
 	CLIENT_RESTARTED(Severity.MEDIUM, EventSource.SERVER);
 

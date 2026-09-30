@@ -20,7 +20,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(MeController.class)
-@Import({ SecurityConfig.class, ClientTokens.class, MeControllerTest.TestClock.class })
+@Import({ SecurityConfig.class, BearerTokens.class, ClientTokens.class, MeControllerTest.TestClock.class })
 class MeControllerTest {
 
 	@TestConfiguration(proxyBeanMethods = false)

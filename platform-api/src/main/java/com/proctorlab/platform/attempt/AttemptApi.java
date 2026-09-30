@@ -59,11 +59,11 @@ public final class AttemptApi {
 
 	public enum CandidateStatus {
 
-		NOT_STARTED, CHECKING_IN, IN_PROGRESS, SUBMITTED
+		NOT_STARTED, CHECKING_IN, IN_PROGRESS, SUBMITTED, TERMINATED
 
 	}
 
-	public record ResultRow(String email, @Nullable String name, CandidateStatus status, @Nullable Instant startedAt,
+	public record ResultRow(@Nullable UUID attemptId, String email, @Nullable String name, CandidateStatus status, @Nullable Instant startedAt,
 			@Nullable Instant submittedAt, boolean autoSubmitted, @Nullable BigDecimal score, BigDecimal maxScore) {
 	}
 

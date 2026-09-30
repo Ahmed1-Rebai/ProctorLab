@@ -99,6 +99,27 @@ public abstract class SecureClientTestSupport extends ApiTestSupport {
 		mvc.perform(post("/api/attempts/{id}/checkin/approve", attemptId).with(teacher.token())).andExpect(status().isOk());
 	}
 
+	/** A monitoring epoch and its batch-signing key. */
+	protected record Monitoring(int epoch, String key) {
+	}
+
+	protected Monitoring startMonitoring(String token, String attemptId) throws Exception {
+		String body = asClient(token, post("/api/attempts/{id}/monitoring", attemptId)).andExpect(status().isOk())
+			.andReturn().getResponse().getContentAsString();
+		return new Monitoring(JsonPath.read(body, "$.epoch"), JsonPath.read(body, "$.key"));
+	}
+
+	/** A signed batch, as the Secure Client sends it. */
+	protected ResultActions sendBatch(String token, String attemptId, Monitoring monitoring, long seq, String events) throws Exception {
+		byte[] body = """
+				{"epoch": %d, "seq": %d, "sentAt": "%s", "events": [%s]}""".formatted(monitoring.epoch(), seq, clock.instant(), events)
+			.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+		javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+		mac.init(new javax.crypto.spec.SecretKeySpec(java.util.Base64.getDecoder().decode(monitoring.key()), "HmacSHA256"));
+		return asClient(token, post("/api/attempts/{id}/events", attemptId).contentType(MediaType.APPLICATION_JSON).content(body)
+			.header("X-ProctorLab-Signature", "sha256=" + java.util.HexFormat.of().formatHex(mac.doFinal(body))));
+	}
+
 	protected int putToStorage(String url, String contentType, byte[] body) throws Exception {
 		return http.send(HttpRequest.newBuilder(URI.create(url)).header("Content-Type", contentType)
 			.PUT(HttpRequest.BodyPublishers.ofByteArray(body)).build(), HttpResponse.BodyHandlers.discarding()).statusCode();
