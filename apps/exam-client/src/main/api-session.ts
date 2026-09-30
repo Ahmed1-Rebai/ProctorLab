@@ -61,6 +61,12 @@ export class ApiSession {
     return this.#fetch(method, path, headers, body)
   }
 
+  /** For the main process: where to open a WebSocket on the API (ws:// or wss://), and the token for it. */
+  webSocket(path: string): { url: string; token: string } | undefined {
+    if (!this.#baseUrl || !this.#token) return undefined
+    return { url: this.#baseUrl.replace(/^http/, 'ws') + path, token: this.#token }
+  }
+
   /** For the main process: a request with extra headers (such as a batch signature). */
   async send(method: ApiRequest['method'], path: string, body?: string, extraHeaders: Record<string, string> = {}): Promise<ApiResponse> {
     if (!this.#baseUrl || !this.#token) {

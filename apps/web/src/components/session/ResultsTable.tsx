@@ -14,6 +14,7 @@ const STATUS: Record<ResultRow['status'], { label: string; variant: 'default' | 
   CHECKING_IN: { label: 'Checking in', variant: 'outline' },
   IN_PROGRESS: { label: 'In progress', variant: 'secondary' },
   SUBMITTED: { label: 'Submitted', variant: 'default' },
+  TERMINATED: { label: 'Ended by proctor', variant: 'outline' },
 }
 
 /** Candidates and their results; refreshed every 10 s while the session is open. */

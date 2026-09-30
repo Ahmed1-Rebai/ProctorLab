@@ -177,6 +177,21 @@ With the protocol registered, click **Open in Secure Client** in the web app whi
 `npm run build -w apps/exam-client`). Installers: `npm run dist -w apps/exam-client` builds an AppImage and a
 `.deb` in `apps/exam-client/release/` (a Windows installer is built on Windows, a macOS one on a Mac).
 
+## Live proctor dashboard
+
+On a session page, **Live dashboard** shows every candidate as a seat, updated live over STOMP (WebSocket at `/ws`,
+through the gateway; the token is checked when connecting, and only the session's own staff may follow it):
+
+- the seat's status (checking in, taking the exam, submitted…), whether the Secure Client is connected, and a
+  **risk score** with its colour: each flag adds its weight (a phone, another person, a second screen or a blocked
+  program: red at once), and weights halve every 10 minutes;
+- the check-ins to approve, and the latest orange and red flags with their photos;
+- per candidate, the timeline, where each flag is **confirmed or dismissed** (dismissed flags stop counting), and the
+  actions: send a message, **warn**, or **end the attempt** (the answers saved so far are graded). The candidate sees
+  them at once in the Secure Client.
+
+Every decision (check-ins, reviews, warnings, ended attempts) is written to the `audit_log` table with who and when.
+
 ## Web app notes
 
 - The theme and UI components are shared with the Secure Client in `packages/ui`. Add a [shadcn/ui](https://ui.shadcn.com)

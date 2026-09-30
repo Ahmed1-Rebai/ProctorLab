@@ -19,7 +19,7 @@ import { QuestionField, type SaveState } from '@proctorlab/ui/exam/QuestionField
 import { formatCountdown, formatDateTime, formatPoints, plural } from '@proctorlab/ui/lib/format'
 import { cn } from '@proctorlab/ui/lib/utils'
 import { useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2Icon, ClockIcon, SendIcon } from 'lucide-react'
+import { BanIcon, CheckCircle2Icon, ClockIcon, SendIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
@@ -47,7 +47,7 @@ export function ExamRunner({ attemptId, exitAction, headerExtra }: Props) {
       </div>
     )
   }
-  if (attempt.status === 'SUBMITTED') return <Submitted attempt={attempt} exitAction={exitAction} />
+  if (attempt.status === 'SUBMITTED' || attempt.status === 'TERMINATED') return <Submitted attempt={attempt} exitAction={exitAction} />
   // The server's clock decides: remember how far this computer's clock is from it.
   const clockOffset = Date.parse(attempt.serverTime) - dataUpdatedAt
   return <InProgress key={attempt.id} attempt={attempt} clockOffset={clockOffset} headerExtra={headerExtra} />
@@ -152,9 +152,11 @@ function Submitted({ attempt, exitAction }: { attempt: AttemptView; exitAction: 
   return (
     <Card className="mx-auto max-w-lg">
       <CardContent className="flex flex-col items-center gap-4 py-8 text-center">
-        <CheckCircle2Icon className="size-10 text-success" />
+        {attempt.status === 'TERMINATED'
+          ? <BanIcon className="size-10 text-destructive" />
+          : <CheckCircle2Icon className="size-10 text-success" />}
         <div className="space-y-1">
-          <h1 className="text-xl font-semibold">Exam submitted</h1>
+          <h1 className="text-xl font-semibold">{attempt.status === 'TERMINATED' ? 'Your exam was ended by the proctor' : 'Exam submitted'}</h1>
           <p className="text-sm text-muted-foreground">{attempt.title}</p>
         </div>
         <p className="text-4xl font-semibold tabular-nums">

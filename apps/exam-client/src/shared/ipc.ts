@@ -35,6 +35,9 @@ export type MonitorState = {
   blockedApps: string[]
 }
 
+/** A message from the proctor (the API's ProctorMessage). */
+export type ProctorMessage = { id: string; attemptId: string; kind: 'MESSAGE' | 'WARNING' | 'TERMINATED'; text: string; sentAt: string }
+
 /** A camera event as the window reports it. */
 export type CameraReport = { type: CameraEventType; at: string; data?: Record<string, unknown> }
 
@@ -55,6 +58,8 @@ export type SecureClientBridge = {
   onCloseRefused(listener: () => void): () => void
   /** Something the camera saw, with a JPEG when the event calls for a photo. */
   cameraEvent(event: CameraReport, photo?: Uint8Array): Promise<void>
+  /** A message from the proctor (each one once). */
+  onProctorMessage(listener: (message: ProctorMessage) => void): () => void
   /** Uploads a check-in photo; resolves with its evidence id. */
   uploadCheckInPhoto(purpose: 'SELFIE' | 'ID_CARD', photo: Uint8Array): Promise<string>
   /** Closes the Secure Client; refused while an exam is running. */
@@ -65,3 +70,4 @@ export type SecureClientBridge = {
 export type Channel =
   | 'launch:state' | 'launch:changed' | 'api:request' | 'system:facts' | 'system:displays-changed' | 'app:quit'
   | 'exam:start' | 'exam:finish' | 'exam:close-refused' | 'monitor:state' | 'proctoring:camera' | 'checkin:photo'
+  | 'proctor:message'

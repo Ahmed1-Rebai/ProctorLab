@@ -10,6 +10,9 @@ import { OpenInSecureClient } from './OpenInSecureClient'
 import { StartExamDialog } from './StartExamDialog'
 
 function Action({ session }: { session: MySession }) {
+  if (session.attemptStatus === 'TERMINATED') {
+    return <Badge variant="outline">Ended by the proctor · {Number(session.score)} / {formatPoints(session.maxScore)}</Badge>
+  }
   if (session.attemptStatus === 'SUBMITTED') {
     return (
       <div className="flex items-center gap-2 text-sm">

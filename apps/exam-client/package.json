@@ -18,7 +18,9 @@
     "prepare-assets": "node scripts/prepare-assets.mjs"
   },
   "dependencies": {
-    "systeminformation": "^5.33.15"
+    "@stomp/stompjs": "^7.3.0",
+    "systeminformation": "^5.33.15",
+    "ws": "^8.22.0"
   },
   "devDependencies": {
     "@proctorlab/api-client": "0.1.0",
@@ -29,6 +31,7 @@
     "@types/node": "^26.6.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.1.1",
     "electron": "44.5.1",
     "electron-builder": "^26.15.3",

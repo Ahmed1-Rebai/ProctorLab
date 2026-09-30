@@ -1,7 +1,7 @@
 // Runs in the window before the page, with access to Electron's IPC. It exposes a small, fixed API
 // as window.proctorlab (see SecureClientBridge); the page itself has no Node.js or Electron access.
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { ApiRequest, CameraReport, Channel, LaunchState, MonitorState, SecureClientBridge } from '../shared/ipc.js'
+import type { ApiRequest, CameraReport, Channel, LaunchState, MonitorState, ProctorMessage, SecureClientBridge } from '../shared/ipc.js'
 
 const invoke = (channel: Channel, ...args: unknown[]) => ipcRenderer.invoke(channel, ...args)
 
@@ -22,6 +22,7 @@ const bridge: SecureClientBridge = {
   onMonitorState: (listener: (state: MonitorState) => void) => subscribe('monitor:state', listener),
   onCloseRefused: (listener: () => void) => subscribe('exam:close-refused', listener),
   cameraEvent: (event: CameraReport, photo?: Uint8Array) => invoke('proctoring:camera', event, photo),
+  onProctorMessage: (listener: (message: ProctorMessage) => void) => subscribe('proctor:message', listener),
   uploadCheckInPhoto: (purpose: 'SELFIE' | 'ID_CARD', photo: Uint8Array) => invoke('checkin:photo', purpose, photo),
   quit: () => invoke('app:quit'),
 }

@@ -1,4 +1,4 @@
-import { ChevronLeftIcon, CopyIcon, Trash2Icon } from 'lucide-react'
+import { ChevronLeftIcon, CopyIcon, RadarIcon, Trash2Icon } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useDeleteSession, useSession } from '@/api/queries'
@@ -58,6 +58,8 @@ export function SessionPage() {
             {formatDuration(session.durationMinutes)} per candidate · {plural(session.questionCount, 'question')} · {formatPoints(session.maxScore)}
           </p>
         </div>
+        <div className="flex gap-2">
+        <Button asChild><Link to={`/sessions/${session.id}/monitor`}><RadarIcon /> Live dashboard</Link></Button>
         <ConfirmDelete title={`Delete “${session.title}”?`}
           description="Candidates will no longer be able to start. Sessions that candidates have started cannot be deleted."
           onConfirm={() => deleteSession.mutate(session.id, {
@@ -66,6 +68,7 @@ export function SessionPage() {
           })}>
           <Button variant="outline" className="text-destructive"><Trash2Icon /> Delete</Button>
         </ConfirmDelete>
+        </div>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">

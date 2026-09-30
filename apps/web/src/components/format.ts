@@ -23,3 +23,36 @@ export function toLocalInput(date: Date) {
 }
 
 export const fromLocalInput = (value: string) => new Date(value).toISOString()
+
+/** What each proctoring event means, for proctors. */
+export const EVENT_LABELS: Record<string, string> = {
+  DISPLAY_ADDED: 'Second screen',
+  DISPLAY_REMOVED: 'Screen removed',
+  PROHIBITED_PROCESS: 'Blocked program',
+  PROHIBITED_PROCESS_CLOSED: 'Blocked program closed',
+  FOCUS_LOST: 'Left the exam window',
+  FOCUS_RETURNED: 'Back in the exam window',
+  SHORTCUT_BLOCKED: 'Blocked shortcut',
+  EXIT_ATTEMPT: 'Tried to close',
+  FACE_MISSING: 'No face',
+  FACE_RETURNED: 'Face back',
+  MULTIPLE_FACES: 'Another person',
+  PHONE_DETECTED: 'Phone',
+  GAZE_AWAY: 'Looking away',
+  CAMERA_UNAVAILABLE: 'Camera stopped',
+  CAMERA_RESTORED: 'Camera back',
+  HEARTBEAT_MISSED: 'Secure Client silent',
+  HEARTBEAT_RESUMED: 'Secure Client back',
+  SEQUENCE_GAP: 'Reports missing',
+  CLIENT_RESTARTED: 'Secure Client restarted',
+  WARNING_SENT: 'Warning sent',
+  ATTEMPT_TERMINATED: 'Attempt ended',
+}
+
+/** "just now", "3 min ago", "2 h ago" */
+export function timeAgo(iso: string, now = Date.now()) {
+  const seconds = Math.max(0, Math.round((now - Date.parse(iso)) / 1000))
+  if (seconds < 45) return 'just now'
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min ago`
+  return `${Math.round(seconds / 3600)} h ago`
+}

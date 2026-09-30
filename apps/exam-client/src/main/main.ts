@@ -8,6 +8,7 @@ import { ApiSession, LaunchError } from './api-session.js'
 import { APP_ORIGIN, registerAppScheme, serveApp } from './app-protocol.js'
 import { lockDown, refuseUnsafeSwitches, release } from './lockdown.js'
 import { ExamMonitor } from './monitor.js'
+import { ProctorChannel } from './proctor-channel.js'
 import { collectSystemFacts } from './system-facts.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -26,6 +27,7 @@ if (!app.isPackaged && process.env.PROCTORLAB_FAKE_MEDIA === '1') {
 
 const api = new ApiSession()
 const monitor = new ExamMonitor(api, (state) => send('monitor:state', state))
+const proctor = new ProctorChannel(api, (message) => send('proctor:message', message))
 let window: BrowserWindow | undefined
 let launchState: LaunchState = { status: 'waiting' }
 /** Set when the application is quitting (asked by the system, or after the exam). */
@@ -69,6 +71,7 @@ async function startExam(attemptId: string) {
   await finishExam()
   examAttempt = attemptId
   lockDown(window, () => monitor.record('SHORTCUT_BLOCKED', { shortcut: 'Print Screen' }))
+  proctor.open(attemptId)
   await monitor.start(attemptId)
 }
 
@@ -76,7 +79,7 @@ async function finishExam() {
   if (!examRunning()) return
   examAttempt = undefined
   release(window)
-  await monitor.stop()
+  await Promise.all([monitor.stop(), proctor.close()])
 }
 
 function createWindow() {

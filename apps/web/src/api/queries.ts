@@ -262,3 +262,60 @@ export function useReviewCheckIn(sessionId: string) {
   }
 }
 
+
+// ── Live dashboard (proctor) ─────────────────────────────────────────────
+
+export type MonitorSnapshot = Schemas['MonitorSnapshot']
+export type Seat = Schemas['Seat']
+export type Alert = Schemas['Alert']
+export type EventView = Schemas['EventView']
+export type ReviewStatus = Alert['review']
+
+export const monitorKeys = {
+  snapshot: (sessionId: string) => ['sessions', sessionId, 'monitor'] as const,
+  timeline: (attemptId: string) => ['attempts', attemptId, 'events'] as const,
+}
+
+/** The session at a glance; the live connection keeps it current, and it is reloaded every 30 s (risk fades with time). */
+export function useMonitor(sessionId: string) {
+  return useQuery({
+    queryKey: monitorKeys.snapshot(sessionId),
+    queryFn: async () => unwrap(await api.GET('/api/sessions/{id}/monitor', { params: { path: { id: sessionId } } })),
+    refetchInterval: 30_000,
+  })
+}
+
+/** Everything that happened during one attempt. */
+export function useTimeline(attemptId: string | undefined) {
+  return useQuery({
+    queryKey: monitorKeys.timeline(attemptId ?? ''),
+    queryFn: async () => unwrap(await api.GET('/api/attempts/{id}/events', { params: { path: { id: attemptId! } } })),
+    enabled: attemptId !== undefined,
+  })
+}
+
+/** Confirm or dismiss a flag, write to a candidate, warn them, or end their attempt. */
+export function useProctorActions(sessionId: string, attemptId: string | undefined) {
+  const queryClient = useQueryClient()
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: monitorKeys.snapshot(sessionId) })
+    if (attemptId) queryClient.invalidateQueries({ queryKey: monitorKeys.timeline(attemptId) })
+  }
+  return {
+    review: useMutation({
+      mutationFn: async ({ eventId, status, note }: { eventId: string; status: 'CONFIRMED' | 'DISMISSED'; note?: string }) =>
+        unwrap(await api.PATCH('/api/events/{id}', { params: { path: { id: eventId } }, body: { status, note: note ?? null } })),
+      onSuccess: refresh,
+    }),
+    message: useMutation({
+      mutationFn: async ({ kind, text }: { kind: 'MESSAGE' | 'WARNING'; text: string }) =>
+        unwrap(await api.POST('/api/attempts/{id}/messages', { params: { path: { id: attemptId! } }, body: { kind, text } })),
+      onSuccess: refresh,
+    }),
+    terminate: useMutation({
+      mutationFn: async (reason: string) =>
+        unwrap(await api.POST('/api/attempts/{id}/terminate', { params: { path: { id: attemptId! } }, body: { reason } })),
+      onSuccess: refresh,
+    }),
+  }
+}

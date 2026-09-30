@@ -13,6 +13,7 @@ import { useCameraProctoring, type CameraStatus } from '../camera-proctoring'
 import { useMonitorState } from '../monitor-state'
 import { useCheckIn } from '../queries'
 import { CheckInFlow } from './CheckInFlow'
+import { ProctorMessages } from './ProctorMessages'
 
 /**
  * The exam, with the same screen as the web app. While it runs, the computer is locked down and
@@ -27,7 +28,7 @@ export function ExamScreen({ attemptId }: { attemptId: string }) {
   // Locked down and monitored from the check-in to the end of the exam.
   useEffect(() => {
     if (status === 'CHECKING_IN' || status === 'IN_PROGRESS') void window.proctorlab.startExam(attemptId)
-    if (status === 'SUBMITTED') void window.proctorlab.finishExam()
+    if (status === 'SUBMITTED' || status === 'TERMINATED') void window.proctorlab.finishExam()
   }, [status, attemptId])
 
   // Monitoring stops when the server refuses more events: the time is up or it was submitted.
@@ -49,6 +50,7 @@ export function ExamScreen({ attemptId }: { attemptId: string }) {
       <>
         <CheckInFlow attemptId={attemptId} />
         <PauseOverlay state={monitor} camera="watching" />
+        <ProctorMessages attemptId={attemptId} />
       </>
     )
   }
@@ -59,6 +61,7 @@ export function ExamScreen({ attemptId }: { attemptId: string }) {
         exitAction={<Button variant="outline" onClick={() => void window.proctorlab.quit()}><LogOutIcon /> Close the Secure Client</Button>} />
       {running && camera.stream && <SelfView stream={camera.stream} />}
       {running && <PauseOverlay state={monitor} camera={camera.status} />}
+      <ProctorMessages attemptId={attemptId} />
     </>
   )
 }

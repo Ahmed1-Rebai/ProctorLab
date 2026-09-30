@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attempts/{id}/terminate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["terminate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/attempts/{id}/submit": {
         parameters: {
             query?: never;
@@ -238,6 +254,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["startMonitoring"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attempts/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["messages"];
+        put?: never;
+        post: operations["message"];
         delete?: never;
         options?: never;
         head?: never;
@@ -308,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["review"];
+        trace?: never;
+    };
     "/api/sessions/{id}": {
         parameters: {
             query?: never;
@@ -332,6 +380,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["results"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{id}/monitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["snapshot"];
         put?: never;
         post?: never;
         delete?: never;
@@ -541,7 +605,7 @@ export interface components {
             examTitle: string;
             instructions: string | null;
             /** @enum {string} */
-            status: "CHECKING_IN" | "IN_PROGRESS" | "SUBMITTED";
+            status: "CHECKING_IN" | "IN_PROGRESS" | "SUBMITTED" | "TERMINATED";
             /** Format: date-time */
             startedAt: string | null;
             /** Format: date-time */
@@ -642,6 +706,20 @@ export interface components {
             camera: boolean;
             microphone: boolean;
         };
+        TerminateRequest: {
+            reason: string;
+        };
+        ProctorMessage: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            attemptId: string;
+            /** @enum {string} */
+            kind: "MESSAGE" | "WARNING" | "TERMINATED";
+            text: string;
+            /** Format: date-time */
+            sentAt: string;
+        };
         MonitoringSession: {
             /** Format: int32 */
             epoch: number;
@@ -650,6 +728,11 @@ export interface components {
             checkSeconds: number;
             /** Format: int32 */
             heartbeatSeconds: number;
+        };
+        MessageRequest: {
+            /** @enum {string} */
+            kind: "MESSAGE" | "WARNING" | "TERMINATED";
+            text: string;
         };
         EvidenceUploadRequest: {
             contentType: string;
@@ -670,7 +753,7 @@ export interface components {
         };
         ClientEvent: {
             /** @enum {string} */
-            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "FACE_MISSING" | "FACE_RETURNED" | "MULTIPLE_FACES" | "PHONE_DETECTED" | "GAZE_AWAY" | "CAMERA_UNAVAILABLE" | "CAMERA_RESTORED" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "CLIENT_RESTARTED";
+            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "FACE_MISSING" | "FACE_RETURNED" | "MULTIPLE_FACES" | "PHONE_DETECTED" | "GAZE_AWAY" | "CAMERA_UNAVAILABLE" | "CAMERA_RESTORED" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "WARNING_SENT" | "ATTEMPT_TERMINATED" | "CLIENT_RESTARTED";
             /** Format: date-time */
             at: string;
             data?: {
@@ -695,11 +778,39 @@ export interface components {
         RejectRequest: {
             reason: string;
         };
+        ReviewRequest: {
+            /** @enum {string} */
+            status: "PENDING" | "CONFIRMED" | "DISMISSED";
+            note?: string | null;
+        };
+        Alert: {
+            /** Format: uuid */
+            eventId: string;
+            /** Format: uuid */
+            attemptId: string;
+            candidate: string;
+            /** @enum {string} */
+            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "FACE_MISSING" | "FACE_RETURNED" | "MULTIPLE_FACES" | "PHONE_DETECTED" | "GAZE_AWAY" | "CAMERA_UNAVAILABLE" | "CAMERA_RESTORED" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "WARNING_SENT" | "ATTEMPT_TERMINATED" | "CLIENT_RESTARTED";
+            /** @enum {string} */
+            severity: "INFO" | "LOW" | "MEDIUM" | "HIGH";
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: date-time */
+            receivedAt: string;
+            data: {
+                [key: string]: unknown;
+            };
+            evidenceUrl: string | null;
+            /** @enum {string} */
+            review: "PENDING" | "CONFIRMED" | "DISMISSED";
+        };
         ResultRow: {
+            /** Format: uuid */
+            attemptId: string | null;
             email: string;
             name: string | null;
             /** @enum {string} */
-            status: "NOT_STARTED" | "CHECKING_IN" | "IN_PROGRESS" | "SUBMITTED";
+            status: "NOT_STARTED" | "CHECKING_IN" | "IN_PROGRESS" | "SUBMITTED" | "TERMINATED";
             /** Format: date-time */
             startedAt: string | null;
             /** Format: date-time */
@@ -707,6 +818,32 @@ export interface components {
             autoSubmitted: boolean;
             score: number | null;
             maxScore: number;
+        };
+        MonitorSnapshot: {
+            /** Format: uuid */
+            sessionId: string;
+            /** Format: date-time */
+            serverTime: string;
+            seats: components["schemas"]["Seat"][];
+            alerts: components["schemas"]["Alert"][];
+        };
+        Seat: {
+            /** Format: uuid */
+            attemptId: string | null;
+            email: string;
+            name: string | null;
+            /** @enum {string} */
+            status: "NOT_STARTED" | "CHECKING_IN" | "CHECK_IN_WAITING" | "IN_PROGRESS" | "SUBMITTED" | "TERMINATED";
+            /** Format: date-time */
+            deadline: string | null;
+            online: boolean;
+            /** Format: int32 */
+            risk: number;
+            /** @enum {string} */
+            level: "LOW" | "MEDIUM" | "HIGH";
+            lastFlag: components["schemas"]["Alert"];
+            /** Format: int32 */
+            flags: number;
         };
         CheckInReview: {
             /** Format: uuid */
@@ -744,7 +881,7 @@ export interface components {
             /** Format: uuid */
             attemptId: string | null;
             /** @enum {string|null} */
-            attemptStatus: "CHECKING_IN" | "IN_PROGRESS" | "SUBMITTED" | null;
+            attemptStatus: "CHECKING_IN" | "IN_PROGRESS" | "SUBMITTED" | "TERMINATED" | null;
             /** Format: date-time */
             deadline: string | null;
             score: number | null;
@@ -796,7 +933,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "FACE_MISSING" | "FACE_RETURNED" | "MULTIPLE_FACES" | "PHONE_DETECTED" | "GAZE_AWAY" | "CAMERA_UNAVAILABLE" | "CAMERA_RESTORED" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "CLIENT_RESTARTED";
+            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "FACE_MISSING" | "FACE_RETURNED" | "MULTIPLE_FACES" | "PHONE_DETECTED" | "GAZE_AWAY" | "CAMERA_UNAVAILABLE" | "CAMERA_RESTORED" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "WARNING_SENT" | "ATTEMPT_TERMINATED" | "CLIENT_RESTARTED";
             /** @enum {string} */
             severity: "INFO" | "LOW" | "MEDIUM" | "HIGH";
             /** @enum {string} */
@@ -813,6 +950,9 @@ export interface components {
             /** Format: uuid */
             evidenceId: string | null;
             evidenceUrl: string | null;
+            /** @enum {string} */
+            review: "PENDING" | "CONFIRMED" | "DISMISSED";
+            reviewNote: string | null;
         };
     };
     responses: never;
@@ -1281,6 +1421,32 @@ export interface operations {
             };
         };
     };
+    terminate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TerminateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProctorMessage"];
+                };
+            };
+        };
+    };
     submit_1: {
         parameters: {
             query?: never;
@@ -1321,6 +1487,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MonitoringSession"];
+                };
+            };
+        };
+    };
+    messages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProctorMessage"][];
+                };
+            };
+        };
+    };
+    message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProctorMessage"];
                 };
             };
         };
@@ -1445,6 +1659,32 @@ export interface operations {
             };
         };
     };
+    review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Alert"];
+                };
+            };
+        };
+    };
     details: {
         parameters: {
             query?: never;
@@ -1508,6 +1748,28 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ResultRow"][];
                     "text/csv": unknown;
+                };
+            };
+        };
+    };
+    snapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MonitorSnapshot"];
                 };
             };
         };
