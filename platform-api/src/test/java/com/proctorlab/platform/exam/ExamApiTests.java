@@ -101,6 +101,23 @@ class ExamApiTests extends ApiTestSupport {
 	}
 
 	@Test
+	void namesAMissingRequiredField() throws Exception {
+		RequestPostProcessor teacher = user(institution(), "teacher");
+		mvc.perform(post("/api/exams").with(teacher).contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"title": "Java basics", "securityLevel": "BROWSER"}
+						"""))
+			.andExpect(status().isBadRequest())
+			.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+			.andExpect(jsonPath("$.errors[0].field").value("durationMinutes"));
+
+		mvc.perform(post("/api/exams/{id}/items", createExam(teacher)).with(teacher).contentType(MediaType.APPLICATION_JSON)
+				.content(MCQ.replace(", \"correct\": true", "")))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errors[0].field").value("content.options[1].correct"));
+	}
+
+	@Test
 	void studentsCannotManageExams() throws Exception {
 		mvc.perform(get("/api/exams").with(user(institution(), "student")))
 			.andExpect(status().isForbidden());

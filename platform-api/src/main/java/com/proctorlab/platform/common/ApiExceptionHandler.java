@@ -3,11 +3,15 @@ package com.proctorlab.platform.common;
 import java.util.List;
 import java.util.Map;
 
+import tools.jackson.core.JacksonException;
+
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -34,7 +38,16 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		return problem;
 	}
 
-	@ExceptionHandler(MissingInstitutionException.class)
+	/** Someone else changed the same data in the meantime; the client can reload and try again. */
+	@ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+	ProblemDetail concurrentChange(ObjectOptimisticLockingFailureException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+				"This was changed by another request at the same time. Please try again.");
+		problem.setTitle("Changed concurrently");
+		return problem;
+	}
+
+		@ExceptionHandler(MissingInstitutionException.class)
 	ProblemDetail missingInstitution(MissingInstitutionException exception) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
 		problem.setTitle("No institution");
@@ -55,6 +68,34 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 			.toList();
 		problem.setProperty("errors", errors);
 		return handleExceptionInternal(exception, problem, headers, status, request);
+	}
+
+	/** Names the field when the JSON cannot be read, e.g. a missing {@code durationMinutes}. */
+	@Override
+	protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException exception,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "The request body is not valid JSON.");
+		problem.setTitle("Invalid request");
+		if (exception.getCause() instanceof JacksonException json && !json.getPath().isEmpty()) {
+			String field = fieldPath(json.getPath());
+			problem.setDetail("Some fields are missing or invalid.");
+			problem.setProperty("errors", List.of(Map.of("field", field, "message", "is missing or has the wrong type")));
+		}
+		return handleExceptionInternal(exception, problem, headers, status, request);
+	}
+
+	/** {@code content.options[1].correct} */
+	private static String fieldPath(List<JacksonException.Reference> path) {
+		StringBuilder field = new StringBuilder();
+		for (JacksonException.Reference reference : path) {
+			if (reference.getPropertyName() != null) {
+				field.append(field.isEmpty() ? "" : ".").append(reference.getPropertyName());
+			}
+			else if (reference.getIndex() >= 0) {
+				field.append('[').append(reference.getIndex()).append(']');
+			}
+		}
+		return field.toString();
 	}
 
 }

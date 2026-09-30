@@ -18,7 +18,7 @@ import com.proctorlab.platform.attempt.AttemptService;
 import com.proctorlab.platform.client.ClientApi.ClientSession;
 import com.proctorlab.platform.client.ClientApi.ClientToken;
 import com.proctorlab.platform.client.ClientApi.LaunchTicket;
-import com.proctorlab.platform.client.ClientApi.StartRequest;
+import com.proctorlab.platform.client.ClientApi.ClientStartRequest;
 import com.proctorlab.platform.client.ClientApi.TokenRequest;
 import com.proctorlab.platform.identity.CurrentUser;
 
@@ -58,7 +58,7 @@ class ClientController {
 
 	/** Secure Client: starts (201) or resumes (200) the attempt once the system check has passed. */
 	@PostMapping("/api/client/attempts")
-	ResponseEntity<AttemptView> start(@Valid @RequestBody StartRequest request) {
+	ResponseEntity<AttemptView> start(@Valid @RequestBody ClientStartRequest request) {
 		AttemptService.Started started = attempts.startFromSecureClient(request.accessCode(), request.systemCheck());
 		if (!started.created()) {
 			return ResponseEntity.ok(started.attempt());

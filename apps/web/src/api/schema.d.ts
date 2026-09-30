@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{id}/launch-ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["launchTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{id}/candidates": {
         parameters: {
             query?: never;
@@ -142,6 +158,38 @@ export interface paths {
         get: operations["listForExam"];
         put?: never;
         post: operations["schedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["token"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["start_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -228,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/client/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["session"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/attempts/{id}": {
         parameters: {
             query?: never;
@@ -268,7 +332,7 @@ export interface components {
             title: string;
             description?: string | null;
             /** Format: int32 */
-            durationMinutes?: number;
+            durationMinutes: number;
             /** @enum {string} */
             securityLevel: "BROWSER" | "SECURE_CLIENT";
         };
@@ -302,7 +366,7 @@ export interface components {
         MultipleChoice: Omit<components["schemas"]["ItemContent"], "type"> & {
             prompt: string;
             options: components["schemas"]["Option"][];
-            multipleAnswers?: boolean;
+            multipleAnswers: boolean;
         } & {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -313,7 +377,7 @@ export interface components {
         Option: {
             id: string;
             text: string;
-            correct?: boolean;
+            correct: boolean;
         };
         ItemRequest: {
             points: number;
@@ -365,6 +429,12 @@ export interface components {
             multipleAnswers: boolean;
             options: components["schemas"]["Choice"][];
         };
+        LaunchTicket: {
+            ticket: string;
+            launchUrl: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         InviteRequest: {
             emails: string[];
         };
@@ -406,6 +476,29 @@ export interface components {
             maxScore: number;
             candidates: components["schemas"]["CandidateView"][];
         };
+        TokenRequest: {
+            ticket: string;
+        };
+        ClientToken: {
+            token: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        ClientStartRequest: {
+            accessCode: string;
+            systemCheck: components["schemas"]["DeviceReport"];
+        };
+        DeviceReport: {
+            clientVersion: string;
+            os: string;
+            /** Format: int32 */
+            displays: number;
+            blockedApps: string[];
+            virtualMachine: boolean;
+            virtualCamera: boolean;
+            camera: boolean;
+            microphone: boolean;
+        };
         ResultRow: {
             email: string;
             name: string | null;
@@ -432,6 +525,8 @@ export interface components {
             durationMinutes: number;
             /** Format: int32 */
             questionCount: number;
+            /** @enum {string} */
+            securityLevel: "BROWSER" | "SECURE_CLIENT";
             /** @enum {string} */
             sessionStatus: "SCHEDULED" | "OPEN" | "CLOSED";
             /** Format: uuid */
@@ -478,6 +573,12 @@ export interface components {
             status: "SCHEDULED" | "OPEN" | "CLOSED";
             /** Format: int32 */
             candidateCount: number;
+        };
+        ClientSession: {
+            session: components["schemas"]["MySession"];
+            candidateName: string;
+            candidateEmail: string;
+            blockedApps: string[];
         };
     };
     responses: never;
@@ -655,6 +756,28 @@ export interface operations {
             };
         };
     };
+    launchTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LaunchTicket"];
+                };
+            };
+        };
+    };
     invite: {
         parameters: {
             query?: never;
@@ -828,6 +951,54 @@ export interface operations {
             };
         };
     };
+    token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClientToken"];
+                };
+            };
+        };
+    };
+    start_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientStartRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AttemptView"];
+                };
+            };
+        };
+    };
     submit: {
         parameters: {
             query?: never;
@@ -953,6 +1124,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClientSession"];
                 };
             };
         };

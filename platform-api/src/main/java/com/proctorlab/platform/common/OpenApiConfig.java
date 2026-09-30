@@ -17,8 +17,13 @@ import org.springframework.core.type.filter.TypeFilter;
 import org.springframework.util.ClassUtils;
 
 /**
- * Marks record fields annotated with JSpecify {@code @Nullable} as nullable in the OpenAPI
- * description, so the generated TypeScript client types them as {@code T | null}.
+ * Makes the OpenAPI description match how records are read and written:
+ * <ul>
+ * <li>fields annotated with JSpecify {@code @Nullable} are nullable, so the generated TypeScript
+ * client types them as {@code T | null};</li>
+ * <li>primitive fields ({@code int}, {@code boolean}, …) are required, because a request that
+ * leaves one out is rejected (the API never guesses a value such as {@code virtualMachine}).</li>
+ * </ul>
  */
 @Configuration
 class OpenApiConfig {
@@ -27,7 +32,7 @@ class OpenApiConfig {
 
 	@Bean
 	@SuppressWarnings("rawtypes") // swagger-models exposes raw Schema maps
-	OpenApiCustomizer nullableRecordFields() {
+	OpenApiCustomizer recordFields() {
 		Map<String, Class<?>> records = apiRecords();
 		return openApi -> {
 			if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
@@ -36,18 +41,44 @@ class OpenApiConfig {
 			Map<String, Schema> schemas = openApi.getComponents().getSchemas();
 			for (Map.Entry<String, Schema> entry : schemas.entrySet()) {
 				Class<?> type = records.get(entry.getKey());
-				Map<String, Schema> properties = entry.getValue().getProperties();
-				if (type == null || properties == null) {
+				Map<String, Schema> properties = properties(entry.getValue());
+				if (type == null || properties.isEmpty()) {
 					continue;
 				}
 				for (RecordComponent component : type.getRecordComponents()) {
 					Schema<?> property = properties.get(component.getName());
-					if (property != null && component.getAnnotatedType().isAnnotationPresent(Nullable.class)) {
+					if (property == null) {
+						continue;
+					}
+					if (component.getAnnotatedType().isAnnotationPresent(Nullable.class)) {
 						makeNullable(property);
+					}
+					// Without a "required" list every property is already required (the web client is
+					// generated with --properties-required-by-default), so only extend an existing list.
+					List<String> required = entry.getValue().getRequired();
+					if (component.getType().isPrimitive() && required != null && !required.contains(component.getName())) {
+						entry.getValue().addRequiredItem(component.getName());
 					}
 				}
 			}
 		};
+	}
+
+	/** The schema's own properties, including those of a subtype ({@code allOf: [parent, {properties}]}). */
+	@SuppressWarnings("rawtypes")
+	private static Map<String, Schema> properties(Schema<?> schema) {
+		Map<String, Schema> properties = new HashMap<>();
+		if (schema.getProperties() != null) {
+			properties.putAll(schema.getProperties());
+		}
+		if (schema.getAllOf() != null) {
+			for (Schema part : schema.getAllOf()) {
+				if (part.getProperties() != null) {
+					properties.putAll(part.getProperties());
+				}
+			}
+		}
+		return properties;
 	}
 
 	private static void makeNullable(Schema<?> property) {

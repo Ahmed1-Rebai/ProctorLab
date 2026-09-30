@@ -31,7 +31,7 @@ public final class ClientApi {
 	public record ClientSession(MySession session, String candidateName, String candidateEmail, List<String> blockedApps) {
 	}
 
-	public record StartRequest(@NotBlank @Size(max = 20) String accessCode, @NotNull @Valid DeviceReport systemCheck) {
+	public record ClientStartRequest(@NotBlank @Size(max = 20) String accessCode, @NotNull @Valid DeviceReport systemCheck) {
 	}
 
 }
