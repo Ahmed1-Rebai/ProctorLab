@@ -1,0 +1,33 @@
+# Installers for the Secure Client: npm run dist -w apps/exam-client (output in release/).
+appId: com.proctorlab.secureclient
+productName: ProctorLab Secure Client
+executableName: proctorlab-secure-client
+artifactName: proctorlab-secure-client-${version}-${arch}.${ext}
+copyright: Copyright © 2026 Ahmed Rebai
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - dist-electron/**
+  - package.json
+# Opening a proctorlab:// link starts the Secure Client (registered by each installer).
+protocols:
+  - name: ProctorLab exam link
+    schemes: [proctorlab]
+linux:
+  target: [AppImage, deb]
+  category: Education
+  maintainer: Ahmed Rebai <rebaiahmed244@gmail.com>
+  # Lets the desktop match the running window to its launcher entry.
+  syncDesktopName: true
+deb:
+  packageName: proctorlab-secure-client
+win:
+  target: nsis
+mac:
+  target: dmg
+  category: public.app-category.education
+  extendInfo:
+    NSCameraUsageDescription: ProctorLab checks your camera before and during the exam.
+    NSMicrophoneUsageDescription: ProctorLab checks your microphone before and during the exam.

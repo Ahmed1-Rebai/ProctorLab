@@ -22,6 +22,7 @@ Proctored exams in real development environments. Web Services course project, 2
 | `runner-node/` | Builds images, runs workspaces and grading (port 8082) | Eclipse + Maven |
 | `edge-gateway/` | Single entry point, routes to the API (port 8000) | Eclipse + Maven |
 | `apps/web/` | Web app for teachers, proctors and students (port 5173) | VS Code + npm |
+| `apps/exam-client/` | Secure Client: Electron desktop app that checks the candidate's computer and runs the exam | VS Code + npm |
 | `packages/ui/` | Shared theme, [shadcn/ui](https://ui.shadcn.com) components and exam-taking screen | VS Code + npm |
 | `packages/api-client/` | Shared typed API client, generated from the OpenAPI description | VS Code + npm |
 | `docker-compose.yml` | Infrastructure (PostgreSQL, Keycloak, RabbitMQ, object storage, registry, Mailpit), plus the ProctorLab services under the `app` profile | Docker |
@@ -49,7 +50,7 @@ Stop with `docker compose --profile app down` (the data stays in Docker volumes)
 In this mode, the web app's nginx forwards `/api` to the Edge Gateway, which forwards it to the Platform API.
 Browsers reach Keycloak at `localhost:8081`, and the API reads Keycloak's signing keys at `keycloak:8081` inside the Compose network.
 
-The Secure Client (the desktop exam app) is not a container: it runs on the candidate's computer and connects to the gateway at `localhost:8000`.
+The [Secure Client](#secure-client) (the desktop exam app) is not a container: it runs on the candidate's computer and connects to the gateway at `localhost:8000`.
 
 ### Development mode: one-time setup
 
@@ -99,6 +100,9 @@ or `./mvnw verify` in a terminal.
 The deadline is always the server's: after it, answers and submissions are refused and the answers
 saved so far are submitted automatically.
 
+To try the Secure Client instead, choose the **Secure Client** security level when creating the exam: the student
+then gets **Open in Secure Client** instead of **Start** (see [Secure Client](#secure-client)).
+
 ## Demo accounts (Keycloak realm `proctorlab`)
 
 Each institution is a Keycloak group; a user only ever sees their own institution's data.
@@ -111,6 +115,33 @@ Each institution is a Keycloak group; a user only ever sees their own institutio
 | `teacher2` | `teacher2` | teacher | second-school |
 
 After changing the realm file, recreate Keycloak so it is imported again: `docker compose up -d --force-recreate keycloak`.
+
+## Secure Client
+
+Exams at the **Secure Client** security level are taken in the desktop app (`apps/exam-client`), not in the browser.
+The API refuses to start them from a browser.
+
+1. On **My exams**, the candidate clicks **Open in Secure Client**. The web app asks the API for a single-use launch
+   link (`proctorlab://launch?ticket=…`, valid one minute), and the operating system opens the Secure Client with it.
+2. The Secure Client exchanges the ticket for its own token. The token stays in Electron's main process, and the
+   window's API calls go through it.
+3. **System check**, repeated every 3 seconds, and immediately when a screen is plugged in or removed:
+   one screen, no blocked program running (Discord, AnyDesk, OBS, … as listed in `application.yml`), not a
+   virtual machine, a real camera (not a virtual one) and a microphone. Each failed check says what to fix.
+4. Once every check passes, the candidate enters the access code. The API checks the report again and starts the
+   attempt; the exam screen is the same as in the web app.
+
+Run it in development:
+
+```bash
+npm run dev -w apps/exam-client          # window from Vite's dev server, with hot reload
+npm run register-protocol -w apps/exam-client   # Linux, once: proctorlab:// links open this copy
+npm test -w apps/exam-client             # unit tests of the check rules and launch links
+```
+
+With the protocol registered, click **Open in Secure Client** in the web app while `npm run dev` runs (or after
+`npm run build -w apps/exam-client`). Installers: `npm run dist -w apps/exam-client` builds an AppImage and a
+`.deb` in `apps/exam-client/release/` (a Windows installer is built on Windows, a macOS one on a Mac).
 
 ## Web app notes
 

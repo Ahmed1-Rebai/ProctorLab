@@ -8,9 +8,15 @@
   "scripts": {
     "dev:web": "npm run dev -w apps/web",
     "build:web": "npm run build -w apps/web",
+    "dev:client": "npm run dev -w apps/exam-client",
+    "build:client": "npm run build -w apps/exam-client",
+    "test:client": "npm test -w apps/exam-client",
     "api:generate": "npm run generate -w packages/api-client"
   },
   "engines": {
     "node": ">=22.12"
+  },
+  "allowScripts": {
+    "electron-winstaller": false
   }
 }

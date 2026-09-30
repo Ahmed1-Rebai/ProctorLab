@@ -1,0 +1,46 @@
+import { execFile } from 'node:child_process'
+import { readFile } from 'node:fs/promises'
+import { promisify } from 'node:util'
+import { app, screen } from 'electron'
+import si from 'systeminformation'
+import { looksVirtual, type SystemFacts } from '../shared/system-check.js'
+
+const run = promisify(execFile)
+
+/** Screens, running programs and virtual-machine signs on this computer. */
+export async function collectSystemFacts(): Promise<SystemFacts> {
+  const [processes, os, virtualMachine] = await Promise.all([si.processes(), si.osInfo(), isVirtualMachine()])
+  return {
+    clientVersion: app.getVersion(),
+    os: `${os.distro} ${os.release} (${os.arch})`.trim(),
+    displays: screen.getAllDisplays().length,
+    processNames: processes.list.map((process) => process.name),
+    virtualMachine,
+  }
+}
+
+async function isVirtualMachine(): Promise<boolean> {
+  if (process.platform === 'linux') return linuxVirtualMachine()
+  // Windows and macOS: the hardware model and manufacturer the firmware reports.
+  const system = await si.system()
+  return system.virtual || looksVirtual(system.model, system.manufacturer)
+}
+
+/**
+ * On Linux, systemd-detect-virt reads the processor and firmware; without systemd, the processor's
+ * "hypervisor" flag and the firmware's model name are checked. (systeminformation's own answer is
+ * not used on Linux: it also searches the kernel log, where a real computer able to run virtual
+ * machines logs lines such as "kvm_amd: Virtual GIF supported".)
+ */
+async function linuxVirtualMachine(): Promise<boolean> {
+  try {
+    await run('systemd-detect-virt', ['--vm'])
+    return true // exit code 0: a virtual machine was detected
+  } catch (error) {
+    if ((error as { code?: unknown }).code === 1) return false // "none"
+  }
+  const [cpuinfo, vendor, product] = await Promise.all(
+    ['/proc/cpuinfo', '/sys/class/dmi/id/sys_vendor', '/sys/class/dmi/id/product_name'].map((file) => readFile(file, 'utf8').catch(() => '')),
+  )
+  return /^flags\s*:.*\bhypervisor\b/m.test(cpuinfo) || looksVirtual(product.trim(), vendor.trim())
+}
