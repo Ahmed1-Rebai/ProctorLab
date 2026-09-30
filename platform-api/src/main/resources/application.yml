@@ -67,3 +67,12 @@ proctorlab:
     heartbeat-interval: 10s
     # After this long without a batch, HEARTBEAT_MISSED is recorded.
     heartbeat-timeout: 30s
+  storage:
+    # S3 API of the object storage, as the API reaches it, and as clients reach it (presigned links).
+    endpoint: http://localhost:9000
+    public-endpoint: http://localhost:9000
+    access-key: proctorlab
+    secret-key: ${PROCTORLAB_STORAGE_SECRET_KEY:proctorlab-secret}
+    bucket: proctorlab
+    # Evidence photos are deleted by the storage after this long.
+    evidence-retention: 30d

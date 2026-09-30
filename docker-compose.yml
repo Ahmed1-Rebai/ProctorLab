@@ -80,6 +80,9 @@ services:
       # Tokens are issued for the browser's address (localhost:8081); the signing keys are read
       # from Keycloak's address inside the Compose network.
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8081/realms/proctorlab/protocol/openid-connect/certs
+      # The API reaches the object storage inside the network; presigned links are for localhost:9000.
+      PROCTORLAB_STORAGE_ENDPOINT: http://object-storage:9000
+      PROCTORLAB_STORAGE_PUBLICENDPOINT: http://localhost:9000
     depends_on:
       postgres:
         condition: service_healthy

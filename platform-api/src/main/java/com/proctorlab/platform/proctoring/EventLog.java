@@ -1,6 +1,7 @@
 package com.proctorlab.platform.proctoring;
 
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 import com.proctorlab.platform.proctoring.ProctoringApi.EventView;
+import com.proctorlab.platform.storage.ObjectStorage;
 
 /** Stores and reads proctoring events. Also used by the heartbeat watch, which serves every institution. */
 @Component
@@ -22,20 +24,31 @@ class EventLog {
 	private static final TypeReference<Map<String, Object>> DATA = new TypeReference<>() {
 	};
 
+	/** How long the link to an evidence photo works. */
+	private static final Duration VIEW_LIFETIME = Duration.ofMinutes(10);
+
 	private final JdbcClient jdbc;
 
 	private final JsonMapper json;
 
-	EventLog(JdbcClient jdbc, JsonMapper json) {
+	private final ObjectStorage storage;
+
+	EventLog(JdbcClient jdbc, JsonMapper json, ObjectStorage storage) {
 		this.jdbc = jdbc;
 		this.json = json;
+		this.storage = storage;
 	}
 
 	void record(UUID attemptId, String institutionId, ProctoringEventType type, EventSource source, Instant occurredAt,
 			Instant receivedAt, @Nullable Long batchSeq, Map<String, ?> data) {
+		record(attemptId, institutionId, type, source, occurredAt, receivedAt, batchSeq, data, null);
+	}
+
+	void record(UUID attemptId, String institutionId, ProctoringEventType type, EventSource source, Instant occurredAt,
+			Instant receivedAt, @Nullable Long batchSeq, Map<String, ?> data, @Nullable UUID evidenceId) {
 		jdbc.sql("""
-				insert into proctoring_events (id, institution_id, attempt_id, type, severity, source, occurred_at, received_at, batch_seq, data)
-				values (:id, :institution, :attempt, :type, :severity, :source, :occurred, :received, :seq, cast(:data as jsonb))
+				insert into proctoring_events (id, institution_id, attempt_id, type, severity, source, occurred_at, received_at, batch_seq, data, evidence_id)
+				values (:id, :institution, :attempt, :type, :severity, :source, :occurred, :received, :seq, cast(:data as jsonb), :evidence)
 				""")
 			.param("id", UUID.randomUUID())
 			.param("institution", institutionId)
@@ -47,16 +60,18 @@ class EventLog {
 			.param("received", Timestamp.from(receivedAt))
 			.param("seq", batchSeq)
 			.param("data", json.writeValueAsString(data))
+			.param("evidence", evidenceId)
 			.update();
 	}
 
 	/** An attempt's events in the order they happened. */
 	List<EventView> forAttempt(UUID attemptId, String institutionId) {
 		return jdbc.sql("""
-				select id, type, severity, source, occurred_at, received_at, batch_seq, data::text as data
-				from proctoring_events
-				where attempt_id = :attempt and institution_id = :institution
-				order by occurred_at, received_at
+				select e.id, e.type, e.severity, e.source, e.occurred_at, e.received_at, e.batch_seq, e.data::text as data,
+				       e.evidence_id, v.object_key
+				from proctoring_events e left join evidence v on v.id = e.evidence_id
+				where e.attempt_id = :attempt and e.institution_id = :institution
+				order by e.occurred_at, e.received_at
 				""")
 			.param("attempt", attemptId)
 			.param("institution", institutionId)
@@ -64,7 +79,8 @@ class EventLog {
 					ProctoringEventType.valueOf(rs.getString("type")), Severity.valueOf(rs.getString("severity")),
 					EventSource.valueOf(rs.getString("source")), rs.getTimestamp("occurred_at").toInstant(),
 					rs.getTimestamp("received_at").toInstant(), rs.getObject("batch_seq", Long.class),
-					json.readValue(rs.getString("data"), DATA)))
+					json.readValue(rs.getString("data"), DATA), rs.getObject("evidence_id", UUID.class),
+					rs.getString("object_key") == null ? null : storage.presignDownload(rs.getString("object_key"), VIEW_LIFETIME)))
 			.list();
 	}
 

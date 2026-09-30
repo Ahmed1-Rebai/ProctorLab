@@ -18,6 +18,17 @@ public enum ProctoringEventType {
 	SHORTCUT_BLOCKED(Severity.LOW, EventSource.CLIENT),
 	/** The candidate tried to close the Secure Client before submitting. */
 	EXIT_ATTEMPT(Severity.LOW, EventSource.CLIENT),
+	/** No face in front of the camera for 3 s or more (data: since). */
+	FACE_MISSING(Severity.HIGH, EventSource.CLIENT),
+	/** A face is back after FACE_MISSING (data: missingSeconds). */
+	FACE_RETURNED(Severity.INFO, EventSource.CLIENT),
+	/** More than one face in front of the camera (data: faces). */
+	MULTIPLE_FACES(Severity.HIGH, EventSource.CLIENT),
+	/** A phone in front of the camera (data: confidence). */
+	PHONE_DETECTED(Severity.HIGH, EventSource.CLIENT),
+	/** The camera stopped delivering images (unplugged, or taken by another program). */
+	CAMERA_UNAVAILABLE(Severity.HIGH, EventSource.CLIENT),
+	CAMERA_RESTORED(Severity.INFO, EventSource.CLIENT),
 
 	/** No batch for longer than the heartbeat timeout (data: lastSeenAt). */
 	HEARTBEAT_MISSED(Severity.HIGH, EventSource.SERVER),

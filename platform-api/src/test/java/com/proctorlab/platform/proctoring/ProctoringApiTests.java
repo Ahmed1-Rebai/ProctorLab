@@ -7,6 +7,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -20,6 +24,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 
 import com.jayway.jsonpath.JsonPath;
 import com.proctorlab.platform.ApiTestSupport;
@@ -212,7 +219,95 @@ class ProctoringApiTests extends ApiTestSupport {
 			.andExpect(status().isOk());
 	}
 
+	@Test
+	void evidencePhotosGoStraightToStorageAndStaffCanViewThem() throws Exception {
+		Monitoring monitoring = startMonitoring();
+		byte[] photo = fakeJpeg(2048);
+		String upload = requestUpload(photo.length).andExpect(status().isCreated())
+			.andExpect(jsonPath("$.headers['Content-Type']").value("image/jpeg"))
+			.andReturn().getResponse().getContentAsString();
+		String evidenceId = JsonPath.read(upload, "$.evidenceId");
+		assertThat(put(JsonPath.read(upload, "$.uploadUrl"), "image/jpeg", photo)).isEqualTo(200);
+
+		send(monitoring, 1, """
+				{"type": "PHONE_DETECTED", "at": "%s", "data": {"confidence": 0.82}, "evidenceId": "%s"}
+				""".formatted(clock.instant(), evidenceId))
+			.andExpect(status().isAccepted());
+
+		String events = events()
+			.andExpect(jsonPath("$[0].type").value("PHONE_DETECTED"))
+			.andExpect(jsonPath("$[0].evidenceId").value(evidenceId))
+			.andReturn().getResponse().getContentAsString();
+		HttpResponse<byte[]> view = http.send(HttpRequest.newBuilder(URI.create(JsonPath.read(events, "$[0].evidenceUrl"))).build(),
+				HttpResponse.BodyHandlers.ofByteArray());
+		assertThat(view.statusCode()).isEqualTo(200);
+		assertThat(view.body()).isEqualTo(photo);
+	}
+
+	@Test
+	void anUploadLinkTakesOnlyTheAnnouncedPhoto() throws Exception {
+		startMonitoring();
+		byte[] photo = fakeJpeg(1000);
+		String url = JsonPath.read(requestUpload(photo.length).andReturn().getResponse().getContentAsString(), "$.uploadUrl");
+		assertThat(put(url, "image/jpeg", fakeJpeg(5000))).isEqualTo(403); // bigger than announced
+		assertThat(put(url, "text/html", photo)).isEqualTo(403); // another type
+		requestUpload(2 * 1024 * 1024).andExpect(status().isBadRequest()); // over 1 MiB
+		asClient(post("/api/attempts/{id}/evidence-uploads", attemptId).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"contentType\": \"image/png\", \"size\": 100}"))
+			.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void eventsCanOnlyNameTheirAttemptsPhotos() throws Exception {
+		Monitoring monitoring = startMonitoring();
+		send(monitoring, 1, """
+				{"type": "PHONE_DETECTED", "at": "%s", "evidenceId": "%s"}
+				""".formatted(clock.instant(), java.util.UUID.randomUUID()))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.detail").value("A photo named in the batch was not uploaded for this attempt."));
+	}
+
 	// ── helpers ──────────────────────────────────────────────────────────
+
+	private final HttpClient http = HttpClient.newHttpClient();
+
+	@Autowired
+	S3Client s3;
+
+	private ResultActions requestUpload(long size) throws Exception {
+		waitForBucket();
+		return asClient(post("/api/attempts/{id}/evidence-uploads", attemptId).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"contentType\": \"image/jpeg\", \"size\": %d}".formatted(size)));
+	}
+
+	private int put(String url, String contentType, byte[] body) throws Exception {
+		return http.send(HttpRequest.newBuilder(URI.create(url)).header("Content-Type", contentType)
+			.PUT(HttpRequest.BodyPublishers.ofByteArray(body)).build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+	}
+
+	/** The bucket is created in the background at startup. */
+	private void waitForBucket() throws InterruptedException {
+		for (int i = 0; i < 50; i++) {
+			try {
+				s3.headBucket(request -> request.bucket("proctorlab"));
+				return;
+			}
+			catch (NoSuchBucketException e) {
+				Thread.sleep(200);
+			}
+		}
+	}
+
+	/** JPEG start and end markers around filler bytes: enough for storage, which does not decode it. */
+	private static byte[] fakeJpeg(int size) {
+		byte[] bytes = new byte[size];
+		java.util.Arrays.fill(bytes, (byte) 0x42);
+		bytes[0] = (byte) 0xFF;
+		bytes[1] = (byte) 0xD8;
+		bytes[size - 2] = (byte) 0xFF;
+		bytes[size - 1] = (byte) 0xD9;
+		return bytes;
+	}
 
 	private record Monitoring(int epoch, String key) {
 	}

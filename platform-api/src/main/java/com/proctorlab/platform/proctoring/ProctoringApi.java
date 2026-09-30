@@ -6,8 +6,10 @@ import java.util.Map;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 
@@ -41,7 +43,22 @@ public final class ProctoringApi {
 	public record ClientEvent(
 			@NotNull ProctoringEventType type,
 			@NotNull Instant at,
-			@Nullable @Size(max = 20) Map<String, Object> data) {
+			@Nullable @Size(max = 20) Map<String, Object> data,
+			/** A photo uploaded for this event (see EvidenceUploadRequest). */
+			@Nullable UUID evidenceId) {
+	}
+
+	/** The Secure Client asks where to upload a photo: a JPEG of this many bytes. */
+	public record EvidenceUploadRequest(
+			@NotNull @Pattern(regexp = "image/jpeg") String contentType,
+			@Min(1) @Max(MAX_EVIDENCE_BYTES) long size) {
+	}
+
+	/**
+	 * Where to upload the photo: a single PUT to {@code uploadUrl} with these headers, before
+	 * {@code expiresAt}. The event that the photo shows then carries its {@code evidenceId}.
+	 */
+	public record EvidenceUpload(UUID evidenceId, String uploadUrl, Map<String, String> headers, Instant expiresAt) {
 	}
 
 	/** The batch number the server now has. */
@@ -49,11 +66,19 @@ public final class ProctoringApi {
 	}
 
 	/** An event as the proctor sees it. */
+	/** An event as the proctor sees it; {@code evidenceUrl} shows its photo for a few minutes. */
 	public record EventView(UUID id, ProctoringEventType type, Severity severity, EventSource source,
-			Instant occurredAt, Instant receivedAt, @Nullable Long batchSeq, Map<String, Object> data) {
+			Instant occurredAt, Instant receivedAt, @Nullable Long batchSeq, Map<String, Object> data,
+			@Nullable UUID evidenceId, @Nullable String evidenceUrl) {
 	}
 
 	/** Upper bound of a batch body, in bytes. */
 	static final int MAX_BATCH_BYTES = 64 * 1024;
+
+	/** Upper bound of one evidence photo, in bytes. */
+	static final int MAX_EVIDENCE_BYTES = 1024 * 1024;
+
+	/** Photos one attempt may upload (about one every 30 s for a 3-hour exam, with margin). */
+	static final int MAX_EVIDENCE_PER_ATTEMPT = 500;
 
 }

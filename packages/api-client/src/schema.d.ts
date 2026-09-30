@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attempts/{id}/evidence-uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["evidenceUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/attempts/{id}/events": {
         parameters: {
             query?: never;
@@ -540,14 +556,31 @@ export interface components {
             /** Format: int32 */
             heartbeatSeconds: number;
         };
+        EvidenceUploadRequest: {
+            contentType: string;
+            /** Format: int64 */
+            size: number;
+        };
+        EvidenceUpload: {
+            /** Format: uuid */
+            evidenceId: string;
+            uploadUrl: string;
+            headers: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            expiresAt: string;
+        };
         ClientEvent: {
             /** @enum {string} */
-            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "CLIENT_RESTARTED";
+            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "FACE_MISSING" | "FACE_RETURNED" | "MULTIPLE_FACES" | "PHONE_DETECTED" | "CAMERA_UNAVAILABLE" | "CAMERA_RESTORED" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "CLIENT_RESTARTED";
             /** Format: date-time */
             at: string;
             data?: {
                 [key: string]: unknown;
             } | null;
+            /** Format: uuid */
+            evidenceId?: string | null;
         };
         EventBatch: {
             /** Format: int32 */
@@ -647,7 +680,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "CLIENT_RESTARTED";
+            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "FACE_MISSING" | "FACE_RETURNED" | "MULTIPLE_FACES" | "PHONE_DETECTED" | "CAMERA_UNAVAILABLE" | "CAMERA_RESTORED" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "CLIENT_RESTARTED";
             /** @enum {string} */
             severity: "INFO" | "LOW" | "MEDIUM" | "HIGH";
             /** @enum {string} */
@@ -661,6 +694,9 @@ export interface components {
             data: {
                 [key: string]: unknown;
             };
+            /** Format: uuid */
+            evidenceId: string | null;
+            evidenceUrl: string | null;
         };
     };
     responses: never;
@@ -1121,6 +1157,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MonitoringSession"];
+                };
+            };
+        };
+    };
+    evidenceUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvidenceUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EvidenceUpload"];
                 };
             };
         };

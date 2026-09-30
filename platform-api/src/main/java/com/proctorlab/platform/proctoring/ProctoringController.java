@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.proctorlab.platform.proctoring.ProctoringApi.BatchReceipt;
 import com.proctorlab.platform.proctoring.ProctoringApi.EventBatch;
 import com.proctorlab.platform.proctoring.ProctoringApi.EventView;
+import com.proctorlab.platform.proctoring.ProctoringApi.EvidenceUpload;
+import com.proctorlab.platform.proctoring.ProctoringApi.EvidenceUploadRequest;
 import com.proctorlab.platform.proctoring.ProctoringApi.MonitoringSession;
 
 @RestController
@@ -49,6 +52,13 @@ class ProctoringController {
 	BatchReceipt events(@PathVariable UUID id, @RequestBody byte[] body,
 			@RequestHeader(name = ProctoringApi.SIGNATURE_HEADER, required = false) @Nullable String signature) {
 		return proctoring.receive(id, body, signature);
+	}
+
+	/** Secure Client: where to upload a photo for an event (a presigned link to the object storage). */
+	@PostMapping("/api/attempts/{id}/evidence-uploads")
+	@ResponseStatus(HttpStatus.CREATED)
+	EvidenceUpload evidenceUpload(@PathVariable UUID id, @Valid @RequestBody EvidenceUploadRequest request) {
+		return proctoring.evidenceUpload(id, request);
 	}
 
 	/** Proctors and teachers: what happened during an attempt. */
