@@ -75,10 +75,14 @@ public abstract class ApiTestSupport {
 	}
 
 	protected String createExam(Person teacher, int durationMinutes) throws Exception {
+		return createExam(teacher, durationMinutes, "BROWSER");
+	}
+
+	protected String createExam(Person teacher, int durationMinutes, String securityLevel) throws Exception {
 		return idOf(mvc.perform(post("/api/exams").with(teacher.token()).contentType(MediaType.APPLICATION_JSON)
 				.content("""
-						{"title": "Java basics", "description": "No documents.", "durationMinutes": %d, "securityLevel": "BROWSER"}
-						""".formatted(durationMinutes)))
+						{"title": "Java basics", "description": "No documents.", "durationMinutes": %d, "securityLevel": "%s"}
+						""".formatted(durationMinutes, securityLevel)))
 			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
 	}
 

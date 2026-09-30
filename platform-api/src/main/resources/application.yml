@@ -46,6 +46,16 @@ springdoc:
 proctorlab:
   # Link used in invitation emails.
   web-url: http://localhost:5173
+  # Address of the Edge Gateway, handed to the Secure Client in its launch link.
+  public-api-url: http://localhost:8000
   mail-from: ProctorLab <no-reply@proctorlab.test>
   # Times in emails are written in this zone.
   time-zone: Africa/Tunis
+  secure-client:
+    # Signs the Secure Client's tokens (HMAC-SHA256, at least 32 bytes, Base64). Override in production.
+    token-secret: ${PROCTORLAB_CLIENT_TOKEN_SECRET:ZGV2ZWxvcG1lbnQtb25seS1zZWNyZXQtY2hhbmdlLW1lLWluLXByb2R1Y3Rpb24hIQ==}
+    ticket-lifetime: 60s
+    # Programs the Secure Client refuses to run alongside (executable names, without .exe).
+    blocked-apps: [discord, slack, telegram, whatsapp, signal, skype, zoom, teams, ms-teams,
+                   anydesk, teamviewer, rustdesk, parsec, chrome-remote-desktop-host,
+                   obs, obs64, obs-studio, sharex, bandicam, camtasia, loom, chatgpt, cluely]

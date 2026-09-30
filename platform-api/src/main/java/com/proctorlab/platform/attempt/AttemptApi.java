@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.proctorlab.platform.exam.ExamSnapshot;
 import com.proctorlab.platform.exam.MultipleChoice;
+import com.proctorlab.platform.exam.SecurityLevel;
 import com.proctorlab.platform.exam.SessionStatus;
 
 /** JSON shapes of the attempt API. Questions sent to candidates never include the answer key. */
@@ -30,7 +31,8 @@ public final class AttemptApi {
 
 	/** A session the signed-in candidate is invited to, with their attempt if they started one. */
 	public record MySession(UUID sessionId, String title, String examTitle, Instant startsAt, Instant endsAt,
-			int durationMinutes, int questionCount, SessionStatus sessionStatus, @Nullable UUID attemptId,
+			int durationMinutes, int questionCount, SecurityLevel securityLevel, SessionStatus sessionStatus,
+			@Nullable UUID attemptId,
 			@Nullable AttemptStatus attemptStatus, @Nullable Instant deadline, @Nullable BigDecimal score, BigDecimal maxScore) {
 	}
 

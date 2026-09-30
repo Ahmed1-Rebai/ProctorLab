@@ -29,6 +29,7 @@ import com.proctorlab.platform.common.ProblemException;
 import com.proctorlab.platform.exam.ExamSessionService;
 import com.proctorlab.platform.exam.ExamSnapshot;
 import com.proctorlab.platform.exam.MultipleChoice;
+import com.proctorlab.platform.exam.SecurityLevel;
 import com.proctorlab.platform.exam.SessionApi.CandidateSession;
 import com.proctorlab.platform.exam.SessionApi.Roster;
 import com.proctorlab.platform.identity.CurrentUser;
@@ -45,7 +46,7 @@ import com.proctorlab.platform.identity.UserDirectory;
 public class AttemptService {
 
 	/** Result of starting: the attempt, and whether it was created now or resumed. */
-	record Started(AttemptView attempt, boolean created) {
+	public record Started(AttemptView attempt, boolean created) {
 	}
 
 	private final AttemptRepository attempts;
@@ -75,16 +76,45 @@ public class AttemptService {
 			}
 			ExamSnapshot exam = session.exam();
 			return new MySession(session.id(), session.title(), exam.title(), session.startsAt(), session.endsAt(),
-					exam.durationMinutes(), exam.items().size(), session.status(),
+					exam.durationMinutes(), exam.items().size(), exam.securityLevel(), session.status(),
 					attempt == null ? null : attempt.getId(), attempt == null ? null : attempt.getStatus(),
 					attempt == null ? null : attempt.getDeadline(), attempt == null ? null : attempt.getScore(),
 					exam.maxScore());
 		}).toList();
 	}
 
+	/** Starts (or resumes) from the web app; exams that need the Secure Client are refused. */
 	public Started start(UUID sessionId, String accessCode) {
-		CandidateSession session = sessions.forCandidate(sessionId, CurrentUser.email())
+		CandidateSession session = invitedSession(sessionId);
+		requireAllowedClient(session);
+		return start(session, accessCode, ClientKind.BROWSER, null);
+	}
+
+	/** Starts (or resumes) from the Secure Client, for the session its token was issued for. */
+	public Started startFromSecureClient(String accessCode, DeviceReport device) {
+		UUID sessionId = CurrentUser.clientSessionId()
+			.orElseThrow(() -> ProblemException.forbidden("Secure Client only", "Start this exam from the ProctorLab Secure Client."));
+		CandidateSession session = invitedSession(sessionId);
+		if (session.exam().securityLevel() != SecurityLevel.SECURE_CLIENT) {
+			throw ProblemException.conflict("Browser exam", "This exam is taken in the web browser, not in the Secure Client.");
+		}
+		List<String> problems = device.problems();
+		if (!problems.isEmpty()) {
+			throw ProblemException.conflict("System check failed", String.join(" ", problems));
+		}
+		return start(session, accessCode, ClientKind.SECURE_CLIENT, device);
+	}
+
+	/** The Secure Client's session and the candidate's attempt in it, if any. */
+	public MySession secureClientSession() {
+		UUID sessionId = CurrentUser.clientSessionId()
+			.orElseThrow(() -> ProblemException.forbidden("Secure Client only", "This page is for the ProctorLab Secure Client."));
+		return mySessions().stream().filter(s -> s.sessionId().equals(sessionId)).findFirst()
 			.orElseThrow(() -> new NotFoundException("Session not found", "You are not invited to this session."));
+	}
+
+	private Started start(CandidateSession session, String accessCode, ClientKind client, DeviceReport device) {
+		UUID sessionId = session.id();
 		var existing = attempts.findBySessionIdAndCandidateId(sessionId, CurrentUser.id());
 		if (existing.isPresent()) {
 			Attempt attempt = existing.get();
@@ -106,7 +136,7 @@ public class AttemptService {
 		Instant now = clock.instant();
 		Instant byDuration = now.plusSeconds(60L * session.exam().durationMinutes());
 		Instant deadline = byDuration.isBefore(session.endsAt()) ? byDuration : session.endsAt();
-		Attempt attempt = new Attempt(sessionId, CurrentUser.id(), now, deadline, session.exam().maxScore());
+		Attempt attempt = new Attempt(sessionId, CurrentUser.id(), now, deadline, session.exam().maxScore(), client, device);
 		try {
 			attempts.saveAndFlush(attempt);
 		}
@@ -212,8 +242,31 @@ public class AttemptService {
 	}
 
 	private CandidateSession sessionOf(Attempt attempt) {
-		return sessions.forCandidate(attempt.getSessionId(), CurrentUser.email())
+		CandidateSession session = sessions.forCandidate(attempt.getSessionId(), CurrentUser.email())
 			.orElseThrow(() -> new NotFoundException("Session not found", "You are no longer invited to this session."));
+		requireAllowedClient(session);
+		return session;
+	}
+
+	private CandidateSession invitedSession(UUID sessionId) {
+		return sessions.forCandidate(sessionId, CurrentUser.email())
+			.orElseThrow(() -> new NotFoundException("Session not found", "You are not invited to this session."));
+	}
+
+	/**
+	 * Secure Client exams refuse the web browser, and a Secure Client token only opens the session
+	 * it was issued for.
+	 */
+	private static void requireAllowedClient(CandidateSession session) {
+		if (CurrentUser.isSecureClient()) {
+			if (!CurrentUser.clientSessionId().map(session.id()::equals).orElse(false)) {
+				throw new NotFoundException("Session not found", "This Secure Client window was opened for another session.");
+			}
+		}
+		else if (session.exam().securityLevel() == SecurityLevel.SECURE_CLIENT) {
+			throw ProblemException.forbidden("Secure Client required",
+					"This exam must be taken in the ProctorLab Secure Client. Open it from your list of exams.");
+		}
 	}
 
 	private AttemptView view(Attempt attempt, CandidateSession session) {

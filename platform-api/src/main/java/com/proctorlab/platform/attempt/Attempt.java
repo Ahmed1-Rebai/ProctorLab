@@ -61,6 +61,13 @@ public class Attempt {
 	@Column(name = "max_score")
 	private BigDecimal maxScore;
 
+	@Enumerated(EnumType.STRING)
+	private ClientKind client;
+
+	@JdbcTypeCode(SqlTypes.JSON)
+	@Column(name = "device_info")
+	private DeviceReport deviceInfo;
+
 	@Version
 	private Long version;
 
@@ -72,8 +79,11 @@ public class Attempt {
 	protected Attempt() {
 	}
 
-	Attempt(UUID sessionId, String candidateId, Instant now, Instant deadline, BigDecimal maxScore) {
+	Attempt(UUID sessionId, String candidateId, Instant now, Instant deadline, BigDecimal maxScore, ClientKind client,
+			DeviceReport deviceInfo) {
 		this.id = UUID.randomUUID();
+		this.client = client;
+		this.deviceInfo = deviceInfo;
 		this.sessionId = sessionId;
 		this.candidateId = candidateId;
 		this.status = AttemptStatus.IN_PROGRESS;
@@ -137,6 +147,10 @@ public class Attempt {
 
 	public BigDecimal getMaxScore() {
 		return maxScore;
+	}
+
+	public ClientKind getClient() {
+		return client;
 	}
 
 	/** Selected option ids per question. */

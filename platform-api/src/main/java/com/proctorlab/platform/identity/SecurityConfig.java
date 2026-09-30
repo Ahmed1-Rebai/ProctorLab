@@ -1,47 +1,100 @@
 package com.proctorlab.platform.identity;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtDecoders;
+import org.springframework.security.oauth2.jwt.SupplierJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationProvider;
+import org.springframework.security.oauth2.server.resource.authentication.JwtIssuerAuthenticationManagerResolver;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 
 /**
- * The API is a stateless OAuth2 resource server: every request under /api carries a
- * Keycloak access token, validated with the realm's public keys.
+ * The API is a stateless OAuth2 resource server accepting two kinds of bearer tokens: Keycloak
+ * tokens (people using the web app) and Secure Client tokens issued by the API itself. Secure
+ * Client tokens only open the exam-taking endpoints.
  */
 @Configuration
 @EnableMethodSecurity
 class SecurityConfig {
 
+	static final String SECURE_CLIENT_AUTHORITY = "CLIENT_secure";
+
 	@Bean
-	SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
+	SecurityFilterChain apiSecurity(HttpSecurity http, ClientTokens clientTokens,
+			@Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String keycloakIssuer) throws Exception {
+		// Keycloak's keys are fetched on first use, so the API starts even when Keycloak is not up yet.
+		JwtDecoder keycloak = new SupplierJwtDecoder(() -> JwtDecoders.fromIssuerLocation(keycloakIssuer));
+		Map<String, AuthenticationManager> byIssuer = Map.of(
+				keycloakIssuer, manager(keycloak),
+				ClientTokens.ISSUER, manager(clientTokens.decoder()));
+
 		http
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-				.anyRequest().authenticated())
-			.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakRolesConverter())))
+				.requestMatchers(HttpMethod.POST, "/api/client/tokens").permitAll()
+				.requestMatchers("/api/client/**", "/api/attempts/**").authenticated()
+				.anyRequest().access(signedInWithoutSecureClientToken()))
+			.oauth2ResourceServer(oauth2 -> oauth2.authenticationManagerResolver(
+					new JwtIssuerAuthenticationManagerResolver(byIssuer::get)))
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.csrf(AbstractHttpConfigurer::disable);
 		return http.build();
 	}
 
-	/** Maps Keycloak realm roles (teacher, proctor, …) to ROLE_teacher, ROLE_proctor, …. */
-	private static JwtAuthenticationConverter keycloakRolesConverter() {
+	private static AuthenticationManager manager(JwtDecoder decoder) {
+		JwtAuthenticationProvider provider = new JwtAuthenticationProvider(decoder);
+		provider.setJwtAuthenticationConverter(authoritiesConverter());
+		return new ProviderManager(provider);
+	}
+
+	/** Everything outside the exam endpoints needs a signed-in person, and not a Secure Client token. */
+	private static AuthorizationManager<RequestAuthorizationContext> signedInWithoutSecureClientToken() {
+		return (authentication, context) -> {
+			Authentication auth = authentication.get();
+			boolean allowed = auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)
+					&& auth.getAuthorities().stream().noneMatch(a -> SECURE_CLIENT_AUTHORITY.equals(a.getAuthority()));
+			return new AuthorizationDecision(allowed);
+		};
+	}
+
+	/**
+	 * Maps Keycloak realm roles (teacher, proctor, …) to ROLE_teacher, ROLE_proctor, …, and marks
+	 * Secure Client tokens with CLIENT_secure.
+	 */
+	private static JwtAuthenticationConverter authoritiesConverter() {
 		JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
 		converter.setPrincipalClaimName("preferred_username");
 		converter.setJwtGrantedAuthoritiesConverter(jwt -> {
-			Collection<GrantedAuthority> authorities = KeycloakRoles.of(jwt).stream()
+			Collection<GrantedAuthority> authorities = new ArrayList<>(KeycloakRoles.of(jwt).stream()
 				.<GrantedAuthority>map(role -> new SimpleGrantedAuthority("ROLE_" + role))
-				.toList();
-			return authorities;
+				.toList());
+			String client = jwt.getClaimAsString(ClientTokens.CLIENT_CLAIM);
+			if (client != null) {
+				authorities.add(new SimpleGrantedAuthority("CLIENT_" + client));
+			}
+			return List.copyOf(authorities);
 		});
 		return converter;
 	}

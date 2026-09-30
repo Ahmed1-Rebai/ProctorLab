@@ -19,6 +19,36 @@ public final class CurrentUser {
 		return email == null ? "" : email.toLowerCase(java.util.Locale.ROOT);
 	}
 
+	/** Full name from the token, or the username when there is none. */
+	public static String displayName() {
+		String name = token().getClaimAsString("name");
+		return name != null ? name : token().getClaimAsString("preferred_username");
+	}
+
+	/** True when the request comes from the ProctorLab Secure Client (a client token). */
+	public static boolean isSecureClient() {
+		return "secure".equals(token().getClaimAsString(ClientTokens.CLIENT_CLAIM));
+	}
+
+	/** The session a Secure Client token was issued for; empty for Keycloak tokens. */
+	public static java.util.Optional<java.util.UUID> clientSessionId() {
+		String sid = token().getClaimAsString(ClientTokens.SESSION_CLAIM);
+		return sid == null ? java.util.Optional.empty() : java.util.Optional.of(java.util.UUID.fromString(sid));
+	}
+
+	/** Claims copied into a Secure Client token so it identifies the same person. */
+	public static java.util.Map<String, Object> identityClaims() {
+		var jwt = token();
+		var claims = new java.util.HashMap<String, Object>();
+		for (String name : java.util.List.of("preferred_username", "name", "email", "institutions", "realm_access")) {
+			Object value = jwt.getClaims().get(name);
+			if (value != null) {
+				claims.put(name, value);
+			}
+		}
+		return claims;
+	}
+
 	private static org.springframework.security.oauth2.jwt.Jwt token() {
 		if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken token) {
 			return token.getToken();
