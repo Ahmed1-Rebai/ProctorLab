@@ -1,0 +1,49 @@
+package com.proctorlab.platform.proctoring;
+
+/** What can happen during a monitored exam, with its severity and who may report it. */
+public enum ProctoringEventType {
+
+	/** A screen was plugged in (data: displays). */
+	DISPLAY_ADDED(Severity.HIGH, EventSource.CLIENT),
+	/** A screen was removed (data: displays). */
+	DISPLAY_REMOVED(Severity.INFO, EventSource.CLIENT),
+	/** A blocked program started (data: apps). */
+	PROHIBITED_PROCESS(Severity.HIGH, EventSource.CLIENT),
+	/** The blocked programs reported before are closed again (data: apps). */
+	PROHIBITED_PROCESS_CLOSED(Severity.INFO, EventSource.CLIENT),
+	/** The exam window lost the focus (another window came to the front). */
+	FOCUS_LOST(Severity.MEDIUM, EventSource.CLIENT),
+	FOCUS_RETURNED(Severity.INFO, EventSource.CLIENT),
+	/** A blocked shortcut was pressed, e.g. Print Screen or the developer tools (data: shortcut). */
+	SHORTCUT_BLOCKED(Severity.LOW, EventSource.CLIENT),
+	/** The candidate tried to close the Secure Client before submitting. */
+	EXIT_ATTEMPT(Severity.LOW, EventSource.CLIENT),
+
+	/** No batch for longer than the heartbeat timeout (data: lastSeenAt). */
+	HEARTBEAT_MISSED(Severity.HIGH, EventSource.SERVER),
+	/** Batches arrive again after a HEARTBEAT_MISSED (data: silentSeconds). */
+	HEARTBEAT_RESUMED(Severity.INFO, EventSource.SERVER),
+	/** Batches are missing: numbers were skipped (data: missingFrom, missingTo). */
+	SEQUENCE_GAP(Severity.MEDIUM, EventSource.SERVER),
+	/** Monitoring started again during the exam: the Secure Client was restarted (data: epoch). */
+	CLIENT_RESTARTED(Severity.MEDIUM, EventSource.SERVER);
+
+	private final Severity severity;
+
+	private final EventSource source;
+
+	ProctoringEventType(Severity severity, EventSource source) {
+		this.severity = severity;
+		this.source = source;
+	}
+
+	public Severity severity() {
+		return severity;
+	}
+
+	/** Whether the Secure Client may report it; the others are only raised by the server. */
+	public boolean reportedByClient() {
+		return source == EventSource.CLIENT;
+	}
+
+}

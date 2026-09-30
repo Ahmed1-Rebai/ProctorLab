@@ -59,3 +59,11 @@ proctorlab:
     blocked-apps: [discord, slack, telegram, whatsapp, signal, skype, zoom, teams, ms-teams,
                    anydesk, teamviewer, rustdesk, parsec, chrome-remote-desktop-host,
                    obs, obs64, obs-studio, sharex, bandicam, camtasia, loom, chatgpt, cluely]
+  proctoring:
+    # Batch signing keys are derived from this secret (at least 32 bytes, Base64). Override in production.
+    event-secret: ${PROCTORLAB_EVENT_SECRET:ZGV2ZWxvcG1lbnQtb25seS1ldmVudC1zZWNyZXQtY2hhbmdlLW1lLWluLXByb2R1Y3Rpb24=}
+    # The Secure Client checks screens and programs this often, and sends a heartbeat this often.
+    check-interval: 3s
+    heartbeat-interval: 10s
+    # After this long without a batch, HEARTBEAT_MISSED is recorded.
+    heartbeat-timeout: 30s

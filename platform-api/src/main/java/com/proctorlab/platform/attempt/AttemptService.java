@@ -49,6 +49,10 @@ public class AttemptService {
 	public record Started(AttemptView attempt, boolean created) {
 	}
 
+	/** A running attempt the Secure Client monitors. */
+	public record MonitoredAttempt(UUID id, UUID sessionId) {
+	}
+
 	private final AttemptRepository attempts;
 
 	private final ExamSessionService sessions;
@@ -182,6 +186,25 @@ public class AttemptService {
 		refuseIfClosed(attempt, session.exam());
 		attempt.submit(Grader.grade(session.exam(), attempt.getAnswers()), clock.instant(), false);
 		return view(attempt, session);
+	}
+
+	/**
+	 * For the proctoring endpoints: the current Secure Client's own attempt, still running. The attempt
+	 * stays locked until the caller's transaction ends, so its batches are handled one at a time.
+	 */
+	public MonitoredAttempt runningSecureClientAttempt(UUID attemptId) {
+		if (!CurrentUser.isSecureClient()) {
+			throw ProblemException.forbidden("Secure Client only", "Only the ProctorLab Secure Client reports proctoring events.");
+		}
+		Attempt attempt = own(attemptId);
+		CandidateSession session = sessionOf(attempt);
+		refuseIfClosed(attempt, session.exam());
+		return new MonitoredAttempt(attempt.getId(), session.id());
+	}
+
+	/** Whether the attempt exists in the current institution. */
+	public boolean exists(UUID attemptId) {
+		return attempts.existsById(attemptId);
 	}
 
 	/** One row per invited candidate (plus anyone removed after starting), for the teacher. */

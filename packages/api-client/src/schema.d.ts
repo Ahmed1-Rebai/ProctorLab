@@ -212,6 +212,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attempts/{id}/monitoring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startMonitoring"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attempts/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["events"];
+        put?: never;
+        post: operations["events_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{id}": {
         parameters: {
             query?: never;
@@ -499,6 +531,37 @@ export interface components {
             camera: boolean;
             microphone: boolean;
         };
+        MonitoringSession: {
+            /** Format: int32 */
+            epoch: number;
+            key: string;
+            /** Format: int32 */
+            checkSeconds: number;
+            /** Format: int32 */
+            heartbeatSeconds: number;
+        };
+        ClientEvent: {
+            /** @enum {string} */
+            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "CLIENT_RESTARTED";
+            /** Format: date-time */
+            at: string;
+            data?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        EventBatch: {
+            /** Format: int32 */
+            epoch: number;
+            /** Format: int64 */
+            seq: number;
+            /** Format: date-time */
+            sentAt: string;
+            events: components["schemas"]["ClientEvent"][];
+        };
+        BatchReceipt: {
+            /** Format: int64 */
+            seq: number;
+        };
         ResultRow: {
             email: string;
             name: string | null;
@@ -579,6 +642,25 @@ export interface components {
             candidateName: string;
             candidateEmail: string;
             blockedApps: string[];
+        };
+        EventView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "CLIENT_RESTARTED";
+            /** @enum {string} */
+            severity: "INFO" | "LOW" | "MEDIUM" | "HIGH";
+            /** @enum {string} */
+            source: "CLIENT" | "SERVER";
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: date-time */
+            receivedAt: string;
+            /** Format: int64 */
+            batchSeq: number | null;
+            data: {
+                [key: string]: unknown;
+            };
         };
     };
     responses: never;
@@ -1017,6 +1099,78 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AttemptView"];
+                };
+            };
+        };
+    };
+    startMonitoring: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MonitoringSession"];
+                };
+            };
+        };
+    };
+    events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EventView"][];
+                };
+            };
+        };
+    };
+    events_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-ProctorLab-Signature"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventBatch"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BatchReceipt"];
                 };
             };
         };

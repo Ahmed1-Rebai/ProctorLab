@@ -28,8 +28,9 @@ import com.jayway.jsonpath.JsonPath;
  * Shared setup for API tests: real PostgreSQL (Testcontainers), a clock tests can move, and a mocked
  * mail server. All API test classes share one application context and one database.
  */
-// The mail server is mocked, so there is nothing for the mail health check to check.
-@SpringBootTest(properties = "management.health.mail.enabled=false")
+// The mail server is mocked, so there is nothing for the mail health check to check. The heartbeat
+// watch does not run on its own: tests call it after moving the clock.
+@SpringBootTest(properties = { "management.health.mail.enabled=false", "proctorlab.proctoring.heartbeat-watch=false" })
 @AutoConfigureMockMvc
 @Import({ TestcontainersConfiguration.class, ApiTestSupport.ClockOverride.class })
 public abstract class ApiTestSupport {
