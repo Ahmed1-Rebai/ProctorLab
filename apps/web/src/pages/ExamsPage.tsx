@@ -2,11 +2,11 @@ import { FilePlus2Icon, PlusIcon } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { useExams, useMe } from '@/api/queries'
 import { formatDateTime, formatDuration, formatPoints, SECURITY_LEVELS } from '@/components/format'
-import { ProblemMessage } from '@/components/ProblemMessage'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
+import { Badge } from '@proctorlab/ui/components/badge'
+import { Button } from '@proctorlab/ui/components/button'
+import { Skeleton } from '@proctorlab/ui/components/skeleton'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@proctorlab/ui/components/table'
 
 export function ExamsPage() {
   const navigate = useNavigate()

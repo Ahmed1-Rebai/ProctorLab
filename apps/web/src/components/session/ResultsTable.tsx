@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { downloadResultsCsv, useCandidateMutations, useResults, type ResultRow } from '@/api/queries'
 import { formatDateTime, formatPoints, plural } from '@/components/format'
-import { ProblemMessage } from '@/components/ProblemMessage'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
+import { Badge } from '@proctorlab/ui/components/badge'
+import { Button } from '@proctorlab/ui/components/button'
+import { Skeleton } from '@proctorlab/ui/components/skeleton'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@proctorlab/ui/components/table'
 
 const STATUS: Record<ResultRow['status'], { label: string; variant: 'default' | 'secondary' | 'outline' }> = {
   NOT_STARTED: { label: 'Not started', variant: 'outline' },

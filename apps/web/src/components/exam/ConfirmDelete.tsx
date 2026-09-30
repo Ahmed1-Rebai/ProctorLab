@@ -9,7 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
+} from '@proctorlab/ui/components/alert-dialog'
 
 type Props = { title: string; description: string; onConfirm: () => void; children: ReactNode }
 

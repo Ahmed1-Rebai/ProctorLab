@@ -3,10 +3,10 @@ import { Link } from 'react-router'
 import { useMe } from '@/api/queries'
 import { isStaff } from '@/app/roles'
 import { MyExams } from '@/components/attempt/MyExams'
-import { ProblemMessage } from '@/components/ProblemMessage'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
+import { Button } from '@proctorlab/ui/components/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@proctorlab/ui/components/card'
+import { Skeleton } from '@proctorlab/ui/components/skeleton'
 
 export function HomePage() {
   const { data: me, error, isPending } = useMe()

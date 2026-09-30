@@ -1,6 +1,6 @@
-import { Logo } from '@/components/Logo'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Logo } from '@proctorlab/ui/brand/Logo'
+import { Button } from '@proctorlab/ui/components/button'
+import { Card, CardContent } from '@proctorlab/ui/components/card'
 
 export function SignInPage({ error, onSignIn }: { error?: Error; onSignIn: () => void }) {
   return (

@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import type { ExamRequest, SecurityLevel } from '@/api/queries'
-import { ProblemMessage } from '@/components/ProblemMessage'
+import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { SECURITY_LEVELS } from '@/components/format'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
+import { Button } from '@proctorlab/ui/components/button'
+import { Input } from '@proctorlab/ui/components/input'
+import { Label } from '@proctorlab/ui/components/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@proctorlab/ui/components/select'
+import { Textarea } from '@proctorlab/ui/components/textarea'
 
 const EMPTY: ExamRequest = { title: '', description: '', durationMinutes: 60, securityLevel: 'BROWSER' }
 

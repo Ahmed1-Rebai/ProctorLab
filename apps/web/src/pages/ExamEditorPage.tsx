@@ -8,11 +8,11 @@ import { ExamForm } from '@/components/exam/ExamForm'
 import { QuestionCard } from '@/components/exam/QuestionCard'
 import { QuestionEditor } from '@/components/exam/QuestionEditor'
 import { formatDuration, formatPoints, SECURITY_LEVELS } from '@/components/format'
-import { ProblemMessage } from '@/components/ProblemMessage'
+import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { ExamSessions } from '@/components/session/ExamSessions'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Button } from '@proctorlab/ui/components/button'
+import { Card, CardContent } from '@proctorlab/ui/components/card'
+import { Skeleton } from '@proctorlab/ui/components/skeleton'
 
 /** Which part of the page is being edited: the exam details, one question, or a new question. */
 type Editing = { kind: 'details' } | { kind: 'question'; id: string } | { kind: 'new-question' } | null

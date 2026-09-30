@@ -4,13 +4,13 @@ import { toast } from 'sonner'
 import { useDeleteSession, useSession } from '@/api/queries'
 import { ConfirmDelete } from '@/components/exam/ConfirmDelete'
 import { formatDateTime, formatDuration, formatPoints, plural, SESSION_STATUS } from '@/components/format'
-import { ProblemMessage } from '@/components/ProblemMessage'
+import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { InviteCandidates } from '@/components/session/InviteCandidates'
 import { ResultsTable } from '@/components/session/ResultsTable'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Badge } from '@proctorlab/ui/components/badge'
+import { Button } from '@proctorlab/ui/components/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@proctorlab/ui/components/card'
+import { Skeleton } from '@proctorlab/ui/components/skeleton'
 
 export function SessionPage() {
   const { sessionId = '' } = useParams()

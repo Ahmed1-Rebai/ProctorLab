@@ -1,18 +1,16 @@
+import { ApiProvider } from '@proctorlab/api-client'
+import { Toaster } from '@proctorlab/ui/components/sonner'
+import { followSystemColorScheme } from '@proctorlab/ui/lib/color-scheme'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AuthProvider } from 'react-oidc-context'
-import { ApiError } from '@/api/client'
-import { Toaster } from '@/components/ui/sonner'
+import { api, ApiError } from '@/api/client'
 import App from './App'
 import { oidcConfig } from './auth'
 import './styles.css'
 
-// Follow the operating system's light or dark setting (shadcn/ui themes use the .dark class).
-const darkScheme = window.matchMedia('(prefers-color-scheme: dark)')
-const applyScheme = () => document.documentElement.classList.toggle('dark', darkScheme.matches)
-applyScheme()
-darkScheme.addEventListener('change', applyScheme)
+followSystemColorScheme()
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,10 +25,12 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider {...oidcConfig}>
-      <QueryClientProvider client={queryClient}>
-        <App />
-        <Toaster richColors position="bottom-right" />
-      </QueryClientProvider>
+      <ApiProvider client={api}>
+        <QueryClientProvider client={queryClient}>
+          <App />
+          <Toaster richColors position="bottom-right" />
+        </QueryClientProvider>
+      </ApiProvider>
     </AuthProvider>
   </StrictMode>,
 )

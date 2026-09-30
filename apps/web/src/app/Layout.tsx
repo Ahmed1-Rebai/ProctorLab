@@ -2,9 +2,9 @@ import { LogOutIcon } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { useAuth } from 'react-oidc-context'
 import { useMe } from '@/api/queries'
-import { Logo } from '@/components/Logo'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Logo } from '@proctorlab/ui/brand/Logo'
+import { Badge } from '@proctorlab/ui/components/badge'
+import { Button } from '@proctorlab/ui/components/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,8 +12,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { cn } from '@/lib/utils'
+} from '@proctorlab/ui/components/dropdown-menu'
+import { cn } from '@proctorlab/ui/lib/utils'
 import { isStaff } from './roles'
 
 export function Layout() {

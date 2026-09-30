@@ -1,5 +1,5 @@
 import { CircleAlertIcon } from 'lucide-react'
-import { ApiError } from '@/api/client'
+import { ApiError } from '@proctorlab/api-client'
 
 const FIELD_LABELS: Record<string, string> = {
   title: 'Title',

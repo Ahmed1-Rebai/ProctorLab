@@ -1,10 +1,10 @@
 import { CheckIcon, PencilIcon, Trash2Icon } from 'lucide-react'
 import type { ItemView } from '@/api/queries'
 import { formatPoints } from '@/components/format'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Badge } from '@proctorlab/ui/components/badge'
+import { Button } from '@proctorlab/ui/components/button'
 import { ConfirmDelete } from './ConfirmDelete'
-import { cn } from '@/lib/utils'
+import { cn } from '@proctorlab/ui/lib/utils'
 
 type Props = { item: ItemView; onEdit: () => void; onDelete: () => void; deleting: boolean }
 

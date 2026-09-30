@@ -3,10 +3,10 @@ import { useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import type { InviteResult } from '@/api/queries'
 import { useCandidateMutations } from '@/api/queries'
-import { ProblemMessage } from '@/components/ProblemMessage'
-import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
+import { Button } from '@proctorlab/ui/components/button'
+import { Label } from '@proctorlab/ui/components/label'
+import { Textarea } from '@proctorlab/ui/components/textarea'
 
 function report(result: InviteResult) {
   const parts = [`${result.added.length} invited`]

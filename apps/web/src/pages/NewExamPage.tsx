@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useCreateExam } from '@/api/queries'
 import { ExamForm } from '@/components/exam/ExamForm'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@proctorlab/ui/components/card'
 
 export function NewExamPage() {
   const navigate = useNavigate()

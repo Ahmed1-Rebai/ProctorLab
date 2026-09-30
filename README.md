@@ -22,6 +22,8 @@ Proctored exams in real development environments. Web Services course project, 2
 | `runner-node/` | Builds images, runs workspaces and grading (port 8082) | Eclipse + Maven |
 | `edge-gateway/` | Single entry point, routes to the API (port 8000) | Eclipse + Maven |
 | `apps/web/` | Web app for teachers, proctors and students (port 5173) | VS Code + npm |
+| `packages/ui/` | Shared theme, [shadcn/ui](https://ui.shadcn.com) components and exam-taking screen | VS Code + npm |
+| `packages/api-client/` | Shared typed API client, generated from the OpenAPI description | VS Code + npm |
 | `docker-compose.yml` | Infrastructure (PostgreSQL, Keycloak, RabbitMQ, object storage, registry, Mailpit), plus the ProctorLab services under the `app` profile | Docker |
 | `Dockerfile`, `apps/web/Dockerfile` | Container images: one per Java module (`MODULE` build argument), and the web app served by nginx | Docker |
 | `infra/keycloak/` | Keycloak realm imported at startup | |
@@ -112,10 +114,12 @@ After changing the realm file, recreate Keycloak so it is imported again: `docke
 
 ## Web app notes
 
-- UI components come from [shadcn/ui](https://ui.shadcn.com) (`apps/web/src/components/ui`); add more with `npx shadcn@latest add <name> --cwd apps/web`.
-- The API client is typed from the API's OpenAPI description, read through the Edge Gateway. With the API and the gateway running (in either mode), regenerate it after changing a controller or DTO:
+- The theme and UI components are shared with the Secure Client in `packages/ui`. Add a [shadcn/ui](https://ui.shadcn.com)
+  component with `npx shadcn@latest add <name> --cwd packages/ui`, then import it as `@proctorlab/ui/components/<name>`.
+- The API client (`packages/api-client`) is typed from the API's OpenAPI description, read through the Edge Gateway.
+  With the API and the gateway running (in either mode), regenerate it after changing a controller or DTO:
   ```bash
-  npm run api:generate -w apps/web
+  npm run api:generate
   ```
 
 ## Local URLs

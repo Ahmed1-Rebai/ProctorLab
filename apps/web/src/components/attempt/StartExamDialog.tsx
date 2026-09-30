@@ -3,8 +3,8 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { useStartAttempt, type MySession } from '@/api/queries'
 import { formatDuration } from '@/components/format'
-import { ProblemMessage } from '@/components/ProblemMessage'
-import { Button } from '@/components/ui/button'
+import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
+import { Button } from '@proctorlab/ui/components/button'
 import {
   Dialog,
   DialogContent,
@@ -13,9 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+} from '@proctorlab/ui/components/dialog'
+import { Input } from '@proctorlab/ui/components/input'
+import { Label } from '@proctorlab/ui/components/label'
 
 /** Asks for the access code read out by the proctor, then starts the attempt. */
 export function StartExamDialog({ session }: { session: MySession }) {

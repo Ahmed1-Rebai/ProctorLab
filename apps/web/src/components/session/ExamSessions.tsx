@@ -1,9 +1,9 @@
 import { Link } from 'react-router'
 import { useExamSessions } from '@/api/queries'
 import { formatDateTime, plural, SESSION_STATUS } from '@/components/format'
-import { ProblemMessage } from '@/components/ProblemMessage'
-import { Badge } from '@/components/ui/badge'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
+import { Badge } from '@proctorlab/ui/components/badge'
+import { Skeleton } from '@proctorlab/ui/components/skeleton'
 import { ScheduleSessionDialog } from './ScheduleSessionDialog'
 
 type Props = { examId: string; examTitle: string; durationMinutes: number; questionCount: number }

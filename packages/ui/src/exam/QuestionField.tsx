@@ -1,10 +1,10 @@
 import { CheckIcon, CircleAlertIcon, LoaderIcon } from 'lucide-react'
-import type { Question } from '@/api/queries'
-import { formatPoints } from '@/components/format'
-import { Badge } from '@/components/ui/badge'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Label } from '@/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import type { Question } from '@proctorlab/api-client'
+import { formatPoints } from '@proctorlab/ui/lib/format'
+import { Badge } from '@proctorlab/ui/components/badge'
+import { Checkbox } from '@proctorlab/ui/components/checkbox'
+import { Label } from '@proctorlab/ui/components/label'
+import { RadioGroup, RadioGroupItem } from '@proctorlab/ui/components/radio-group'
 
 export type SaveState = 'saving' | 'saved' | 'error'
 

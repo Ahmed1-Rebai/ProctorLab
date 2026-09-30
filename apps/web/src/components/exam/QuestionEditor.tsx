@@ -1,12 +1,12 @@
 import { PlusIcon, XIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import type { ItemRequest, MultipleChoice } from '@/api/queries'
-import { ProblemMessage } from '@/components/ProblemMessage'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
+import { Button } from '@proctorlab/ui/components/button'
+import { Checkbox } from '@proctorlab/ui/components/checkbox'
+import { Input } from '@proctorlab/ui/components/input'
+import { Label } from '@proctorlab/ui/components/label'
+import { Textarea } from '@proctorlab/ui/components/textarea'
 
 type Option = MultipleChoice['options'][number]
 

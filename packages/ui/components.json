@@ -5,7 +5,7 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "src/styles.css",
+    "css": "src/theme.css",
     "baseColor": "neutral",
     "cssVariables": true,
     "prefix": ""
@@ -13,11 +13,11 @@
   "iconLibrary": "lucide",
   "rtl": false,
   "aliases": {
-    "components": "@/components",
-    "utils": "@/lib/utils",
-    "ui": "@/components/ui",
-    "lib": "@/lib",
-    "hooks": "@/hooks"
+    "components": "@proctorlab/ui/components",
+    "utils": "@proctorlab/ui/lib/utils",
+    "ui": "@proctorlab/ui/components",
+    "lib": "@proctorlab/ui/lib",
+    "hooks": "@proctorlab/ui/hooks"
   },
   "menuColor": "default",
   "menuAccent": "subtle",

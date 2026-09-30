@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Me } from '@/api/queries'
 import { useMe } from '@/api/queries'
-import { ProblemMessage } from '@/components/ProblemMessage'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
+import { Skeleton } from '@proctorlab/ui/components/skeleton'
 
 /** Teachers and institution administrators author exams. */
 export const isStaff = (me: Me) => me.roles.some((role) => role === 'teacher' || role === 'admin')
