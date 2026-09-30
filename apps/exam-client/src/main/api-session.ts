@@ -11,6 +11,9 @@ export class LaunchError extends Error {
 
 const TIMEOUT_MS = 15_000
 
+/** Starting monitoring hands out the signing key, and batches must be signed: main process only. */
+const MAIN_PROCESS_ONLY = /^\/api\/attempts\/[^/?]+\/(monitoring|events)(\?|$)/
+
 /**
  * The connection to the ProctorLab API. It exchanges the launch ticket for a client token and keeps
  * that token here, in the main process: the window sends its requests through {@link request}.
@@ -51,15 +54,30 @@ export class ApiSession {
       return problem(401, 'Not connected', 'Open the exam from the ProctorLab website.')
     }
     // Only API paths on the server the launch link named: the token is never sent anywhere else.
-    if (!/^\/api\/[A-Za-z0-9/_\-.~%]*(\?.*)?$/.test(path) || path.includes('..')) {
+    // Monitoring belongs to the main process alone, which keeps the signing key.
+    if (!/^\/api\/[A-Za-z0-9/_\-.~%]*(\?.*)?$/.test(path) || path.includes('..') || MAIN_PROCESS_ONLY.test(path)) {
       return problem(400, 'Invalid request', `The Secure Client does not send requests to ${path}.`)
     }
+    return this.#fetch(method, path, headers, body)
+  }
+
+  /** For the main process: a request with extra headers (such as a batch signature). */
+  async send(method: ApiRequest['method'], path: string, body?: string, extraHeaders: Record<string, string> = {}): Promise<ApiResponse> {
+    if (!this.#baseUrl || !this.#token) {
+      return problem(401, 'Not connected', 'Open the exam from the ProctorLab website.')
+    }
+    return this.#fetch(method, path, { accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) }, body, extraHeaders)
+  }
+
+  async #fetch(method: ApiRequest['method'], path: string, headers: Record<string, string>, body?: string,
+    extraHeaders: Record<string, string> = {}): Promise<ApiResponse> {
     try {
       const response = await fetch(this.#baseUrl + path, {
         method,
         headers: {
           Accept: headers.accept ?? 'application/json',
           ...(headers['content-type'] ? { 'Content-Type': headers['content-type'] } : {}),
+          ...extraHeaders,
           Authorization: `Bearer ${this.#token}`,
         },
         body,

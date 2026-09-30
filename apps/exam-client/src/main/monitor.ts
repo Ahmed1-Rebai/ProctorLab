@@ -1,0 +1,166 @@
+import { createHmac } from 'node:crypto'
+import { screen } from 'electron'
+import type { MonitorState } from '../shared/ipc.js'
+import {
+  CHECKED_BEFORE_START, EventOutbox, observationEvents,
+  type ClientEventType, type Observation,
+} from '../shared/monitoring.js'
+import { findBlockedApps } from '../shared/system-check.js'
+import type { ApiSession } from './api-session.js'
+import { countDisplays, runningProcessNames } from './system-facts.js'
+
+type MonitoringSession = { epoch: number; key: string; checkSeconds: number; heartbeatSeconds: number }
+
+/** How soon events are sent after they happen (the heartbeat sends the rest). */
+const SEND_DELAY_MS = 500
+/** Before retrying when monitoring could not start. */
+const RETRY_START_MS = 5000
+
+/**
+ * Watches the computer during the exam and reports to the API: screens and blocked programs every
+ * few seconds (and at once when a screen changes), plus what the window reports (focus, blocked
+ * shortcuts, attempts to close). Batches are signed with the key the API gave for this attempt; a
+ * batch is sent at least every heartbeat interval, empty if nothing happened.
+ */
+export class ExamMonitor {
+  readonly #api: ApiSession
+  readonly #onState: (state: MonitorState) => void
+  #attemptId: string | undefined
+  #key: Buffer | undefined
+  #outbox: EventOutbox | undefined
+  #blocked: string[] = []
+  #observation: Observation = CHECKED_BEFORE_START
+  #timers: NodeJS.Timeout[] = []
+  #sendTimer: NodeJS.Timeout | undefined
+  #sending: Promise<void> | undefined
+  #observing = false
+  #state: MonitorState = { status: 'stopped', displays: 1, blockedApps: [] }
+  readonly #onDisplaysChanged = () => void this.#observe()
+
+  constructor(api: ApiSession, onState: (state: MonitorState) => void) {
+    this.#api = api
+    this.#onState = onState
+  }
+
+  get running() {
+    return this.#state.status !== 'stopped'
+  }
+
+  get state() {
+    return this.#state
+  }
+
+  async start(attemptId: string) {
+    await this.stop()
+    this.#attemptId = attemptId
+    this.#observation = CHECKED_BEFORE_START
+    this.#setState({ status: 'starting', displays: countDisplays(), blockedApps: [] })
+    const [monitoring, session] = await Promise.all([
+      this.#api.send('POST', `/api/attempts/${attemptId}/monitoring`),
+      this.#api.send('GET', '/api/client/session'),
+    ])
+    if (this.#attemptId !== attemptId) return // stopped or restarted meanwhile
+    if (monitoring.status === 409 || monitoring.status === 404) {
+      this.#setState({ ...this.#state, status: 'stopped' }) // the exam is over
+      return
+    }
+    if (monitoring.status !== 200 || session.status !== 200) {
+      this.#setState({ ...this.#state, status: 'reconnecting' })
+      this.#timers.push(setTimeout(() => void this.start(attemptId), RETRY_START_MS))
+      return
+    }
+    const { epoch, key, checkSeconds, heartbeatSeconds } = JSON.parse(monitoring.body) as MonitoringSession
+    this.#key = Buffer.from(key, 'base64')
+    this.#outbox = new EventOutbox(epoch)
+    this.#blocked = (JSON.parse(session.body) as { blockedApps: string[] }).blockedApps
+    screen.on('display-added', this.#onDisplaysChanged)
+    screen.on('display-removed', this.#onDisplaysChanged)
+    this.#timers.push(setInterval(() => void this.#observe(), checkSeconds * 1000))
+    this.#timers.push(setInterval(() => void this.#send(), heartbeatSeconds * 1000))
+    await this.#observe()
+    await this.#send()
+  }
+
+  /** An event the window reports (focus, blocked shortcut, attempt to close). */
+  record(type: ClientEventType, data?: Record<string, unknown>) {
+    if (!this.#outbox) return
+    this.#outbox.add({ type, at: new Date().toISOString(), ...(data ? { data } : {}) })
+    this.#sendSoon()
+  }
+
+  /** Stops watching. (Once the exam is submitted, the API accepts no more batches.) */
+  async stop() {
+    this.#timers.forEach(clearTimeout)
+    this.#timers = []
+    clearTimeout(this.#sendTimer)
+    screen.off('display-added', this.#onDisplaysChanged)
+    screen.off('display-removed', this.#onDisplaysChanged)
+    await this.#sending
+    this.#attemptId = undefined
+    this.#outbox = undefined
+    this.#key = undefined
+    if (this.#state.status !== 'stopped') this.#setState({ ...this.#state, status: 'stopped' })
+  }
+
+  async #observe() {
+    if (this.#observing || !this.#outbox) return
+    this.#observing = true
+    try {
+      const next: Observation = {
+        displays: countDisplays(),
+        blockedApps: findBlockedApps(await runningProcessNames(), this.#blocked),
+      }
+      if (!this.#outbox) return
+      const events = observationEvents(this.#observation, next, new Date().toISOString())
+      this.#observation = next
+      events.forEach((event) => this.#outbox!.add(event))
+      if (events.length) this.#sendSoon()
+      if (next.displays !== this.#state.displays || next.blockedApps.join() !== this.#state.blockedApps.join()) {
+        this.#setState({ ...this.#state, displays: next.displays, blockedApps: next.blockedApps })
+      }
+    } finally {
+      this.#observing = false
+    }
+  }
+
+  #sendSoon() {
+    clearTimeout(this.#sendTimer)
+    this.#sendTimer = setTimeout(() => void this.#send(), SEND_DELAY_MS)
+  }
+
+  /** Sends the next batch (one at a time); a batch that got no answer is sent again next time. */
+  #send(): Promise<void> {
+    if (this.#sending) return this.#sending
+    this.#sending = this.#sendNext().finally(() => { this.#sending = undefined })
+    return this.#sending
+  }
+
+  async #sendNext() {
+    const outbox = this.#outbox
+    const key = this.#key
+    const attemptId = this.#attemptId
+    if (!outbox || !key || !attemptId) return
+    const batch = outbox.next(new Date().toISOString())
+    const body = JSON.stringify(batch)
+    const signature = `sha256=${createHmac('sha256', key).update(body).digest('hex')}`
+    const response = await this.#api.send('POST', `/api/attempts/${attemptId}/events`, body, { 'X-ProctorLab-Signature': signature })
+    if (response.status === 202) {
+      outbox.acknowledge(batch.seq)
+      if (this.#state.status !== 'connected') this.#setState({ ...this.#state, status: 'connected' })
+    } else if (response.status === 409) {
+      // Submitted, time is up, or another Secure Client window took over: nothing more to report.
+      // (Not awaited: stop() waits for this very send to finish.)
+      setImmediate(() => void this.stop())
+    } else if (response.status >= 400 && response.status < 500 && response.status !== 401) {
+      // Refused for good (e.g. malformed): sending it again would not help.
+      outbox.acknowledge(batch.seq)
+    } else if (this.#state.status !== 'reconnecting') {
+      this.#setState({ ...this.#state, status: 'reconnecting' })
+    }
+  }
+
+  #setState(state: MonitorState) {
+    this.#state = state
+    this.#onState(state)
+  }
+}

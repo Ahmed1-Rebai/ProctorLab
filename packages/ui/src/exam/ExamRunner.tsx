@@ -27,13 +27,15 @@ type Props = {
   attemptId: string
   /** Shown after submitting and on errors: a link back to the exam list, or a button closing the Secure Client. */
   exitAction: ReactNode
+  /** Shown next to the timer, e.g. the Secure Client's monitoring status. */
+  headerExtra?: ReactNode
 }
 
 /**
  * Taking an exam: the questions, a countdown set by the server's clock, answers saved as they
  * change, and the score once submitted. Used by the web app and the Secure Client.
  */
-export function ExamRunner({ attemptId, exitAction }: Props) {
+export function ExamRunner({ attemptId, exitAction, headerExtra }: Props) {
   const { data: attempt, error, isPending, dataUpdatedAt } = useAttempt(attemptId)
 
   if (isPending) return <Skeleton className="h-96 w-full" />
@@ -48,10 +50,10 @@ export function ExamRunner({ attemptId, exitAction }: Props) {
   if (attempt.status === 'SUBMITTED') return <Submitted attempt={attempt} exitAction={exitAction} />
   // The server's clock decides: remember how far this computer's clock is from it.
   const clockOffset = Date.parse(attempt.serverTime) - dataUpdatedAt
-  return <InProgress key={attempt.id} attempt={attempt} clockOffset={clockOffset} />
+  return <InProgress key={attempt.id} attempt={attempt} clockOffset={clockOffset} headerExtra={headerExtra} />
 }
 
-function InProgress({ attempt, clockOffset }: { attempt: AttemptView; clockOffset: number }) {
+function InProgress({ attempt, clockOffset, headerExtra }: { attempt: AttemptView; clockOffset: number; headerExtra: ReactNode }) {
   const queryClient = useQueryClient()
   const save = useSaveAnswer(attempt.id)
   const submit = useSubmitAttempt(attempt.id)
@@ -101,6 +103,7 @@ function InProgress({ attempt, clockOffset }: { attempt: AttemptView; clockOffse
             <h1 className="truncate text-lg font-semibold">{attempt.title}</h1>
             <p className="text-xs text-muted-foreground">{answered} of {attempt.questions.length} answered · answers save automatically</p>
           </div>
+          {headerExtra}
           <div role="timer" aria-live="off"
             className={cn('flex items-center gap-2 rounded-md border px-3 py-1.5 font-mono text-lg tabular-nums',
               lowOnTime && 'border-destructive/40 bg-destructive/10 text-destructive')}>

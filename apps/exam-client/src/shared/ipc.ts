@@ -25,6 +25,15 @@ export type ApiResponse = {
   body: string
 }
 
+/** How monitoring is going during the exam, and what the candidate must fix now. */
+export type MonitorState = {
+  status: 'starting' | 'connected' | 'reconnecting' | 'stopped'
+  /** Screens now connected; more than one pauses the exam. */
+  displays: number
+  /** Blocked programs now running; any pauses the exam. */
+  blockedApps: string[]
+}
+
 /** window.proctorlab */
 export type SecureClientBridge = {
   launchState(): Promise<LaunchState>
@@ -33,8 +42,18 @@ export type SecureClientBridge = {
   systemFacts(): Promise<SystemFacts>
   /** Called when a screen is plugged in or removed. */
   onDisplaysChanged(listener: () => void): () => void
+  /** Locks the computer down and starts monitoring the attempt. */
+  startExam(attemptId: string): Promise<void>
+  /** The exam was submitted: sends the last events and releases the computer. */
+  finishExam(): Promise<void>
+  onMonitorState(listener: (state: MonitorState) => void): () => void
+  /** The candidate tried to close the window during the exam. */
+  onCloseRefused(listener: () => void): () => void
+  /** Closes the Secure Client; refused while an exam is running. */
   quit(): Promise<void>
 }
 
 /** IPC channel names, shared by the main process and the preload script. */
-export type Channel = 'launch:state' | 'launch:changed' | 'api:request' | 'system:facts' | 'system:displays-changed' | 'app:quit'
+export type Channel =
+  | 'launch:state' | 'launch:changed' | 'api:request' | 'system:facts' | 'system:displays-changed' | 'app:quit'
+  | 'exam:start' | 'exam:finish' | 'exam:close-refused' | 'monitor:state'

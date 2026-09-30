@@ -9,14 +9,20 @@ const run = promisify(execFile)
 
 /** Screens, running programs and virtual-machine signs on this computer. */
 export async function collectSystemFacts(): Promise<SystemFacts> {
-  const [processes, os, virtualMachine] = await Promise.all([si.processes(), si.osInfo(), isVirtualMachine()])
+  const [processNames, os, virtualMachine] = await Promise.all([runningProcessNames(), si.osInfo(), isVirtualMachine()])
   return {
     clientVersion: app.getVersion(),
     os: `${os.distro} ${os.release} (${os.arch})`.trim(),
-    displays: screen.getAllDisplays().length,
-    processNames: processes.list.map((process) => process.name),
+    displays: countDisplays(),
+    processNames,
     virtualMachine,
   }
+}
+
+export const countDisplays = () => screen.getAllDisplays().length
+
+export async function runningProcessNames(): Promise<string[]> {
+  return (await si.processes()).list.map((process) => process.name)
 }
 
 async function isVirtualMachine(): Promise<boolean> {

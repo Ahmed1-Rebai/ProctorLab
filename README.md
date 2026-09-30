@@ -130,6 +130,21 @@ The API refuses to start them from a browser.
    virtual machine, a real camera (not a virtual one) and a microphone. Each failed check says what to fix.
 4. Once every check passes, the candidate enters the access code. The API checks the report again and starts the
    attempt; the exam screen is the same as in the web app.
+5. **During the exam** the window is locked down: full screen above other windows, hidden from screen capture
+   (Windows and macOS), clipboard emptied, developer tools, reload, print and close shortcuts blocked, and closing
+   refused until the exam is submitted. Every 3 seconds the screens and running programs are checked again; a second
+   screen or a blocked program hides the questions until it is fixed (the timer keeps running).
+6. What happens is sent to the API in **signed batches**: each batch is numbered and signed with HMAC-SHA256, with a
+   key the API derives for this attempt, and a batch goes out at least every 10 seconds as a heartbeat. The API
+   checks the signature and the numbering, and records what it notices itself: a client silent for 30 seconds
+   (`HEARTBEAT_MISSED`), a restarted client, missing batches. The server, not the client, decides how serious each
+   event is. Proctors and teachers read an attempt's events at `GET /api/attempts/{id}/events`.
+
+Limits, honestly: a candidate with a hidden second device, or a video splitter that the computer does not see as a
+screen, is not detected by these checks (the camera checks come in the next weeks). Screen-capture protection does
+not exist on Linux, and on Wayland the Print Screen key cannot be caught outside the window. Installed builds refuse
+debugging and fake-camera options; set `PROCTORLAB_EVENT_SECRET` (and `PROCTORLAB_CLIENT_TOKEN_SECRET`) to your own
+secrets in production.
 
 Run it in development:
 

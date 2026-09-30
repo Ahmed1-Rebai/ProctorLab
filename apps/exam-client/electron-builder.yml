@@ -11,6 +11,15 @@ files:
   - dist/**
   - dist-electron/**
   - package.json
+# Hardening of the installed app (Electron fuses): it cannot be run as plain Node.js, take Node
+# options or debugger flags, or load its code from anywhere but its own checked archive.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  enableCookieEncryption: true
 # Opening a proctorlab:// link starts the Secure Client (registered by each installer).
 protocols:
   - name: ProctorLab exam link

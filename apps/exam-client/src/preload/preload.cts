@@ -1,7 +1,7 @@
 // Runs in the window before the page, with access to Electron's IPC. It exposes a small, fixed API
 // as window.proctorlab (see SecureClientBridge); the page itself has no Node.js or Electron access.
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { ApiRequest, Channel, LaunchState, SecureClientBridge } from '../shared/ipc.js'
+import type { ApiRequest, Channel, LaunchState, MonitorState, SecureClientBridge } from '../shared/ipc.js'
 
 const invoke = (channel: Channel, ...args: unknown[]) => ipcRenderer.invoke(channel, ...args)
 
@@ -17,6 +17,10 @@ const bridge: SecureClientBridge = {
   request: (request: ApiRequest) => invoke('api:request', request),
   systemFacts: () => invoke('system:facts'),
   onDisplaysChanged: (listener: () => void) => subscribe('system:displays-changed', listener),
+  startExam: (attemptId: string) => invoke('exam:start', attemptId),
+  finishExam: () => invoke('exam:finish'),
+  onMonitorState: (listener: (state: MonitorState) => void) => subscribe('monitor:state', listener),
+  onCloseRefused: (listener: () => void) => subscribe('exam:close-refused', listener),
   quit: () => invoke('app:quit'),
 }
 

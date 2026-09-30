@@ -3,22 +3,32 @@ import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, ipcMain, Menu, screen, session, type IpcMainInvokeEvent } from 'electron'
 import type { Channel, LaunchState } from '../shared/ipc.js'
 import { findLaunchArgument, parseLaunchLink } from '../shared/launch.js'
+import { blockedShortcut } from '../shared/monitoring.js'
 import { ApiSession, LaunchError } from './api-session.js'
+import { lockDown, refuseUnsafeSwitches, release } from './lockdown.js'
+import { ExamMonitor } from './monitor.js'
 import { collectSystemFacts } from './system-facts.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 /** Set by scripts/dev.mjs: the window then loads from Vite's dev server. */
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
 
-// Automated tests run without a real camera or microphone, and without the permission prompt.
-if (process.env.PROCTORLAB_FAKE_MEDIA === '1') {
+refuseUnsafeSwitches()
+
+// Automated tests of development builds run without a real camera or microphone, and without the
+// permission prompt. Installed builds ignore this: it would let a candidate fake the camera.
+if (!app.isPackaged && process.env.PROCTORLAB_FAKE_MEDIA === '1') {
   app.commandLine.appendSwitch('use-fake-device-for-media-stream')
   app.commandLine.appendSwitch('use-fake-ui-for-media-stream')
 }
 
 const api = new ApiSession()
+const monitor = new ExamMonitor(api, (state) => send('monitor:state', state))
 let window: BrowserWindow | undefined
 let launchState: LaunchState = { status: 'waiting' }
+/** The attempt running in this window, locked down and monitored. */
+let examAttempt: string | undefined
+const examRunning = () => examAttempt !== undefined
 
 function setLaunchState(state: LaunchState) {
   launchState = state
@@ -36,6 +46,7 @@ async function launch(link: string) {
     setLaunchState({ status: 'error', title: 'This is not an exam link', message: 'Open your exam from the ProctorLab website.' })
     return
   }
+  await finishExam()
   setLaunchState({ status: 'connecting' })
   try {
     await api.connect(parsed.api, parsed.ticket)
@@ -46,6 +57,21 @@ async function launch(link: string) {
       : { title: 'The exam could not be opened', message: String(error) }
     setLaunchState({ status: 'error', title, message })
   }
+}
+
+async function startExam(attemptId: string) {
+  if (!window || examAttempt === attemptId) return // already running (the page may ask twice)
+  await finishExam()
+  examAttempt = attemptId
+  lockDown(window, () => monitor.record('SHORTCUT_BLOCKED', { shortcut: 'Print Screen' }))
+  await monitor.start(attemptId)
+}
+
+async function finishExam() {
+  if (!examRunning()) return
+  examAttempt = undefined
+  release(window)
+  await monitor.stop()
 }
 
 function createWindow() {
@@ -71,6 +97,24 @@ function createWindow() {
   // The window only ever shows the Secure Client itself: no pop-ups, no navigation away.
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event) => event.preventDefault())
+
+  // Developer tools, reload, close, print and save shortcuts never reach the page.
+  window.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return
+    const shortcut = blockedShortcut(input)
+    if (!shortcut) return
+    event.preventDefault()
+    if (examRunning()) monitor.record('SHORTCUT_BLOCKED', { shortcut })
+  })
+  // During the exam the window cannot be closed; the attempt is recorded.
+  window.on('close', (event) => {
+    if (!examRunning()) return
+    event.preventDefault()
+    monitor.record('EXIT_ATTEMPT')
+    send('exam:close-refused')
+  })
+  window.on('blur', () => { if (examRunning()) monitor.record('FOCUS_LOST') })
+  window.on('focus', () => { if (examRunning()) monitor.record('FOCUS_RETURNED') })
 
   if (devServerUrl) window.loadURL(devServerUrl)
   else window.loadFile(path.join(here, '../../dist/index.html'))
@@ -114,7 +158,16 @@ if (!app.requestSingleInstanceLock()) {
     handle('launch:state', () => launchState)
     handle('api:request', (_event, request) => api.request(request))
     handle('system:facts', () => collectSystemFacts())
-    handle('app:quit', () => app.quit())
+    handle('exam:start', (_event, attemptId: string) => startExam(attemptId))
+    handle('exam:finish', () => finishExam())
+    handle('app:quit', () => {
+      if (examRunning()) {
+        monitor.record('EXIT_ATTEMPT')
+        send('exam:close-refused')
+        return
+      }
+      app.quit()
+    })
     screen.on('display-added', () => send('system:displays-changed'))
     screen.on('display-removed', () => send('system:displays-changed'))
 
