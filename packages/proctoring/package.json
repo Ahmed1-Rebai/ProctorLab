@@ -1,0 +1,23 @@
+{
+  "name": "@proctorlab/proctoring",
+  "private": true,
+  "version": "0.1.0",
+  "description": "On-device camera proctoring: MediaPipe face and phone detection, and the rules that turn detections into events",
+  "type": "module",
+  "exports": {
+    "./rules": "./src/rules.ts",
+    "./camera": "./src/camera.ts",
+    "./detectors": "./src/detectors.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.0.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.3"
+  }
+}

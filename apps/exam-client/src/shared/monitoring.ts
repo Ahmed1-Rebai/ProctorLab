@@ -1,13 +1,29 @@
 // Monitoring during the exam. Pure logic, unit-tested: what counts as an event, how events are
 // batched and numbered, and which shortcuts are blocked. The main process does the watching.
 
+/** Events the camera reports (see @proctorlab/proctoring). */
+export const CAMERA_EVENT_TYPES = [
+  'FACE_MISSING', 'FACE_RETURNED', 'MULTIPLE_FACES', 'PHONE_DETECTED', 'CAMERA_UNAVAILABLE', 'CAMERA_RESTORED',
+] as const
+
+export type CameraEventType = (typeof CAMERA_EVENT_TYPES)[number]
+
 export type ClientEventType =
   | 'DISPLAY_ADDED' | 'DISPLAY_REMOVED'
   | 'PROHIBITED_PROCESS' | 'PROHIBITED_PROCESS_CLOSED'
   | 'FOCUS_LOST' | 'FOCUS_RETURNED'
   | 'SHORTCUT_BLOCKED' | 'EXIT_ATTEMPT'
+  | CameraEventType
 
-export type ClientEvent = { type: ClientEventType; at: string; data?: Record<string, unknown> }
+/** An event; evidenceId names a photo already uploaded for it. */
+export type ClientEvent = { type: ClientEventType; at: string; data?: Record<string, unknown>; evidenceId?: string }
+
+/** A JPEG starts with FF D8 and ends with FF D9. */
+export const isJpeg = (bytes: Uint8Array) =>
+  bytes.length > 4 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9
+
+/** The API accepts photos up to this size. */
+export const MAX_PHOTO_BYTES = 1024 * 1024
 
 /** What the API receives (its EventBatch). */
 export type EventBatch = { epoch: number; seq: number; sentAt: string; events: ClientEvent[] }

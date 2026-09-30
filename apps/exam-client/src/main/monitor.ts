@@ -3,7 +3,7 @@ import { screen } from 'electron'
 import type { MonitorState } from '../shared/ipc.js'
 import {
   CHECKED_BEFORE_START, EventOutbox, observationEvents,
-  type ClientEventType, type Observation,
+  type CameraEventType, type ClientEventType, type Observation,
 } from '../shared/monitoring.js'
 import { findBlockedApps } from '../shared/system-check.js'
 import type { ApiSession } from './api-session.js'
@@ -82,10 +82,41 @@ export class ExamMonitor {
   }
 
   /** An event the window reports (focus, blocked shortcut, attempt to close). */
-  record(type: ClientEventType, data?: Record<string, unknown>) {
+  record(type: ClientEventType, data?: Record<string, unknown>, at = new Date().toISOString(), evidenceId?: string) {
     if (!this.#outbox) return
-    this.#outbox.add({ type, at: new Date().toISOString(), ...(data ? { data } : {}) })
+    this.#outbox.add({ type, at, ...(data ? { data } : {}), ...(evidenceId ? { evidenceId } : {}) })
     this.#sendSoon()
+  }
+
+  /**
+   * A camera event, with its photo: the photo goes straight to the object storage through a link
+   * the API signs for this attempt, then the event names it. If the upload fails, the event is
+   * still recorded, without a photo.
+   */
+  async recordCamera(type: CameraEventType, at: string, data: Record<string, unknown> | undefined, photo?: Uint8Array) {
+    const attemptId = this.#attemptId
+    if (!this.#outbox || !attemptId) return
+    let evidenceId: string | undefined
+    if (photo) {
+      evidenceId = await this.#uploadPhoto(attemptId, photo)
+      if (!evidenceId) data = { ...data, photo: 'upload failed' }
+    }
+    this.record(type, data, at, evidenceId)
+  }
+
+  async #uploadPhoto(attemptId: string, photo: Uint8Array): Promise<string | undefined> {
+    const response = await this.#api.send('POST', `/api/attempts/${attemptId}/evidence-uploads`,
+      JSON.stringify({ contentType: 'image/jpeg', size: photo.length }))
+    if (response.status !== 201) return undefined
+    const { evidenceId, uploadUrl, headers } = JSON.parse(response.body) as { evidenceId: string; uploadUrl: string; headers: Record<string, string> }
+    try {
+      // Straight to the storage, with the headers that were signed; the API token is not sent there.
+      const { 'Content-Length': _length, ...signed } = headers
+      const upload = await fetch(uploadUrl, { method: 'PUT', headers: signed, body: photo, signal: AbortSignal.timeout(15_000) })
+      return upload.ok ? evidenceId : undefined
+    } catch {
+      return undefined
+    }
   }
 
   /** Stops watching. (Once the exam is submitted, the API accepts no more batches.) */

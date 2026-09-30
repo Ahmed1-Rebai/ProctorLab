@@ -1,0 +1,116 @@
+// Turns what the camera sees, frame by frame, into proctoring events. Pure logic: the detectors
+// run elsewhere (see camera.ts), and these rules are tested on recorded detection data.
+
+/** Faces counted in one frame (face landmarker, about 5 frames per second). */
+export type FaceFrame = { at: number; faces: number }
+
+/** Scores of the phones found in one frame (object detector, about 1.5 frames per second). */
+export type ObjectFrame = { at: number; phones: number[] }
+
+export type CameraEventType = 'FACE_MISSING' | 'FACE_RETURNED' | 'MULTIPLE_FACES' | 'PHONE_DETECTED'
+
+export type CameraEvent = {
+  type: CameraEventType
+  /** Milliseconds since the epoch, when the rule was met. */
+  at: number
+  data: Record<string, number | string>
+  /** Whether a photo of the current frame should go with it. */
+  photo: boolean
+}
+
+export const DEFAULT_THRESHOLDS = {
+  /** No face for this long: FACE_MISSING. Short absences (a sneeze, looking down at a pen) are ignored. */
+  faceMissingMs: 3000,
+  /** Several faces for this long: MULTIPLE_FACES (one wrong frame is not enough). */
+  multipleFacesMs: 1000,
+  /** After MULTIPLE_FACES, one face for this long before it can be reported again. */
+  multipleFacesRearmMs: 3000,
+  /** A phone counts from this detector score… */
+  phoneMinScore: 0.5,
+  /** …in this many object frames in a row (about 1.3 s). */
+  phoneFramesInARow: 2,
+  /** While a phone stays visible, it is reported again at most this often… */
+  phoneRepeatMs: 30_000,
+  /** …and after it has been gone this long, its next appearance is reported at once. */
+  phoneGoneMs: 3000,
+}
+
+export type Thresholds = typeof DEFAULT_THRESHOLDS
+
+export class CameraRules {
+  readonly #t: Thresholds
+  #missingSince: number | undefined
+  #missingReported = false
+  #multipleSince: number | undefined
+  #multipleMax = 0
+  #multipleReported = false
+  #singleSince: number | undefined
+  #phoneStreak = 0
+  #phoneBest = 0
+  #phoneReportedAt: number | undefined
+  #phoneGoneSince: number | undefined
+
+  constructor(thresholds: Partial<Thresholds> = {}) {
+    this.#t = { ...DEFAULT_THRESHOLDS, ...thresholds }
+  }
+
+  face({ at, faces }: FaceFrame): CameraEvent[] {
+    const events: CameraEvent[] = []
+    // Nobody in front of the camera.
+    if (faces === 0) {
+      this.#missingSince ??= at
+      if (!this.#missingReported && at - this.#missingSince >= this.#t.faceMissingMs) {
+        this.#missingReported = true
+        events.push({ type: 'FACE_MISSING', at, data: { since: new Date(this.#missingSince).toISOString() }, photo: true })
+      }
+    } else {
+      if (this.#missingReported) {
+        events.push({ type: 'FACE_RETURNED', at, data: { missingSeconds: Math.round((at - this.#missingSince!) / 1000) }, photo: false })
+      }
+      this.#missingSince = undefined
+      this.#missingReported = false
+    }
+    // More than one person.
+    if (faces >= 2) {
+      this.#singleSince = undefined
+      this.#multipleSince ??= at
+      this.#multipleMax = Math.max(this.#multipleMax, faces)
+      if (!this.#multipleReported && at - this.#multipleSince >= this.#t.multipleFacesMs) {
+        this.#multipleReported = true
+        events.push({ type: 'MULTIPLE_FACES', at, data: { faces: this.#multipleMax }, photo: true })
+      }
+    } else {
+      this.#multipleSince = undefined
+      this.#multipleMax = 0
+      if (this.#multipleReported) {
+        this.#singleSince ??= at
+        if (at - this.#singleSince >= this.#t.multipleFacesRearmMs) {
+          this.#multipleReported = false
+          this.#singleSince = undefined
+        }
+      }
+    }
+    return events
+  }
+
+  objects({ at, phones }: ObjectFrame): CameraEvent[] {
+    const best = Math.max(0, ...phones.filter((score) => score >= this.#t.phoneMinScore))
+    if (best === 0) {
+      this.#phoneStreak = 0
+      this.#phoneBest = 0
+      this.#phoneGoneSince ??= at
+      if (at - this.#phoneGoneSince >= this.#t.phoneGoneMs) this.#phoneReportedAt = undefined
+      return []
+    }
+    this.#phoneGoneSince = undefined
+    this.#phoneStreak++
+    this.#phoneBest = Math.max(this.#phoneBest, best)
+    const due = this.#phoneReportedAt === undefined || at - this.#phoneReportedAt >= this.#t.phoneRepeatMs
+    if (this.#phoneStreak >= this.#t.phoneFramesInARow && due) {
+      this.#phoneReportedAt = at
+      const confidence = Math.round(this.#phoneBest * 100) / 100
+      return [{ type: 'PHONE_DETECTED', at, data: { confidence }, photo: true }]
+    }
+    return []
+  }
+}

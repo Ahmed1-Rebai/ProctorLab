@@ -25,6 +25,7 @@ Proctored exams in real development environments. Web Services course project, 2
 | `apps/exam-client/` | Secure Client: Electron desktop app that checks the candidate's computer and runs the exam | VS Code + npm |
 | `packages/ui/` | Shared theme, [shadcn/ui](https://ui.shadcn.com) components and exam-taking screen | VS Code + npm |
 | `packages/api-client/` | Shared typed API client, generated from the OpenAPI description | VS Code + npm |
+| `packages/proctoring/` | Camera proctoring on the candidate's computer: MediaPipe detectors and the rules, tested on recorded detections | VS Code + npm |
 | `docker-compose.yml` | Infrastructure (PostgreSQL, Keycloak, RabbitMQ, object storage, registry, Mailpit), plus the ProctorLab services under the `app` profile | Docker |
 | `Dockerfile`, `apps/web/Dockerfile` | Container images: one per Java module (`MODULE` build argument), and the web app served by nginx | Docker |
 | `infra/keycloak/` | Keycloak realm imported at startup | |
@@ -140,6 +141,15 @@ The API refuses to start them from a browser.
    (`HEARTBEAT_MISSED`), a restarted client, missing batches. The server, not the client, decides how serious each
    event is. Proctors and teachers read an attempt's events at `GET /api/attempts/{id}/events`.
 
+7. **The camera** is watched on the candidate's computer with [MediaPipe](https://ai.google.dev/edge/mediapipe)
+   (`packages/proctoring`): faces about 5 times a second, phones about 1.5 times a second. No video leaves the
+   computer. The rules: no face for 3 seconds (`FACE_MISSING`), a second face for 1 second (`MULTIPLE_FACES`), and a
+   phone in two images in a row (`PHONE_DETECTED`, repeated at most every 30 seconds while it stays). These events
+   come with a **photo**: the API gives the Secure Client a link valid for one JPEG of the announced size, and the
+   photo goes straight to the object storage (bucket `proctorlab`, `evidence/…`), where a lifecycle rule deletes it
+   after 30 days. Proctors see it through a link that works for 10 minutes. If the camera stops, the questions are
+   hidden until it works again.
+
 Limits, honestly: a candidate with a hidden second device, or a video splitter that the computer does not see as a
 screen, is not detected by these checks (the camera checks come in the next weeks). Screen-capture protection does
 not exist on Linux, and on Wayland the Print Screen key cannot be caught outside the window. Installed builds refuse
@@ -151,7 +161,7 @@ Run it in development:
 ```bash
 npm run dev -w apps/exam-client          # window from Vite's dev server, with hot reload
 npm run register-protocol -w apps/exam-client   # Linux, once: proctorlab:// links open this copy
-npm test -w apps/exam-client             # unit tests of the check rules and launch links
+npm run test:client                      # unit tests: camera rules (on recorded detections), checks, launch links
 ```
 
 With the protocol registered, click **Open in Secure Client** in the web app while `npm run dev` runs (or after

@@ -1,10 +1,11 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, ipcMain, Menu, screen, session, type IpcMainInvokeEvent } from 'electron'
-import type { Channel, LaunchState } from '../shared/ipc.js'
+import type { CameraReport, Channel, LaunchState } from '../shared/ipc.js'
 import { findLaunchArgument, parseLaunchLink } from '../shared/launch.js'
-import { blockedShortcut } from '../shared/monitoring.js'
+import { blockedShortcut, CAMERA_EVENT_TYPES, isJpeg, MAX_PHOTO_BYTES } from '../shared/monitoring.js'
 import { ApiSession, LaunchError } from './api-session.js'
+import { APP_ORIGIN, registerAppScheme, serveApp } from './app-protocol.js'
 import { lockDown, refuseUnsafeSwitches, release } from './lockdown.js'
 import { ExamMonitor } from './monitor.js'
 import { collectSystemFacts } from './system-facts.js'
@@ -14,6 +15,7 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
 
 refuseUnsafeSwitches()
+registerAppScheme()
 
 // Automated tests of development builds run without a real camera or microphone, and without the
 // permission prompt. Installed builds ignore this: it would let a candidate fake the camera.
@@ -116,14 +118,15 @@ function createWindow() {
   window.on('blur', () => { if (examRunning()) monitor.record('FOCUS_LOST') })
   window.on('focus', () => { if (examRunning()) monitor.record('FOCUS_RETURNED') })
 
-  if (devServerUrl) window.loadURL(devServerUrl)
-  else window.loadFile(path.join(here, '../../dist/index.html'))
+  window.loadURL(devServerUrl ?? `${APP_ORIGIN}/index.html`)
 }
+
+const sameOrigin = (a: string, b: string) => new URL(a).origin === new URL(b).origin
 
 /** IPC is only answered for the Secure Client's own page. */
 function fromOwnPage(event: IpcMainInvokeEvent) {
   const url = event.senderFrame?.url ?? ''
-  return devServerUrl ? url.startsWith(devServerUrl) : url.startsWith('file://')
+  return url.startsWith(devServerUrl ?? `${APP_ORIGIN}/`)
 }
 
 function handle(channel: Channel, listener: (event: IpcMainInvokeEvent, ...args: never[]) => unknown) {
@@ -151,15 +154,30 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
-    // The camera and microphone are the only permissions the page may use.
-    session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => callback(permission === 'media'))
-    session.defaultSession.setPermissionCheckHandler((_webContents, permission) => permission === 'media')
+    serveApp(path.join(here, '../../dist'))
+    // The window never talks to the network itself (the main process calls the API). Anything else
+    // is cancelled, such as the usage statistics MediaPipe tries to send to Google.
+    session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] },
+      (details, callback) => callback({ cancel: !(devServerUrl && sameOrigin(details.url, devServerUrl)) }))
+    // The camera and microphone are the only permissions, and only for the Secure Client's own page.
+    const ownOrigin = (url: string) => url.startsWith(devServerUrl ?? `${APP_ORIGIN}/`)
+    session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) =>
+      callback(permission === 'media' && ownOrigin(webContents.getURL())))
+    session.defaultSession.setPermissionCheckHandler((_webContents, permission, requestingOrigin) =>
+      permission === 'media' && ownOrigin(`${requestingOrigin}/`))
 
     handle('launch:state', () => launchState)
     handle('api:request', (_event, request) => api.request(request))
     handle('system:facts', () => collectSystemFacts())
     handle('exam:start', (_event, attemptId: string) => startExam(attemptId))
     handle('exam:finish', () => finishExam())
+    handle('proctoring:camera', (_event, report: CameraReport, photo?: Uint8Array) => {
+      if (!examRunning() || !CAMERA_EVENT_TYPES.includes(report?.type)) return
+      const validPhoto = photo instanceof Uint8Array && photo.length <= MAX_PHOTO_BYTES && isJpeg(photo) ? photo : undefined
+      // A malformed time would make the API refuse the whole batch, with the other events in it.
+      const at = typeof report.at === 'string' && !Number.isNaN(Date.parse(report.at)) ? report.at : new Date().toISOString()
+      return monitor.recordCamera(report.type, at, report.data, validPhoto)
+    })
     handle('app:quit', () => {
       if (examRunning()) {
         monitor.record('EXIT_ATTEMPT')

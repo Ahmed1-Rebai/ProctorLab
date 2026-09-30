@@ -10,7 +10,7 @@
     "build:web": "npm run build -w apps/web",
     "dev:client": "npm run dev -w apps/exam-client",
     "build:client": "npm run build -w apps/exam-client",
-    "test:client": "npm test -w apps/exam-client",
+    "test:client": "npm test -w packages/proctoring && npm run typecheck -w packages/proctoring && npm test -w apps/exam-client",
     "api:generate": "npm run generate -w packages/api-client"
   },
   "engines": {

@@ -9,18 +9,20 @@
   "main": "dist-electron/main/main.js",
   "desktopName": "proctorlab-secure-client.desktop",
   "scripts": {
-    "dev": "tsc -p tsconfig.electron.json && node scripts/dev.mjs",
-    "build": "tsc --noEmit && tsc -p tsconfig.electron.json && vite build",
+    "dev": "node scripts/prepare-assets.mjs && tsc -p tsconfig.electron.json && node scripts/dev.mjs",
+    "build": "node scripts/prepare-assets.mjs && tsc --noEmit && tsc -p tsconfig.electron.json && vite build",
     "start": "node scripts/run-electron.mjs",
     "test": "vitest run",
     "dist": "npm run build && electron-builder",
-    "register-protocol": "node scripts/register-protocol.mjs"
+    "register-protocol": "node scripts/register-protocol.mjs",
+    "prepare-assets": "node scripts/prepare-assets.mjs"
   },
   "dependencies": {
     "systeminformation": "^5.33.15"
   },
   "devDependencies": {
     "@proctorlab/api-client": "0.1.0",
+    "@proctorlab/proctoring": "0.1.0",
     "@proctorlab/ui": "0.1.0",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-query": "^5.104.0",

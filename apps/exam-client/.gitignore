@@ -1,2 +1,4 @@
 dist-electron/
 release/
+# Downloaded and copied by scripts/prepare-assets.mjs
+src/renderer/public/mediapipe/

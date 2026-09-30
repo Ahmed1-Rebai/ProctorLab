@@ -1,6 +1,7 @@
 // The bridge between the window and the main process (see preload.cts). The window never sees the
 // launch ticket or the client token: API requests go through the main process, which adds the token.
 
+import type { CameraEventType } from './monitoring.js'
 import type { SystemFacts } from './system-check.js'
 
 /** Where the Secure Client is in its launch. */
@@ -34,6 +35,9 @@ export type MonitorState = {
   blockedApps: string[]
 }
 
+/** A camera event as the window reports it. */
+export type CameraReport = { type: CameraEventType; at: string; data?: Record<string, unknown> }
+
 /** window.proctorlab */
 export type SecureClientBridge = {
   launchState(): Promise<LaunchState>
@@ -49,6 +53,8 @@ export type SecureClientBridge = {
   onMonitorState(listener: (state: MonitorState) => void): () => void
   /** The candidate tried to close the window during the exam. */
   onCloseRefused(listener: () => void): () => void
+  /** Something the camera saw, with a JPEG when the event calls for a photo. */
+  cameraEvent(event: CameraReport, photo?: Uint8Array): Promise<void>
   /** Closes the Secure Client; refused while an exam is running. */
   quit(): Promise<void>
 }
@@ -56,4 +62,4 @@ export type SecureClientBridge = {
 /** IPC channel names, shared by the main process and the preload script. */
 export type Channel =
   | 'launch:state' | 'launch:changed' | 'api:request' | 'system:facts' | 'system:displays-changed' | 'app:quit'
-  | 'exam:start' | 'exam:finish' | 'exam:close-refused' | 'monitor:state'
+  | 'exam:start' | 'exam:finish' | 'exam:close-refused' | 'monitor:state' | 'proctoring:camera'
