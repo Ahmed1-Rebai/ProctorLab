@@ -1,0 +1,56 @@
+import { ArrowRightIcon, CheckCircle2Icon } from 'lucide-react'
+import { Link } from 'react-router'
+import { useMySessions, type MySession } from '@/api/queries'
+import { formatDateTime, formatDuration, formatPoints, plural } from '@/components/format'
+import { ProblemMessage } from '@/components/ProblemMessage'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { StartExamDialog } from './StartExamDialog'
+
+function Action({ session }: { session: MySession }) {
+  if (session.attemptStatus === 'SUBMITTED') {
+    return (
+      <div className="flex items-center gap-2 text-sm">
+        <CheckCircle2Icon className="size-4 text-success" />
+        Submitted · <span className="font-medium tabular-nums">{Number(session.score)} / {formatPoints(session.maxScore)}</span>
+      </div>
+    )
+  }
+  if (session.attemptStatus === 'IN_PROGRESS' && session.attemptId) {
+    return <Button asChild><Link to={`/attempts/${session.attemptId}`}>Continue <ArrowRightIcon /></Link></Button>
+  }
+  if (session.sessionStatus === 'OPEN') return <StartExamDialog session={session} />
+  if (session.sessionStatus === 'SCHEDULED') return <Badge variant="secondary">Opens {formatDateTime(session.startsAt)}</Badge>
+  return <Badge variant="outline">Closed</Badge>
+}
+
+/** The exam sessions the signed-in person is invited to. */
+export function MyExams() {
+  const { data: sessions, error, isPending } = useMySessions()
+  if (isPending) return <Skeleton className="h-24 w-full" />
+  if (error) return <ProblemMessage error={error} />
+  if (sessions.length === 0) {
+    return (
+      <p className="rounded-xl border border-dashed bg-card p-6 text-center text-sm text-muted-foreground">
+        No exams yet. When your teacher invites you to a session, it will appear here.
+      </p>
+    )
+  }
+  return (
+    <ul className="space-y-3">
+      {sessions.map((session) => (
+        <li key={session.sessionId} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-4">
+          <div className="space-y-1">
+            <p className="font-medium">{session.title}</p>
+            <p className="text-sm text-muted-foreground">
+              {formatDateTime(session.startsAt)} → {formatDateTime(session.endsAt)} · {formatDuration(session.durationMinutes)} ·{' '}
+              {plural(session.questionCount, 'question')}
+            </p>
+          </div>
+          <Action session={session} />
+        </li>
+      ))}
+    </ul>
+  )
+}

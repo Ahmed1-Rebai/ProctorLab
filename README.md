@@ -63,6 +63,19 @@ Proctored exams in real development environments. Web Services course project, 2
 Build and run every test (needs Docker): right-click the root `pom.xml` → **Run As → Maven build…** → goals `clean verify`,
 or `./mvnw verify` in a terminal.
 
+## Try the exam flow
+
+1. Sign in as `teacher1`, open **Exams**, create an exam and add a few questions.
+2. On the exam page, **Schedule session**, then invite `student1@proctorlab.test`.
+   The invitation email appears in Mailpit (http://localhost:8025).
+3. In a private window, sign in as `student1`: the session is under **My exams**.
+   **Start** it with the access code shown on the teacher's session page.
+4. Answers save as you click; **Submit** shows the score. The teacher's session page lists every
+   candidate's status and score, and **Download CSV** exports them.
+
+The deadline is always the server's: after it, answers and submissions are refused and the answers
+saved so far are submitted automatically.
+
 ## Demo accounts (Keycloak realm `proctorlab`)
 
 Each institution is a Keycloak group; a user only ever sees their own institution's data.

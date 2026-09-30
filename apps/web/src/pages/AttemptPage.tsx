@@ -1,0 +1,160 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { CheckCircle2Icon, ClockIcon, SendIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { toast } from 'sonner'
+import { ApiError } from '@/api/client'
+import { useAttempt, useSaveAnswer, useSubmitAttempt, type AttemptView } from '@/api/queries'
+import { QuestionField, type SaveState } from '@/components/attempt/QuestionField'
+import { formatCountdown, formatDateTime, formatPoints, plural } from '@/components/format'
+import { ProblemMessage } from '@/components/ProblemMessage'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Progress } from '@/components/ui/progress'
+import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
+
+export function AttemptPage() {
+  const { attemptId = '' } = useParams()
+  const { data: attempt, error, isPending, dataUpdatedAt } = useAttempt(attemptId)
+
+  if (isPending) return <Skeleton className="h-96 w-full" />
+  if (error) {
+    return (
+      <div className="space-y-4">
+        <ProblemMessage error={error} />
+        <Button asChild variant="outline"><Link to="/">Back to my exams</Link></Button>
+      </div>
+    )
+  }
+  if (attempt.status === 'SUBMITTED') return <Submitted attempt={attempt} />
+  // The server's clock decides: remember how far this computer's clock is from it.
+  const clockOffset = Date.parse(attempt.serverTime) - dataUpdatedAt
+  return <InProgress key={attempt.id} attempt={attempt} clockOffset={clockOffset} />
+}
+
+function InProgress({ attempt, clockOffset }: { attempt: AttemptView; clockOffset: number }) {
+  const queryClient = useQueryClient()
+  const save = useSaveAnswer(attempt.id)
+  const submit = useSubmitAttempt(attempt.id)
+  const [answers, setAnswers] = useState<Record<string, string[]>>(attempt.answers)
+  const [saveStates, setSaveStates] = useState<Record<string, SaveState>>({})
+  const [now, setNow] = useState(() => Date.now())
+  const autoSubmitted = useRef(false)
+
+  const remaining = Date.parse(attempt.deadline) - (now + clockOffset)
+  const answered = attempt.questions.filter((q) => (answers[q.id] ?? []).length > 0).length
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  // When time runs out, submit once; the server keeps the answers saved before the deadline.
+  useEffect(() => {
+    if (remaining <= 0 && !autoSubmitted.current) {
+      autoSubmitted.current = true
+      submit.mutate()
+    }
+  }, [remaining, submit])
+
+  function change(questionId: string, selected: string[]) {
+    setAnswers((current) => ({ ...current, [questionId]: selected }))
+    setSaveStates((current) => ({ ...current, [questionId]: 'saving' }))
+    save.mutateAsync({ itemId: questionId, selected })
+      .then(() => setSaveStates((current) => ({ ...current, [questionId]: 'saved' })))
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 409) {
+          // The deadline passed or the exam was submitted elsewhere: show the final state.
+          queryClient.invalidateQueries({ queryKey: ['attempts', attempt.id] })
+          return
+        }
+        setSaveStates((current) => ({ ...current, [questionId]: 'error' }))
+        toast.error(error instanceof Error ? error.message : 'The answer could not be saved.')
+      })
+  }
+
+  const lowOnTime = remaining < 5 * 60_000
+  return (
+    <div className="space-y-6">
+      <div className="sticky top-0 z-10 -mx-4 border-b bg-background/95 px-4 py-3 backdrop-blur">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-lg font-semibold">{attempt.title}</h1>
+            <p className="text-xs text-muted-foreground">{answered} of {attempt.questions.length} answered · answers save automatically</p>
+          </div>
+          <div role="timer" aria-live="off"
+            className={cn('flex items-center gap-2 rounded-md border px-3 py-1.5 font-mono text-lg tabular-nums',
+              lowOnTime && 'border-destructive/40 bg-destructive/10 text-destructive')}>
+            <ClockIcon className="size-4" /> {formatCountdown(remaining)}
+          </div>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button disabled={submit.isPending}><SendIcon /> {submit.isPending ? 'Submitting…' : 'Submit'}</Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Submit your exam?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  You answered {answered} of {plural(attempt.questions.length, 'question')}. After submitting you cannot change
+                  your answers.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep working</AlertDialogCancel>
+                <AlertDialogAction onClick={() => submit.mutate()}>Submit</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+        <Progress value={(answered / Math.max(1, attempt.questions.length)) * 100} className="mt-3 h-1" />
+      </div>
+
+      {attempt.instructions && (
+        <p className="rounded-xl border bg-card p-4 text-sm whitespace-pre-line">{attempt.instructions}</p>
+      )}
+      {submit.error && !(submit.error instanceof ApiError && submit.error.status === 409) && <ProblemMessage error={submit.error} />}
+
+      {attempt.questions.map((question, index) => (
+        <QuestionField key={question.id} question={question} number={index + 1}
+          selected={answers[question.id] ?? []} saveState={saveStates[question.id]}
+          onChange={(selected) => change(question.id, selected)} />
+      ))}
+    </div>
+  )
+}
+
+function Submitted({ attempt }: { attempt: AttemptView }) {
+  const score = Number(attempt.score ?? 0)
+  const percent = attempt.maxScore > 0 ? Math.round((score / attempt.maxScore) * 100) : 0
+  return (
+    <Card className="mx-auto max-w-lg">
+      <CardContent className="flex flex-col items-center gap-4 py-8 text-center">
+        <CheckCircle2Icon className="size-10 text-success" />
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold">Exam submitted</h1>
+          <p className="text-sm text-muted-foreground">{attempt.title}</p>
+        </div>
+        <p className="text-4xl font-semibold tabular-nums">
+          {score} <span className="text-xl font-normal text-muted-foreground">/ {formatPoints(attempt.maxScore)}</span>
+        </p>
+        <p className="text-sm text-muted-foreground">{percent} % · submitted {attempt.submittedAt ? formatDateTime(attempt.submittedAt) : ''}</p>
+        {attempt.autoSubmitted && (
+          <p className="rounded-md bg-muted px-3 py-2 text-sm">Time ran out: the answers you had saved were submitted automatically.</p>
+        )}
+        <Button asChild variant="outline"><Link to="/">Back to my exams</Link></Button>
+      </CardContent>
+    </Card>
+  )
+}

@@ -9,6 +9,7 @@ import { QuestionCard } from '@/components/exam/QuestionCard'
 import { QuestionEditor } from '@/components/exam/QuestionEditor'
 import { formatDuration, formatPoints, SECURITY_LEVELS } from '@/components/format'
 import { ProblemMessage } from '@/components/ProblemMessage'
+import { ExamSessions } from '@/components/session/ExamSessions'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -117,6 +118,9 @@ export function ExamEditorPage() {
           <Button variant="outline" onClick={() => setEditing({ kind: 'new-question' })}><PlusIcon /> Add question</Button>
         )}
       </section>
+
+      <ExamSessions examId={exam.id} examTitle={exam.title} durationMinutes={exam.durationMinutes}
+        questionCount={exam.items.length} />
     </div>
   )
 }
