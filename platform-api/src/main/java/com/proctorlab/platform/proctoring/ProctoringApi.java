@@ -48,10 +48,22 @@ public final class ProctoringApi {
 			@Nullable UUID evidenceId) {
 	}
 
+	/** What a photo is for. */
+	public enum EvidencePurpose {
+		/** Shows what an event is about. */
+		EVENT,
+		/** The candidate's face, taken at check-in. */
+		SELFIE,
+		/** The candidate's student ID, taken at check-in. */
+		ID_CARD
+	}
+
 	/** The Secure Client asks where to upload a photo: a JPEG of this many bytes. */
 	public record EvidenceUploadRequest(
 			@NotNull @Pattern(regexp = "image/jpeg") String contentType,
-			@Min(1) @Max(MAX_EVIDENCE_BYTES) long size) {
+			@Min(1) @Max(MAX_EVIDENCE_BYTES) long size,
+			/** EVENT when absent. */
+			@Nullable EvidencePurpose purpose) {
 	}
 
 	/**

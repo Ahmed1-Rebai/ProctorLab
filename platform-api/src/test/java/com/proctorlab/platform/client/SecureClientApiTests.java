@@ -19,14 +19,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
-import com.proctorlab.platform.ApiTestSupport;
+import com.proctorlab.platform.SecureClientTestSupport;
 
-class SecureClientApiTests extends ApiTestSupport {
-
-	private static final String READY = """
-			{"clientVersion": "0.1.0", "os": "Linux 6.14", "displays": 1, "blockedApps": [],
-			 "virtualMachine": false, "virtualCamera": false, "camera": true, "microphone": true}
-			""";
+class SecureClientApiTests extends SecureClientTestSupport {
 
 	private Person teacher;
 
@@ -95,7 +90,9 @@ class SecureClientApiTests extends ApiTestSupport {
 			.andExpect(jsonPath("$.detail", containsString("Close these programs: discord.")));
 
 		String attemptId = JsonPath.read(startFromClient(token, READY).andExpect(status().isCreated())
+			.andExpect(jsonPath("$.status").value("CHECKING_IN"))
 			.andReturn().getResponse().getContentAsString(), "$.id");
+		checkInApproved(teacher, token, attemptId);
 		mvc.perform(put("/api/attempts/{id}/answers/{itemId}", attemptId, questionId).header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
 				.contentType(MediaType.APPLICATION_JSON).content("{\"selected\": [\"b\"]}"))
 			.andExpect(status().isNoContent());

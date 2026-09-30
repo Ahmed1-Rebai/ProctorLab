@@ -21,6 +21,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
 import org.hibernate.annotations.JdbcTypeCode;
+import org.jspecify.annotations.Nullable;
 import org.hibernate.annotations.TenantId;
 import org.hibernate.type.SqlTypes;
 
@@ -44,6 +45,9 @@ public class Attempt {
 
 	@Enumerated(EnumType.STRING)
 	private AttemptStatus status;
+
+	@Column(name = "created_at")
+	private Instant createdAt;
 
 	@Column(name = "started_at")
 	private Instant startedAt;
@@ -79,22 +83,37 @@ public class Attempt {
 	protected Attempt() {
 	}
 
-	Attempt(UUID sessionId, String candidateId, Instant now, Instant deadline, BigDecimal maxScore, ClientKind client,
-			DeviceReport deviceInfo) {
+	Attempt(UUID sessionId, String candidateId, Instant createdAt, @Nullable Instant startedAt, @Nullable Instant deadline,
+			BigDecimal maxScore, ClientKind client, @Nullable DeviceReport deviceInfo) {
 		this.id = UUID.randomUUID();
+		this.createdAt = createdAt;
 		this.client = client;
 		this.deviceInfo = deviceInfo;
 		this.sessionId = sessionId;
 		this.candidateId = candidateId;
 		this.status = AttemptStatus.IN_PROGRESS;
-		this.startedAt = now;
+		this.startedAt = startedAt;
 		this.deadline = deadline;
 		this.maxScore = maxScore;
 	}
 
+	/** A Secure Client attempt: the check-in comes first, and the exam time starts once it is approved. */
+	static Attempt checkingIn(UUID sessionId, String candidateId, Instant now, BigDecimal maxScore, DeviceReport deviceInfo) {
+		Attempt attempt = new Attempt(sessionId, candidateId, now, null, null, maxScore, ClientKind.SECURE_CLIENT, deviceInfo);
+		attempt.status = AttemptStatus.CHECKING_IN;
+		return attempt;
+	}
+
+	/** The check-in was approved: the exam time starts now. */
+	void begin(Instant now, Instant deadline) {
+		this.status = AttemptStatus.IN_PROGRESS;
+		this.startedAt = now;
+		this.deadline = deadline;
+	}
+
 	/** Still running but past its deadline: it must be submitted with the answers saved so far. */
 	boolean isExpired(Instant now) {
-		return status == AttemptStatus.IN_PROGRESS && !now.isBefore(deadline);
+		return status == AttemptStatus.IN_PROGRESS && deadline != null && !now.isBefore(deadline);
 	}
 
 	void answer(UUID itemId, List<String> selected, Instant now) {

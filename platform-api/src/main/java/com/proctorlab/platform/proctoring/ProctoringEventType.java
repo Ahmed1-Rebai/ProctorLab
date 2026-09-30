@@ -26,6 +26,8 @@ public enum ProctoringEventType {
 	MULTIPLE_FACES(Severity.HIGH, EventSource.CLIENT),
 	/** A phone in front of the camera (data: confidence). */
 	PHONE_DETECTED(Severity.HIGH, EventSource.CLIENT),
+	/** The candidate looked away from the screen for 5 s or more (data: direction, seconds). */
+	GAZE_AWAY(Severity.MEDIUM, EventSource.CLIENT),
 	/** The camera stopped delivering images (unplugged, or taken by another program). */
 	CAMERA_UNAVAILABLE(Severity.HIGH, EventSource.CLIENT),
 	CAMERA_RESTORED(Severity.INFO, EventSource.CLIENT),

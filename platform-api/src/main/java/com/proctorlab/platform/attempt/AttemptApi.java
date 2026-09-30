@@ -52,14 +52,14 @@ public final class AttemptApi {
 	}
 
 	public record AttemptView(UUID id, UUID sessionId, String title, String examTitle, @Nullable String instructions,
-			AttemptStatus status, Instant startedAt, Instant deadline, Instant serverTime, @Nullable Instant submittedAt,
+			AttemptStatus status, @Nullable Instant startedAt, @Nullable Instant deadline, Instant serverTime, @Nullable Instant submittedAt,
 			boolean autoSubmitted, List<Question> questions, Map<UUID, List<String>> answers, @Nullable BigDecimal score,
 			BigDecimal maxScore) {
 	}
 
 	public enum CandidateStatus {
 
-		NOT_STARTED, IN_PROGRESS, SUBMITTED
+		NOT_STARTED, CHECKING_IN, IN_PROGRESS, SUBMITTED
 
 	}
 

@@ -49,10 +49,10 @@ class HeartbeatWatch {
 		// Started in the Secure Client but monitoring never began: silent since the start.
 		silent.addAll(jdbc.sql("""
 				insert into attempt_monitors (attempt_id, institution_id, epoch, last_seq, last_seen_at, missed_since)
-				select a.id, a.institution_id, 0, 0, a.started_at, :now
+				select a.id, a.institution_id, 0, 0, a.created_at, :now
 				from attempts a
-				where a.client = 'SECURE_CLIENT' and a.status = 'IN_PROGRESS' and a.deadline > :now
-				  and a.started_at < :silentBefore
+				where a.client = 'SECURE_CLIENT' and a.status in ('CHECKING_IN', 'IN_PROGRESS') and (a.deadline is null or a.deadline > :now)
+				  and a.created_at < :silentBefore
 				  and not exists (select 1 from attempt_monitors m where m.attempt_id = a.id)
 				on conflict (attempt_id) do nothing
 				returning attempt_id, institution_id, last_seen_at
@@ -65,7 +65,7 @@ class HeartbeatWatch {
 		silent.addAll(jdbc.sql("""
 				update attempt_monitors m set missed_since = :now
 				from attempts a
-				where a.id = m.attempt_id and a.status = 'IN_PROGRESS' and a.deadline > :now
+				where a.id = m.attempt_id and a.status in ('CHECKING_IN', 'IN_PROGRESS') and (a.deadline is null or a.deadline > :now)
 				  and m.missed_since is null and m.last_seen_at < :silentBefore
 				returning m.attempt_id, m.institution_id, m.last_seen_at
 				""")

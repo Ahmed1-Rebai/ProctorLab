@@ -32,6 +32,7 @@ import com.proctorlab.platform.exam.MultipleChoice;
 import com.proctorlab.platform.exam.SecurityLevel;
 import com.proctorlab.platform.exam.SessionApi.CandidateSession;
 import com.proctorlab.platform.exam.SessionApi.Roster;
+import com.proctorlab.platform.exam.SessionApi.SessionDetails;
 import com.proctorlab.platform.identity.CurrentUser;
 import com.proctorlab.platform.identity.UserAccount;
 import com.proctorlab.platform.identity.UserDirectory;
@@ -138,9 +139,10 @@ public class AttemptService {
 			}
 		}
 		Instant now = clock.instant();
-		Instant byDuration = now.plusSeconds(60L * session.exam().durationMinutes());
-		Instant deadline = byDuration.isBefore(session.endsAt()) ? byDuration : session.endsAt();
-		Attempt attempt = new Attempt(sessionId, CurrentUser.id(), now, deadline, session.exam().maxScore(), client, device);
+		Attempt attempt = client == ClientKind.SECURE_CLIENT
+				? Attempt.checkingIn(sessionId, CurrentUser.id(), now, session.exam().maxScore(), device)
+				: new Attempt(sessionId, CurrentUser.id(), now, now, deadline(now, session.exam().durationMinutes(), session.endsAt()),
+						session.exam().maxScore(), client, device);
 		try {
 			attempts.saveAndFlush(attempt);
 		}
@@ -198,8 +200,34 @@ public class AttemptService {
 		}
 		Attempt attempt = own(attemptId);
 		CandidateSession session = sessionOf(attempt);
-		refuseIfClosed(attempt, session.exam());
+		// Monitoring starts with the check-in, before the exam time.
+		if (attempt.getStatus() != AttemptStatus.CHECKING_IN) {
+			refuseIfClosed(attempt, session.exam());
+		}
 		return new MonitoredAttempt(attempt.getId(), session.id());
+	}
+
+	/**
+	 * For proctors: the check-in was approved, so the exam time starts now. The deadline is the exam
+	 * duration from now, but never later than the end of the session.
+	 */
+	public void beginAfterCheckIn(UUID attemptId) {
+		Attempt attempt = attempts.findByIdForUpdate(attemptId)
+			.orElseThrow(() -> new NotFoundException("Attempt not found", "No attempt with id " + attemptId + "."));
+		if (attempt.getStatus() != AttemptStatus.CHECKING_IN) {
+			throw ProblemException.conflict("Not checking in", "This attempt is not waiting for its check-in.");
+		}
+		SessionDetails session = sessions.details(attempt.getSessionId());
+		Instant now = clock.instant();
+		if (!now.isBefore(session.endsAt())) {
+			throw ProblemException.conflict("Session closed", "This session closed at " + session.endsAt() + ".");
+		}
+		attempt.begin(now, deadline(now, session.durationMinutes(), session.endsAt()));
+	}
+
+	private static Instant deadline(Instant start, int durationMinutes, Instant sessionEnd) {
+		Instant byDuration = start.plusSeconds(60L * durationMinutes);
+		return byDuration.isBefore(sessionEnd) ? byDuration : sessionEnd;
 	}
 
 	/** Whether the attempt exists in the current institution. */
@@ -233,8 +261,11 @@ public class AttemptService {
 		if (attempt == null) {
 			return new ResultRow(email, null, CandidateStatus.NOT_STARTED, null, null, false, null, maxScore);
 		}
-		CandidateStatus status = attempt.getStatus() == AttemptStatus.SUBMITTED ? CandidateStatus.SUBMITTED
-				: CandidateStatus.IN_PROGRESS;
+		CandidateStatus status = switch (attempt.getStatus()) {
+			case CHECKING_IN -> CandidateStatus.CHECKING_IN;
+			case IN_PROGRESS -> CandidateStatus.IN_PROGRESS;
+			case SUBMITTED -> CandidateStatus.SUBMITTED;
+		};
 		return new ResultRow(email, person == null ? null : person.getDisplayName(), status, attempt.getStartedAt(),
 				attempt.getSubmittedAt(), attempt.isAutoSubmitted(), attempt.getScore(), attempt.getMaxScore());
 	}
@@ -246,6 +277,9 @@ public class AttemptService {
 		}
 		if (attempt.getStatus() == AttemptStatus.SUBMITTED) {
 			throw ProblemException.conflict("Already submitted", "This exam has been submitted; answers can no longer change.");
+		}
+		if (attempt.getStatus() == AttemptStatus.CHECKING_IN) {
+			throw ProblemException.conflict("Check-in not approved", "The exam starts once a proctor has approved your check-in.");
 		}
 	}
 

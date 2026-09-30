@@ -2,15 +2,13 @@ package com.proctorlab.platform.proctoring;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -20,23 +18,14 @@ import java.util.HexFormat;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
-
 import com.jayway.jsonpath.JsonPath;
-import com.proctorlab.platform.ApiTestSupport;
+import com.proctorlab.platform.SecureClientTestSupport;
 
-class ProctoringApiTests extends ApiTestSupport {
-
-	private static final String READY = """
-			{"clientVersion": "0.1.0", "os": "Linux 6.14", "displays": 1, "blockedApps": [],
-			 "virtualMachine": false, "virtualCamera": false, "camera": true, "microphone": true}
-			""";
+class ProctoringApiTests extends SecureClientTestSupport {
 
 	@Autowired
 	HeartbeatWatch heartbeatWatch;
@@ -64,14 +53,8 @@ class ProctoringApiTests extends ApiTestSupport {
 		Instant now = clock.instant();
 		sessionId = scheduleSession(teacher, examId, now.minus(Duration.ofMinutes(1)), now.plus(Duration.ofHours(2)));
 		invite(teacher, sessionId, student.email());
-		String ticket = JsonPath.read(mvc.perform(post("/api/sessions/{id}/launch-ticket", sessionId).with(student.token()))
-			.andReturn().getResponse().getContentAsString(), "$.ticket");
-		token = JsonPath.read(mvc.perform(post("/api/client/tokens").contentType(MediaType.APPLICATION_JSON)
-				.content("{\"ticket\": \"%s\"}".formatted(ticket)))
-			.andReturn().getResponse().getContentAsString(), "$.token");
-		attemptId = JsonPath.read(asClient(post("/api/client/attempts").contentType(MediaType.APPLICATION_JSON)
-				.content("{\"accessCode\": \"%s\", \"systemCheck\": %s}".formatted(accessCode(teacher, sessionId), READY)))
-			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+		token = clientToken(student, sessionId);
+		attemptId = startInSecureClient(token, accessCode(teacher, sessionId));
 	}
 
 	@Test
@@ -198,13 +181,15 @@ class ProctoringApiTests extends ApiTestSupport {
 
 	@Test
 	void monitoringEndsWithTheExam() throws Exception {
+		checkInApproved(teacher, token, attemptId);
 		Monitoring monitoring = startMonitoring();
 		asClient(post("/api/attempts/{id}/submit", attemptId)).andExpect(status().isOk());
 		send(monitoring, 1, "").andExpect(status().isConflict()).andExpect(jsonPath("$.title").value("Already submitted"));
 
 		clock.advance(Duration.ofMinutes(5));
 		heartbeatWatch.check();
-		events().andExpect(jsonPath("$.length()").value(0)); // a finished exam is never "silent"
+		// A finished exam is never "silent". (Monitoring started twice here: at check-in, then again above.)
+		events().andExpect(jsonPath("$[*].type", not(hasItem("HEARTBEAT_MISSED"))));
 	}
 
 	@Test
@@ -227,7 +212,7 @@ class ProctoringApiTests extends ApiTestSupport {
 			.andExpect(jsonPath("$.headers['Content-Type']").value("image/jpeg"))
 			.andReturn().getResponse().getContentAsString();
 		String evidenceId = JsonPath.read(upload, "$.evidenceId");
-		assertThat(put(JsonPath.read(upload, "$.uploadUrl"), "image/jpeg", photo)).isEqualTo(200);
+		assertThat(putToStorage(JsonPath.read(upload, "$.uploadUrl"), "image/jpeg", photo)).isEqualTo(200);
 
 		send(monitoring, 1, """
 				{"type": "PHONE_DETECTED", "at": "%s", "data": {"confidence": 0.82}, "evidenceId": "%s"}
@@ -238,10 +223,7 @@ class ProctoringApiTests extends ApiTestSupport {
 			.andExpect(jsonPath("$[0].type").value("PHONE_DETECTED"))
 			.andExpect(jsonPath("$[0].evidenceId").value(evidenceId))
 			.andReturn().getResponse().getContentAsString();
-		HttpResponse<byte[]> view = http.send(HttpRequest.newBuilder(URI.create(JsonPath.read(events, "$[0].evidenceUrl"))).build(),
-				HttpResponse.BodyHandlers.ofByteArray());
-		assertThat(view.statusCode()).isEqualTo(200);
-		assertThat(view.body()).isEqualTo(photo);
+		assertThat(download(JsonPath.read(events, "$[0].evidenceUrl"))).isEqualTo(photo);
 	}
 
 	@Test
@@ -249,8 +231,8 @@ class ProctoringApiTests extends ApiTestSupport {
 		startMonitoring();
 		byte[] photo = fakeJpeg(1000);
 		String url = JsonPath.read(requestUpload(photo.length).andReturn().getResponse().getContentAsString(), "$.uploadUrl");
-		assertThat(put(url, "image/jpeg", fakeJpeg(5000))).isEqualTo(403); // bigger than announced
-		assertThat(put(url, "text/html", photo)).isEqualTo(403); // another type
+		assertThat(putToStorage(url, "image/jpeg", fakeJpeg(5000))).isEqualTo(403); // bigger than announced
+		assertThat(putToStorage(url, "text/html", photo)).isEqualTo(403); // another type
 		requestUpload(2 * 1024 * 1024).andExpect(status().isBadRequest()); // over 1 MiB
 		asClient(post("/api/attempts/{id}/evidence-uploads", attemptId).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"contentType\": \"image/png\", \"size\": 100}"))
@@ -269,44 +251,8 @@ class ProctoringApiTests extends ApiTestSupport {
 
 	// ── helpers ──────────────────────────────────────────────────────────
 
-	private final HttpClient http = HttpClient.newHttpClient();
-
-	@Autowired
-	S3Client s3;
-
 	private ResultActions requestUpload(long size) throws Exception {
-		waitForBucket();
-		return asClient(post("/api/attempts/{id}/evidence-uploads", attemptId).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"contentType\": \"image/jpeg\", \"size\": %d}".formatted(size)));
-	}
-
-	private int put(String url, String contentType, byte[] body) throws Exception {
-		return http.send(HttpRequest.newBuilder(URI.create(url)).header("Content-Type", contentType)
-			.PUT(HttpRequest.BodyPublishers.ofByteArray(body)).build(), HttpResponse.BodyHandlers.discarding()).statusCode();
-	}
-
-	/** The bucket is created in the background at startup. */
-	private void waitForBucket() throws InterruptedException {
-		for (int i = 0; i < 50; i++) {
-			try {
-				s3.headBucket(request -> request.bucket("proctorlab"));
-				return;
-			}
-			catch (NoSuchBucketException e) {
-				Thread.sleep(200);
-			}
-		}
-	}
-
-	/** JPEG start and end markers around filler bytes: enough for storage, which does not decode it. */
-	private static byte[] fakeJpeg(int size) {
-		byte[] bytes = new byte[size];
-		java.util.Arrays.fill(bytes, (byte) 0x42);
-		bytes[0] = (byte) 0xFF;
-		bytes[1] = (byte) 0xD8;
-		bytes[size - 2] = (byte) 0xFF;
-		bytes[size - 1] = (byte) 0xD9;
-		return bytes;
+		return requestUpload(token, attemptId, size, null);
 	}
 
 	private record Monitoring(int epoch, String key) {
@@ -352,7 +298,7 @@ class ProctoringApiTests extends ApiTestSupport {
 	}
 
 	private ResultActions asClient(MockHttpServletRequestBuilder request) throws Exception {
-		return mvc.perform(request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
+		return asClient(token, request);
 	}
 
 }

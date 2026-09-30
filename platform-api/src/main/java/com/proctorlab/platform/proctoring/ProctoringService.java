@@ -184,8 +184,8 @@ public class ProctoringService {
 		String key = ObjectStorage.evidenceKey(monitor.institutionId(), attempt.id(), evidenceId);
 		Instant now = clock.instant();
 		jdbc.sql("""
-				insert into evidence (id, institution_id, attempt_id, object_key, content_type, size_bytes, created_at)
-				values (:id, :institution, :attempt, :key, :type, :size, :now)
+				insert into evidence (id, institution_id, attempt_id, object_key, content_type, size_bytes, created_at, purpose)
+				values (:id, :institution, :attempt, :key, :type, :size, :now, :purpose)
 				""")
 			.param("id", evidenceId)
 			.param("institution", monitor.institutionId())
@@ -194,6 +194,7 @@ public class ProctoringService {
 			.param("type", request.contentType())
 			.param("size", request.size())
 			.param("now", Timestamp.from(now))
+			.param("purpose", (request.purpose() == null ? ProctoringApi.EvidencePurpose.EVENT : request.purpose()).name())
 			.update();
 		PresignedUpload upload = storage.presignUpload(key, request.contentType(), request.size(), UPLOAD_LIFETIME);
 		return new EvidenceUpload(evidenceId, upload.url(), upload.headers(), upload.expiresAt());
