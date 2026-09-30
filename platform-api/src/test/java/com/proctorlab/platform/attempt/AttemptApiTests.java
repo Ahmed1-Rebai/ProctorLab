@@ -1,5 +1,6 @@
 package com.proctorlab.platform.attempt;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
@@ -13,6 +14,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -122,6 +126,26 @@ class AttemptApiTests extends ApiTestSupport {
 
 		answer(attemptId, singleAnswer, "\"a\"").andExpect(status().isConflict()).andExpect(jsonPath("$.title").value("Already submitted"));
 		mvc.perform(post("/api/attempts/{id}/submit", attemptId).with(student.token())).andExpect(status().isConflict());
+	}
+
+	@Test
+	void answersSavedAtTheSameTimeAreAllKept() throws Exception {
+		String attemptId = startedAttempt();
+		// The web app saves each question on its own, so a candidate answering quickly sends
+		// overlapping requests. Several rounds, each changing both answers; the last one is right.
+		for (int round = 0; round < 10; round++) {
+			String single = round == 9 ? "\"b\"" : "\"a\"";
+			String several = round % 2 == 0 ? "\"a\"" : "\"a\", \"c\"";
+			try (var parallel = Executors.newVirtualThreadPerTaskExecutor()) {
+				Future<Integer> first = parallel.submit(() -> answer(attemptId, singleAnswer, single)
+					.andReturn().getResponse().getStatus());
+				Future<Integer> second = parallel.submit(() -> answer(attemptId, severalAnswers, several)
+					.andReturn().getResponse().getStatus());
+				assertThat(List.of(first.get(), second.get())).as("round %d", round).containsOnly(204);
+			}
+		}
+		mvc.perform(post("/api/attempts/{id}/submit", attemptId).with(student.token()))
+			.andExpect(jsonPath("$.score").value(5.0));
 	}
 
 	@Test

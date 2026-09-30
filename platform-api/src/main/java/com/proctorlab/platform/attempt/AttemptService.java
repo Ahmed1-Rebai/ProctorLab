@@ -235,8 +235,9 @@ public class AttemptService {
 		return false;
 	}
 
+	/** The current candidate's attempt, locked: every caller may change it (see findByIdForUpdate). */
 	private Attempt own(UUID attemptId) {
-		return attempts.findById(attemptId)
+		return attempts.findByIdForUpdate(attemptId)
 			.filter(attempt -> attempt.getCandidateId().equals(CurrentUser.id()))
 			.orElseThrow(() -> new NotFoundException("Attempt not found", "No attempt with id " + attemptId + " is yours."));
 	}
