@@ -3,7 +3,7 @@
 
 /** Events the camera reports (see @proctorlab/proctoring). */
 export const CAMERA_EVENT_TYPES = [
-  'FACE_MISSING', 'FACE_RETURNED', 'MULTIPLE_FACES', 'PHONE_DETECTED', 'CAMERA_UNAVAILABLE', 'CAMERA_RESTORED',
+  'FACE_MISSING', 'FACE_RETURNED', 'MULTIPLE_FACES', 'PHONE_DETECTED', 'GAZE_AWAY', 'CAMERA_UNAVAILABLE', 'CAMERA_RESTORED',
 ] as const
 
 export type CameraEventType = (typeof CAMERA_EVENT_TYPES)[number]

@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attempts/{id}/checkin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine"];
+        put: operations["submit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/attempts/{id}/answers/{itemId}": {
         parameters: {
             query?: never;
@@ -205,7 +221,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["submit"];
+        post: operations["submit_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -260,6 +276,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attempts/{id}/checkin/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attempts/{id}/checkin/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{id}": {
         parameters: {
             query?: never;
@@ -284,6 +332,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["results"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{id}/checkins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forSession"];
         put?: never;
         post?: never;
         delete?: never;
@@ -431,6 +495,37 @@ export interface components {
             points: number;
             content: components["schemas"]["MultipleChoice"];
         };
+        Calibration: {
+            points: components["schemas"]["CalibrationPoint"][];
+        };
+        CalibrationPoint: {
+            /** @enum {string} */
+            target: "CENTER" | "TOP_LEFT" | "TOP_RIGHT" | "BOTTOM_LEFT" | "BOTTOM_RIGHT";
+            /** Format: double */
+            yaw: number;
+            /** Format: double */
+            pitch: number;
+            /** Format: double */
+            eyeX: number;
+            /** Format: double */
+            eyeY: number;
+        };
+        CheckInRequest: {
+            consentVersion: string;
+            /** Format: uuid */
+            selfieEvidenceId: string;
+            /** Format: uuid */
+            idCardEvidenceId: string;
+            calibration: components["schemas"]["Calibration"];
+        };
+        CheckInView: {
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "REJECTED";
+            /** Format: date-time */
+            submittedAt: string;
+            rejectReason: string | null;
+            calibration: components["schemas"]["Calibration"];
+        };
         AnswerRequest: {
             selected: string[];
         };
@@ -446,11 +541,11 @@ export interface components {
             examTitle: string;
             instructions: string | null;
             /** @enum {string} */
-            status: "IN_PROGRESS" | "SUBMITTED";
+            status: "CHECKING_IN" | "IN_PROGRESS" | "SUBMITTED";
             /** Format: date-time */
-            startedAt: string;
+            startedAt: string | null;
             /** Format: date-time */
-            deadline: string;
+            deadline: string | null;
             /** Format: date-time */
             serverTime: string;
             /** Format: date-time */
@@ -560,6 +655,8 @@ export interface components {
             contentType: string;
             /** Format: int64 */
             size: number;
+            /** @enum {string|null} */
+            purpose?: "EVENT" | "SELFIE" | "ID_CARD" | null;
         };
         EvidenceUpload: {
             /** Format: uuid */
@@ -573,7 +670,7 @@ export interface components {
         };
         ClientEvent: {
             /** @enum {string} */
-            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "FACE_MISSING" | "FACE_RETURNED" | "MULTIPLE_FACES" | "PHONE_DETECTED" | "CAMERA_UNAVAILABLE" | "CAMERA_RESTORED" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "CLIENT_RESTARTED";
+            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "FACE_MISSING" | "FACE_RETURNED" | "MULTIPLE_FACES" | "PHONE_DETECTED" | "GAZE_AWAY" | "CAMERA_UNAVAILABLE" | "CAMERA_RESTORED" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "CLIENT_RESTARTED";
             /** Format: date-time */
             at: string;
             data?: {
@@ -595,11 +692,14 @@ export interface components {
             /** Format: int64 */
             seq: number;
         };
+        RejectRequest: {
+            reason: string;
+        };
         ResultRow: {
             email: string;
             name: string | null;
             /** @enum {string} */
-            status: "NOT_STARTED" | "IN_PROGRESS" | "SUBMITTED";
+            status: "NOT_STARTED" | "CHECKING_IN" | "IN_PROGRESS" | "SUBMITTED";
             /** Format: date-time */
             startedAt: string | null;
             /** Format: date-time */
@@ -607,6 +707,22 @@ export interface components {
             autoSubmitted: boolean;
             score: number | null;
             maxScore: number;
+        };
+        CheckInReview: {
+            /** Format: uuid */
+            attemptId: string;
+            candidateId: string;
+            name: string | null;
+            email: string | null;
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "REJECTED";
+            /** Format: date-time */
+            submittedAt: string;
+            selfieUrl: string;
+            idCardUrl: string;
+            /** Format: date-time */
+            reviewedAt: string | null;
+            rejectReason: string | null;
         };
         MySession: {
             /** Format: uuid */
@@ -628,7 +744,7 @@ export interface components {
             /** Format: uuid */
             attemptId: string | null;
             /** @enum {string|null} */
-            attemptStatus: "IN_PROGRESS" | "SUBMITTED" | null;
+            attemptStatus: "CHECKING_IN" | "IN_PROGRESS" | "SUBMITTED" | null;
             /** Format: date-time */
             deadline: string | null;
             score: number | null;
@@ -680,7 +796,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "FACE_MISSING" | "FACE_RETURNED" | "MULTIPLE_FACES" | "PHONE_DETECTED" | "CAMERA_UNAVAILABLE" | "CAMERA_RESTORED" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "CLIENT_RESTARTED";
+            type: "DISPLAY_ADDED" | "DISPLAY_REMOVED" | "PROHIBITED_PROCESS" | "PROHIBITED_PROCESS_CLOSED" | "FOCUS_LOST" | "FOCUS_RETURNED" | "SHORTCUT_BLOCKED" | "EXIT_ATTEMPT" | "FACE_MISSING" | "FACE_RETURNED" | "MULTIPLE_FACES" | "PHONE_DETECTED" | "GAZE_AWAY" | "CAMERA_UNAVAILABLE" | "CAMERA_RESTORED" | "HEARTBEAT_MISSED" | "HEARTBEAT_RESUMED" | "SEQUENCE_GAP" | "CLIENT_RESTARTED";
             /** @enum {string} */
             severity: "INFO" | "LOW" | "MEDIUM" | "HIGH";
             /** @enum {string} */
@@ -820,6 +936,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckInView"];
+                };
+            };
+        };
+    };
+    submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckInView"];
+                };
             };
         };
     };
@@ -1117,7 +1281,7 @@ export interface operations {
             };
         };
     };
-    submit: {
+    submit_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1237,6 +1401,50 @@ export interface operations {
             };
         };
     };
+    reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     details: {
         parameters: {
             query?: never;
@@ -1300,6 +1508,28 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ResultRow"][];
                     "text/csv": unknown;
+                };
+            };
+        };
+    };
+    forSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckInReview"][];
                 };
             };
         };

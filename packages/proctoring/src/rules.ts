@@ -1,13 +1,15 @@
 // Turns what the camera sees, frame by frame, into proctoring events. Pure logic: the detectors
 // run elsewhere (see camera.ts), and these rules are tested on recorded detection data.
 
-/** Faces counted in one frame (face landmarker, about 5 frames per second). */
-export type FaceFrame = { at: number; faces: number }
+import type { GazeSample } from './gaze'
+
+/** Faces counted in one frame (face landmarker, about 5 frames per second), and the candidate's gaze. */
+export type FaceFrame = { at: number; faces: number; gaze?: GazeSample }
 
 /** Scores of the phones found in one frame (object detector, about 1.5 frames per second). */
 export type ObjectFrame = { at: number; phones: number[] }
 
-export type CameraEventType = 'FACE_MISSING' | 'FACE_RETURNED' | 'MULTIPLE_FACES' | 'PHONE_DETECTED'
+export type CameraEventType = 'FACE_MISSING' | 'FACE_RETURNED' | 'MULTIPLE_FACES' | 'PHONE_DETECTED' | 'GAZE_AWAY'
 
 export type CameraEvent = {
   type: CameraEventType

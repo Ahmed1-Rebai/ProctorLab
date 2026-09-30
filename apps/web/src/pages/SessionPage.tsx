@@ -5,6 +5,7 @@ import { useDeleteSession, useSession } from '@/api/queries'
 import { ConfirmDelete } from '@/components/exam/ConfirmDelete'
 import { formatDateTime, formatDuration, formatPoints, plural, SESSION_STATUS } from '@/components/format'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
+import { CheckInReviews } from '@/components/session/CheckInReviews'
 import { InviteCandidates } from '@/components/session/InviteCandidates'
 import { ResultsTable } from '@/components/session/ResultsTable'
 import { Badge } from '@proctorlab/ui/components/badge'
@@ -84,6 +85,8 @@ export function SessionPage() {
           </CardContent>
         </Card>
       </div>
+
+      <CheckInReviews sessionId={session.id} live={session.status === 'OPEN'} />
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold">Candidates and results</h2>

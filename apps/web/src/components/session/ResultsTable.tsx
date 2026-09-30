@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 const STATUS: Record<ResultRow['status'], { label: string; variant: 'default' | 'secondary' | 'outline' }> = {
   NOT_STARTED: { label: 'Not started', variant: 'outline' },
+  CHECKING_IN: { label: 'Checking in', variant: 'outline' },
   IN_PROGRESS: { label: 'In progress', variant: 'secondary' },
   SUBMITTED: { label: 'Submitted', variant: 'default' },
 }

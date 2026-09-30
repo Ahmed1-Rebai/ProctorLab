@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import clear from './fixtures/webcam-clear.json'
+import gazeRecording from './fixtures/webcam-gaze.json'
 import lowLight from './fixtures/webcam-low-light.json'
+import { averageSample, GazeRules, TARGETS, type GazeSample } from './gaze'
 import { CameraRules, type CameraEvent } from './rules'
 
 // Detections recorded from the real detectors (see camera.ts, onFrame) on a 31 s test video made
@@ -49,4 +51,22 @@ it('the dark recording really is harder: the phone score hovers around the thres
   const phoneScene = recording(lowLight).objects.filter(([t]) => t > 6300 && t < 11700).map(([, phones]) => Math.max(0, ...phones))
   expect(phoneScene.some((score) => score < 0.5)).toBe(true)
   expect(phoneScene.some((score) => score >= 0.5)).toBe(true)
+})
+
+describe('recorded gaze: looking at the camera for 22 s, then down at a book', () => {
+  type GazeFrame = [number, number, [number, number, number, number] | null]
+  const frames = (gazeRecording as unknown as { face: GazeFrame[] }).face
+  const sample = ([yaw, pitch, eyeX, eyeY]: [number, number, number, number]): GazeSample => ({ yaw, pitch, eyeX, eyeY })
+  // A candidate who kept still during the calibration: every point is where they looked at first.
+  const still = averageSample(frames.filter(([t, , g]) => g && t < 5000).map(([, , g]) => sample(g!)))
+  const rules = new GazeRules({ points: TARGETS.map((target) => ({ target, ...still })) })
+  const events = frames.flatMap(([t, faces, g]) => rules.frame(T0 + t, faces === 1 && g ? sample(g) : undefined))
+
+  it('reports looking away once, about 5 s after it starts', () => {
+    expect(events).toHaveLength(1)
+    const [event] = events
+    expect(event.data.direction).toMatch(/^down/)
+    expect((event.at - T0) / 1000).toBeGreaterThanOrEqual(22 + 5 - 0.5)
+    expect((event.at - T0) / 1000).toBeLessThan(31)
+  })
 })

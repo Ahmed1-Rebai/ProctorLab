@@ -13,8 +13,8 @@ import { checkItems, deviceReport, type CheckItem, type DeviceReport } from '../
 import { useMediaCheck } from '../media'
 import { useClientSession, useStartFromClient, useSystemFacts } from '../queries'
 
-/** The session, the system check (run again every few seconds), then the access code. */
-export function CheckInScreen({ onStarted }: { onStarted: (attemptId: string) => void }) {
+/** The session, the system check (run again every few seconds), then the access code. The check-in comes next. */
+export function SystemCheckScreen({ onStarted }: { onStarted: (attemptId: string) => void }) {
   const client = useClientSession()
   const system = useSystemFacts()
   const media = useMediaCheck()
@@ -31,7 +31,7 @@ export function CheckInScreen({ onStarted }: { onStarted: (attemptId: string) =>
   const report = system.data && media.facts ? deviceReport(system.data, media.facts, blockedApps) : undefined
   const items = report ? checkItems(report) : undefined
   const ready = items !== undefined && items.every((item) => item.ok)
-  const resumeId = session.attemptStatus === 'IN_PROGRESS' ? session.attemptId : null
+  const resumeId = session.attemptStatus === 'IN_PROGRESS' || session.attemptStatus === 'CHECKING_IN' ? session.attemptId : null
 
   return (
     <div className="space-y-6">
@@ -44,6 +44,7 @@ export function CheckInScreen({ onStarted }: { onStarted: (attemptId: string) =>
           </p>
         </div>
         {session.attemptStatus === 'IN_PROGRESS' && <Badge variant="secondary">Started: your timer is running</Badge>}
+        {session.attemptStatus === 'CHECKING_IN' && <Badge variant="secondary">Check-in started</Badge>}
       </div>
 
       <div className="grid gap-6 md:grid-cols-[1fr_320px]">

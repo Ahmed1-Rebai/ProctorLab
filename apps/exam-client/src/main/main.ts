@@ -28,6 +28,9 @@ const api = new ApiSession()
 const monitor = new ExamMonitor(api, (state) => send('monitor:state', state))
 let window: BrowserWindow | undefined
 let launchState: LaunchState = { status: 'waiting' }
+/** Set when the application is quitting (asked by the system, or after the exam). */
+let quitting = false
+
 /** The attempt running in this window, locked down and monitored. */
 let examAttempt: string | undefined
 const examRunning = () => examAttempt !== undefined
@@ -108,9 +111,10 @@ function createWindow() {
     event.preventDefault()
     if (examRunning()) monitor.record('SHORTCUT_BLOCKED', { shortcut })
   })
-  // During the exam the window cannot be closed; the attempt is recorded.
+  // During the exam the window cannot be closed; the attempt is recorded. A quit requested by the
+  // system (logout, shutdown, a signal) still goes through: the server then notices the silence.
   window.on('close', (event) => {
-    if (!examRunning()) return
+    if (!examRunning() || quitting) return
     event.preventDefault()
     monitor.record('EXIT_ATTEMPT')
     send('exam:close-refused')
@@ -171,6 +175,11 @@ if (!app.requestSingleInstanceLock()) {
     handle('system:facts', () => collectSystemFacts())
     handle('exam:start', (_event, attemptId: string) => startExam(attemptId))
     handle('exam:finish', () => finishExam())
+    handle('checkin:photo', (_event, purpose: 'SELFIE' | 'ID_CARD', photo: Uint8Array) => {
+      if (!examRunning() || (purpose !== 'SELFIE' && purpose !== 'ID_CARD')) throw new Error('No check-in is running.')
+      if (!(photo instanceof Uint8Array) || photo.length > MAX_PHOTO_BYTES || !isJpeg(photo)) throw new Error('Not a JPEG photo.')
+      return monitor.uploadCheckInPhoto(purpose, photo)
+    })
     handle('proctoring:camera', (_event, report: CameraReport, photo?: Uint8Array) => {
       if (!examRunning() || !CAMERA_EVENT_TYPES.includes(report?.type)) return
       const validPhoto = photo instanceof Uint8Array && photo.length <= MAX_PHOTO_BYTES && isJpeg(photo) ? photo : undefined
@@ -194,5 +203,9 @@ if (!app.requestSingleInstanceLock()) {
     if (link) void launch(link)
   })
 
+  app.on('before-quit', () => {
+    quitting = true
+    if (examRunning()) monitor.record('EXIT_ATTEMPT', { reason: 'quit' })
+  })
   app.on('window-all-closed', () => app.quit())
 }

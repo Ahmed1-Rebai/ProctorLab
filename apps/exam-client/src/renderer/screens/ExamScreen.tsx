@@ -1,4 +1,5 @@
 import { attemptKeys, useAttempt } from '@proctorlab/api-client'
+import type { Calibration } from '@proctorlab/proctoring/gaze'
 import { Badge } from '@proctorlab/ui/components/badge'
 import { Button } from '@proctorlab/ui/components/button'
 import { ExamRunner } from '@proctorlab/ui/exam/ExamRunner'
@@ -10,6 +11,8 @@ import type { MonitorState } from '../../shared/ipc'
 import { appName } from '../../shared/system-check'
 import { useCameraProctoring, type CameraStatus } from '../camera-proctoring'
 import { useMonitorState } from '../monitor-state'
+import { useCheckIn } from '../queries'
+import { CheckInFlow } from './CheckInFlow'
 
 /**
  * The exam, with the same screen as the web app. While it runs, the computer is locked down and
@@ -21,8 +24,9 @@ export function ExamScreen({ attemptId }: { attemptId: string }) {
   const monitor = useMonitorState()
   const status = attempt?.status
 
+  // Locked down and monitored from the check-in to the end of the exam.
   useEffect(() => {
-    if (status === 'IN_PROGRESS') void window.proctorlab.startExam(attemptId)
+    if (status === 'CHECKING_IN' || status === 'IN_PROGRESS') void window.proctorlab.startExam(attemptId)
     if (status === 'SUBMITTED') void window.proctorlab.finishExam()
   }, [status, attemptId])
 
@@ -36,8 +40,18 @@ export function ExamScreen({ attemptId }: { attemptId: string }) {
   }), [])
 
   const running = status === 'IN_PROGRESS'
-  // The camera is watched once monitoring runs, so its events can be sent.
-  const camera = useCameraProctoring(running && monitor.status === 'connected')
+  const checkIn = useCheckIn(attemptId)
+  const calibration = (checkIn.data?.calibration ?? undefined) as Calibration | undefined
+  // The camera is watched once monitoring runs (so its events can be sent), with the calibration.
+  const camera = useCameraProctoring(running && monitor.status === 'connected' && !checkIn.isPending, calibration)
+  if (status === 'CHECKING_IN') {
+    return (
+      <>
+        <CheckInFlow attemptId={attemptId} />
+        <PauseOverlay state={monitor} camera="watching" />
+      </>
+    )
+  }
   return (
     <>
       <ExamRunner attemptId={attemptId}

@@ -130,7 +130,11 @@ The API refuses to start them from a browser.
    one screen, no blocked program running (Discord, AnyDesk, OBS, … as listed in `application.yml`), not a
    virtual machine, a real camera (not a virtual one) and a microphone. Each failed check says what to fix.
 4. Once every check passes, the candidate enters the access code. The API checks the report again and starts the
-   attempt; the exam screen is the same as in the web app.
+   attempt, which first waits for its **check-in**: the candidate reads and accepts what is checked and kept (the
+   consent is recorded with its version), takes a selfie and a photo of their student ID, and calibrates their gaze
+   (a dot at the centre and in the four corners of the screen). A proctor compares the photos on the session page and
+   approves, which starts the exam time, or rejects with a reason, and the candidate takes the photos again. The exam
+   screen is the same as in the web app.
 5. **During the exam** the window is locked down: full screen above other windows, hidden from screen capture
    (Windows and macOS), clipboard emptied, developer tools, reload, print and close shortcuts blocked, and closing
    refused until the exam is submitted. Every 3 seconds the screens and running programs are checked again; a second
@@ -144,11 +148,16 @@ The API refuses to start them from a browser.
 7. **The camera** is watched on the candidate's computer with [MediaPipe](https://ai.google.dev/edge/mediapipe)
    (`packages/proctoring`): faces about 5 times a second, phones about 1.5 times a second. No video leaves the
    computer. The rules: no face for 3 seconds (`FACE_MISSING`), a second face for 1 second (`MULTIPLE_FACES`), and a
-   phone in two images in a row (`PHONE_DETECTED`, repeated at most every 30 seconds while it stays). These events
+   phone in two images in a row (`PHONE_DETECTED`, repeated at most every 30 seconds while it stays), and looking away
+   from the screen for 5 seconds (`GAZE_AWAY`, with its direction), measured with the head pose and the eyes against
+   the candidate's own calibration. These events
    come with a **photo**: the API gives the Secure Client a link valid for one JPEG of the announced size, and the
    photo goes straight to the object storage (bucket `proctorlab`, `evidence/…`), where a lifecycle rule deletes it
    after 30 days. Proctors see it through a link that works for 10 minutes. If the camera stops, the questions are
    hidden until it works again.
+
+Measured cost: during an exam the Secure Client uses about a quarter of one CPU core (all its processes, camera
+analysed on the CPU), on a 12-core laptop.
 
 Limits, honestly: a candidate with a hidden second device, or a video splitter that the computer does not see as a
 screen, is not detected by these checks (the camera checks come in the next weeks). Screen-capture protection does

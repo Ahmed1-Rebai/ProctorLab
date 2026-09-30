@@ -225,3 +225,40 @@ export function useLaunchTicket() {
       unwrap(await api.POST('/api/sessions/{id}/launch-ticket', { params: { path: { id: sessionId } } })),
   })
 }
+
+// ── Check-ins (proctor) ──────────────────────────────────────────────────
+
+export type CheckInReview = Schemas['CheckInReview']
+
+const checkInKeys = { forSession: (sessionId: string) => ['sessions', sessionId, 'checkins'] as const }
+
+/** The session's check-ins, waiting ones first; refreshed every 5 s while the session is open. */
+export function useCheckIns(sessionId: string, live: boolean) {
+  return useQuery({
+    queryKey: checkInKeys.forSession(sessionId),
+    queryFn: async () => unwrap(await api.GET('/api/sessions/{id}/checkins', { params: { path: { id: sessionId } } })),
+    refetchInterval: live ? 5000 : false,
+  })
+}
+
+/** Approving starts the candidate's exam time; rejecting asks for new photos. */
+export function useReviewCheckIn(sessionId: string) {
+  const queryClient = useQueryClient()
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: checkInKeys.forSession(sessionId) })
+    queryClient.invalidateQueries({ queryKey: sessionKeys.results(sessionId) })
+  }
+  return {
+    approve: useMutation({
+      mutationFn: async (attemptId: string) =>
+        unwrap(await api.POST('/api/attempts/{id}/checkin/approve', { params: { path: { id: attemptId } } })),
+      onSuccess: refresh,
+    }),
+    reject: useMutation({
+      mutationFn: async ({ attemptId, reason }: { attemptId: string; reason: string }) =>
+        unwrap(await api.POST('/api/attempts/{id}/checkin/reject', { params: { path: { id: attemptId } }, body: { reason } })),
+      onSuccess: refresh,
+    }),
+  }
+}
+

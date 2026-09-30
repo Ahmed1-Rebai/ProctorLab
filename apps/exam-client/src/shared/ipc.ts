@@ -55,6 +55,8 @@ export type SecureClientBridge = {
   onCloseRefused(listener: () => void): () => void
   /** Something the camera saw, with a JPEG when the event calls for a photo. */
   cameraEvent(event: CameraReport, photo?: Uint8Array): Promise<void>
+  /** Uploads a check-in photo; resolves with its evidence id. */
+  uploadCheckInPhoto(purpose: 'SELFIE' | 'ID_CARD', photo: Uint8Array): Promise<string>
   /** Closes the Secure Client; refused while an exam is running. */
   quit(): Promise<void>
 }
@@ -62,4 +64,4 @@ export type SecureClientBridge = {
 /** IPC channel names, shared by the main process and the preload script. */
 export type Channel =
   | 'launch:state' | 'launch:changed' | 'api:request' | 'system:facts' | 'system:displays-changed' | 'app:quit'
-  | 'exam:start' | 'exam:finish' | 'exam:close-refused' | 'monitor:state' | 'proctoring:camera'
+  | 'exam:start' | 'exam:finish' | 'exam:close-refused' | 'monitor:state' | 'proctoring:camera' | 'checkin:photo'

@@ -1,4 +1,5 @@
 import type { Detectors } from './detectors'
+import { GazeRules, type Calibration } from './gaze'
 import { CameraRules, type CameraEvent, type FaceFrame, type ObjectFrame } from './rules'
 
 export type CameraProctorOptions = {
@@ -11,6 +12,8 @@ export type CameraProctorOptions = {
   /** Every detection, e.g. to record test data. */
   onFrame?: (frame: { kind: 'face'; frame: FaceFrame } | { kind: 'objects'; frame: ObjectFrame }) => void
   rules?: CameraRules
+  /** The candidate's calibration; without it, gaze is not checked. */
+  calibration?: Calibration
   faceIntervalMs?: number
   objectIntervalMs?: number
 }
@@ -25,7 +28,8 @@ const PHOTO_WIDTH = 640
  * and hands each detection to the rules. Events that call for a photo get a JPEG of that frame.
  */
 export class CameraProctor {
-  readonly #o: Required<Omit<CameraProctorOptions, 'onCameraChange' | 'onFrame'>> & Pick<CameraProctorOptions, 'onCameraChange' | 'onFrame'>
+  readonly #o: Required<Omit<CameraProctorOptions, 'onCameraChange' | 'onFrame' | 'calibration'>> & Pick<CameraProctorOptions, 'onCameraChange' | 'onFrame'>
+  readonly #gaze: GazeRules | undefined
   #timers: ReturnType<typeof setInterval>[] = []
   #lastVideoTime = -1
   #lastNewFrameAt = Date.now()
@@ -34,6 +38,7 @@ export class CameraProctor {
 
   constructor(options: CameraProctorOptions) {
     this.#o = { rules: new CameraRules(), faceIntervalMs: 200, objectIntervalMs: 666, ...options }
+    this.#gaze = options.calibration ? new GazeRules(options.calibration) : undefined
   }
 
   start() {
@@ -76,9 +81,12 @@ export class CameraProctor {
   #face() {
     const at = Date.now()
     if (!this.#ready(at) || !this.#available) return
-    const frame: FaceFrame = { at, faces: this.#o.detectors.countFaces(this.#o.video, this.#nextTimestamp()) }
+    const { count, gaze } = this.#o.detectors.faces(this.#o.video, this.#nextTimestamp())
+    const frame: FaceFrame = { at, faces: count, gaze }
     this.#o.onFrame?.({ kind: 'face', frame })
     this.#o.rules.face(frame).forEach((event) => void this.#emit(event))
+    // One person in front of the camera: where do they look?
+    this.#gaze?.frame(at, count === 1 ? gaze : undefined).forEach((event) => void this.#emit(event))
   }
 
   #objects() {

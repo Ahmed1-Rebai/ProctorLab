@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./rules": "./src/rules.ts",
+    "./gaze": "./src/gaze.ts",
     "./camera": "./src/camera.ts",
     "./detectors": "./src/detectors.ts"
   },

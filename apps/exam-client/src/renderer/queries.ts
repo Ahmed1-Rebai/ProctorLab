@@ -1,4 +1,4 @@
-import { attemptKeys, unwrap, useApi } from '@proctorlab/api-client'
+import { attemptKeys, unwrap, useApi, type Schemas } from '@proctorlab/api-client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import type { DeviceReport } from '../shared/system-check'
@@ -33,4 +33,31 @@ export function useSystemFacts() {
   const { refetch } = query
   useEffect(() => window.proctorlab.onDisplaysChanged(() => void refetch()), [refetch])
   return query
+}
+
+export type CheckIn = Schemas['CheckInView']
+export type CheckInRequest = Schemas['CheckInRequest']
+
+/** The candidate's check-in: checked every 3 s while a proctor reviews it. */
+export function useCheckIn(attemptId: string) {
+  const api = useApi()
+  return useQuery({
+    queryKey: ['checkin', attemptId],
+    queryFn: async () => {
+      const result = await api.GET('/api/attempts/{id}/checkin', { params: { path: { id: attemptId } } })
+      // Not submitted yet.
+      if (result.response.status === 404) return null
+      return unwrap(result)
+    },
+    refetchInterval: (query) => (query.state.data?.status === 'PENDING' ? 3000 : false),
+  })
+}
+
+export function useSubmitCheckIn(attemptId: string) {
+  const api = useApi()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: CheckInRequest) => unwrap(await api.PUT('/api/attempts/{id}/checkin', { params: { path: { id: attemptId } }, body })),
+    onSuccess: (checkIn) => queryClient.setQueryData(['checkin', attemptId], checkIn),
+  })
 }

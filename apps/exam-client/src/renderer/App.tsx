@@ -1,7 +1,7 @@
 import { Logo } from '@proctorlab/ui/brand/Logo'
 import { useEffect, useState } from 'react'
 import type { LaunchState } from '../shared/ipc'
-import { CheckInScreen } from './screens/CheckInScreen'
+import { SystemCheckScreen } from './screens/SystemCheckScreen'
 import { ExamScreen } from './screens/ExamScreen'
 import { LaunchScreen } from './screens/LaunchScreen'
 
@@ -24,7 +24,7 @@ export function App() {
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
         {launch.status !== 'connected' ? <LaunchScreen state={launch} />
           : attemptId ? <ExamScreen attemptId={attemptId} />
-          : <CheckInScreen onStarted={setAttemptId} />}
+          : <SystemCheckScreen onStarted={setAttemptId} />}
       </main>
     </div>
   )

@@ -98,15 +98,23 @@ export class ExamMonitor {
     if (!this.#outbox || !attemptId) return
     let evidenceId: string | undefined
     if (photo) {
-      evidenceId = await this.#uploadPhoto(attemptId, photo)
+      evidenceId = await this.#uploadPhoto(attemptId, photo, 'EVENT')
       if (!evidenceId) data = { ...data, photo: 'upload failed' }
     }
     this.record(type, data, at, evidenceId)
   }
 
-  async #uploadPhoto(attemptId: string, photo: Uint8Array): Promise<string | undefined> {
+  /** A check-in photo (selfie or student ID), uploaded like evidence; returns its id. */
+  async uploadCheckInPhoto(purpose: 'SELFIE' | 'ID_CARD', photo: Uint8Array): Promise<string> {
+    const attemptId = this.#attemptId
+    const evidenceId = attemptId && this.#outbox ? await this.#uploadPhoto(attemptId, photo, purpose) : undefined
+    if (!evidenceId) throw new Error('The photo could not be uploaded. Check your internet connection and try again.')
+    return evidenceId
+  }
+
+  async #uploadPhoto(attemptId: string, photo: Uint8Array, purpose: 'EVENT' | 'SELFIE' | 'ID_CARD'): Promise<string | undefined> {
     const response = await this.#api.send('POST', `/api/attempts/${attemptId}/evidence-uploads`,
-      JSON.stringify({ contentType: 'image/jpeg', size: photo.length }))
+      JSON.stringify({ contentType: 'image/jpeg', size: photo.length, purpose }))
     if (response.status !== 201) return undefined
     const { evidenceId, uploadUrl, headers } = JSON.parse(response.body) as { evidenceId: string; uploadUrl: string; headers: Record<string, string> }
     try {

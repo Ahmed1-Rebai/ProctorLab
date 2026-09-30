@@ -62,7 +62,8 @@ function InProgress({ attempt, clockOffset, headerExtra }: { attempt: AttemptVie
   const [now, setNow] = useState(() => Date.now())
   const autoSubmitted = useRef(false)
 
-  const remaining = Date.parse(attempt.deadline) - (now + clockOffset)
+  // Only running attempts get here, and they always have a deadline.
+  const remaining = Date.parse(attempt.deadline ?? attempt.serverTime) - (now + clockOffset)
   const answered = attempt.questions.filter((q) => (answers[q.id] ?? []).length > 0).length
 
   useEffect(() => {
