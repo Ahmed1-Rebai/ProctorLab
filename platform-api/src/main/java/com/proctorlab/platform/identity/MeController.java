@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import org.jspecify.annotations.Nullable;
+
 import com.proctorlab.platform.tenancy.CurrentTenant;
 
 @RestController
@@ -26,7 +28,8 @@ class MeController {
 			KeycloakRoles.of(jwt));
 	}
 
-	record Me(String id, String username, String name, String email, String institution, List<String> roles) {
+	record Me(String id, String username, @Nullable String name, @Nullable String email, @Nullable String institution,
+			List<String> roles) {
 	}
 
 }

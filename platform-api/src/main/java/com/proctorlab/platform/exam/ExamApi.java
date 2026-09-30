@@ -13,6 +13,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
+
 
 /** JSON shapes of the exam API. */
 public final class ExamApi {
@@ -22,7 +24,7 @@ public final class ExamApi {
 
 	public record ExamRequest(
 			@NotBlank @Size(max = 200) String title,
-			@Size(max = 5000) String description,
+			@Size(max = 5000) @Nullable String description,
 			@Min(1) @Max(600) int durationMinutes,
 			@NotNull SecurityLevel securityLevel) {
 	}
@@ -44,7 +46,7 @@ public final class ExamApi {
 
 	}
 
-	public record ExamDetails(UUID id, String title, String description, int durationMinutes,
+	public record ExamDetails(UUID id, String title, @Nullable String description, int durationMinutes,
 			SecurityLevel securityLevel, BigDecimal totalPoints, List<ItemView> items, Instant createdAt,
 			Instant updatedAt) {
 
