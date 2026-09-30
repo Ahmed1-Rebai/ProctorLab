@@ -7,7 +7,8 @@ spring:
         webflux:
           routes:
             - id: platform-api
-              uri: http://localhost:8080
+              # Inside Docker Compose the API is reached by its service name.
+              uri: ${PLATFORM_API_URL:http://localhost:8080}
               predicates:
                 - Path=/api/**,/ws/**,/v3/api-docs/**,/swagger-ui/**,/swagger-ui.html
 

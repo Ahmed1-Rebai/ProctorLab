@@ -22,8 +22,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtDecoders;
-import org.springframework.security.oauth2.jwt.SupplierJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationProvider;
 import org.springframework.security.oauth2.server.resource.authentication.JwtIssuerAuthenticationManagerResolver;
@@ -41,11 +39,15 @@ class SecurityConfig {
 
 	static final String SECURE_CLIENT_AUTHORITY = "CLIENT_secure";
 
+	/**
+	 * Keycloak tokens are checked by the decoder Spring Boot builds from
+	 * {@code spring.security.oauth2.resourceserver.jwt.*}: from the issuer's discovery document by
+	 * default (fetched on first use, so the API starts before Keycloak), or from {@code jwk-set-uri}
+	 * when Keycloak is reached at another address than the public one (inside Docker).
+	 */
 	@Bean
-	SecurityFilterChain apiSecurity(HttpSecurity http, ClientTokens clientTokens,
+	SecurityFilterChain apiSecurity(HttpSecurity http, ClientTokens clientTokens, JwtDecoder keycloak,
 			@Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String keycloakIssuer) throws Exception {
-		// Keycloak's keys are fetched on first use, so the API starts even when Keycloak is not up yet.
-		JwtDecoder keycloak = new SupplierJwtDecoder(() -> JwtDecoders.fromIssuerLocation(keycloakIssuer));
 		Map<String, AuthenticationManager> byIssuer = Map.of(
 				keycloakIssuer, manager(keycloak),
 				ClientTokens.ISSUER, manager(clientTokens.decoder()));

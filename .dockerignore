@@ -1,0 +1,15 @@
+.git
+**/node_modules
+**/target
+**/dist
+**/*.tsbuildinfo
+**/.settings
+**/.project
+**/.classpath
+**/bin
+branding
+docs
+infra
+TODO.md
+*.log
+.env

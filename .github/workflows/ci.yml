@@ -31,3 +31,11 @@ jobs:
       - run: npm ci
       - name: Type-check and build
         run: npm run build:web
+
+  images:
+    name: Container images (Docker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build every service image
+        run: docker compose --profile app build

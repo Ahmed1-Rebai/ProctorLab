@@ -1,4 +1,5 @@
-# Local infrastructure for development. Start with: docker compose up -d
+# Infrastructure only (for development in Eclipse and Vite):  docker compose up -d
+# The whole platform in containers:                            docker compose --profile app up -d --build
 name: proctorlab
 
 services:
@@ -64,6 +65,71 @@ services:
     ports:
       - "1025:1025"
       - "8025:8025"
+
+  # ── ProctorLab services (profile "app") ─────────────────────────────
+  platform-api:
+    profiles: [app]
+    build:
+      context: .
+      args:
+        MODULE: platform-api
+    image: proctorlab/platform-api
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/proctorlab
+      SPRING_MAIL_HOST: mailpit
+      # Tokens are issued for the browser's address (localhost:8081); the signing keys are read
+      # from Keycloak's address inside the Compose network.
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8081/realms/proctorlab/protocol/openid-connect/certs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # The runtime image has no curl: ask the health endpoint over bash's /dev/tcp.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
+      interval: 5s
+      timeout: 3s
+      start_period: 30s
+      retries: 20
+
+  edge-gateway:
+    profiles: [app]
+    build:
+      context: .
+      args:
+        MODULE: edge-gateway
+    image: proctorlab/edge-gateway
+    environment:
+      PLATFORM_API_URL: http://platform-api:8080
+    ports:
+      - "8000:8000"
+    depends_on:
+      - platform-api
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8000 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
+      interval: 5s
+      timeout: 3s
+      start_period: 20s
+      retries: 20
+
+  runner-node:
+    profiles: [app]
+    build:
+      context: .
+      args:
+        MODULE: runner-node
+    image: proctorlab/runner-node
+
+  web:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: proctorlab/web
+    ports:
+      - "5173:80"
+    depends_on:
+      edge-gateway:
+        condition: service_healthy
 
 volumes:
   postgres-data:

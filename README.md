@@ -22,13 +22,34 @@ Proctored exams in real development environments. Web Services course project, 2
 | `runner-node/` | Builds images, runs workspaces and grading (port 8082) | Eclipse + Maven |
 | `edge-gateway/` | Single entry point, routes to the API (port 8000) | Eclipse + Maven |
 | `apps/web/` | Web app for teachers, proctors and students (port 5173) | VS Code + npm |
-| `docker-compose.yml` | PostgreSQL, Keycloak, RabbitMQ, object storage, registry, Mailpit | Docker |
+| `docker-compose.yml` | Infrastructure (PostgreSQL, Keycloak, RabbitMQ, object storage, registry, Mailpit), plus the ProctorLab services under the `app` profile | Docker |
+| `Dockerfile`, `apps/web/Dockerfile` | Container images: one per Java module (`MODULE` build argument), and the web app served by nginx | Docker |
 | `infra/keycloak/` | Keycloak realm imported at startup | |
 | `branding/` | Logo set: SVG sources and PNG exports | |
 
 ## Run it locally
 
-### One-time setup
+There are two ways to run ProctorLab:
+
+- **Everything in Docker** to try or demo the platform. Only Docker is needed.
+- **Development mode**: the infrastructure runs in Docker, and the services run from Eclipse and Vite, so code changes apply right away.
+
+### Everything in Docker
+
+```bash
+docker compose --profile app up -d --build --wait
+```
+
+Open http://localhost:5173 and sign in with a [demo account](#demo-accounts-keycloak-realm-proctorlab).
+The first build downloads the Maven and npm dependencies and takes a few minutes; later builds reuse them.
+Stop with `docker compose --profile app down` (the data stays in Docker volumes).
+
+In this mode, the web app's nginx forwards `/api` to the Edge Gateway, which forwards it to the Platform API.
+Browsers reach Keycloak at `localhost:8081`, and the API reads Keycloak's signing keys at `keycloak:8081` inside the Compose network.
+
+The Secure Client (the desktop exam app) is not a container: it runs on the candidate's computer and connects to the gateway at `localhost:8000`.
+
+### Development mode: one-time setup
 
 1. **JDK 25** for terminal builds:
    ```bash
@@ -42,11 +63,11 @@ Proctored exams in real development environments. Web Services course project, 2
    ```bash
    flatpak override --user --filesystem=/run/docker.sock --env=DOCKER_HOST=unix:///run/docker.sock org.eclipse.Java
    ```
-4. **Node.js** 20.19 or newer.
+4. **Node.js 24** (the version is in `.nvmrc`; with [nvm](https://github.com/nvm-sh/nvm): `nvm install`).
 
-### Start everything
+### Development mode: start everything
 
-1. **Start the infrastructure** in a terminal at the repository root:
+1. **Start the infrastructure** in a terminal at the repository root (without `--profile app`, only the infrastructure starts):
    ```bash
    docker compose up -d
    ```
@@ -92,7 +113,7 @@ After changing the realm file, recreate Keycloak so it is imported again: `docke
 ## Web app notes
 
 - UI components come from [shadcn/ui](https://ui.shadcn.com) (`apps/web/src/components/ui`); add more with `npx shadcn@latest add <name> --cwd apps/web`.
-- The API client is typed from the API's OpenAPI description. With the Platform API running, regenerate it after changing a controller or DTO:
+- The API client is typed from the API's OpenAPI description, read through the Edge Gateway. With the API and the gateway running (in either mode), regenerate it after changing a controller or DTO:
   ```bash
   npm run api:generate -w apps/web
   ```
@@ -103,7 +124,8 @@ After changing the realm file, recreate Keycloak so it is imported again: `docke
 |---|---|
 | Web app | http://localhost:5173 |
 | Edge Gateway | http://localhost:8000 |
-| Platform API · Swagger UI | http://localhost:8080/swagger-ui.html |
+| Swagger UI (through the gateway) | http://localhost:8000/swagger-ui.html |
+| Platform API, development mode only | http://localhost:8080 |
 | Keycloak admin (admin / admin) | http://localhost:8081 |
 | RabbitMQ (proctorlab / proctorlab) | http://localhost:15672 |
 | Object storage console (proctorlab / proctorlab-secret) | http://localhost:9001 |
