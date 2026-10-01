@@ -1,0 +1,13 @@
+# The workspace gateway: the only gateway attached to candidates' networks. It serves /workspaces/{id}/**
+# to holders of a token, and has no API route. Its own status page answers on the loopback only, so a
+# candidate's editor cannot reach it.
+proctorlab:
+  gateway:
+    api-url:
+  workspaces:
+    gateway-url:
+
+management:
+  server:
+    port: 8001
+    address: 127.0.0.1

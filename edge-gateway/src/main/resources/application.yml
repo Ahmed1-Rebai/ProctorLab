@@ -6,31 +6,39 @@ spring:
       server:
         webflux:
           httpclient:
+            pool:
+              # A pooled connection idle for longer than the server keeps it open (Tomcat 20 s, code-server's Node 5 s) is closed
+              # by the server; reusing it at that moment fails with "connection prematurely closed". Drop idle ones first.
+              max-idle-time: 4s
+              eviction-interval: 2s
             websocket:
               # VS Code sends whole files over its WebSocket.
               max-frame-payload-length: 16777216
-          routes:
-            - id: platform-api
-              # Inside Docker Compose the API is reached by its service name.
-              uri: ${PLATFORM_API_URL:http://localhost:8080}
-              predicates:
-                - Path=/api/**,/ws/**,/v3/api-docs/**,/swagger-ui/**,/swagger-ui.html
 
 proctorlab:
+  gateway:
+    # The API, as this gateway reaches it (inside Docker Compose, by its service name). Empty in the
+    # workspace gateway (profile "workspaces"), which has no API route.
+    api-url: ${PLATFORM_API_URL:http://localhost:8080}
   workspaces:
     # Same secret as the API's: it signs the tokens that open a workspace. Override in production.
     token-secret: ${PROCTORLAB_WORKSPACE_TOKEN_SECRET:ZGV2ZWxvcG1lbnQtb25seS13b3Jrc3BhY2Utc2VjcmV0LWNoYW5nZS1tZS1pbi1wcm9kdWN0aW9u}
     # Each workspace is a container named ws-<id> that the runner connects to a network shared with this gateway.
     upstream: ${PROCTORLAB_WORKSPACES_UPSTREAM:http://ws-{wid}:8080}
+    # The workspace gateway this one hands /workspaces/** to; empty: serve workspaces here.
+    gateway-url: ${PROCTORLAB_WORKSPACES_GATEWAYURL:}
 
 server:
   port: 8000
 
 management:
+  server:
+    # Not the public port (8000 is published): status and metrics are only for the Docker network.
+    port: 8001
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
 
 logging:
   level:

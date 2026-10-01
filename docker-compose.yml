@@ -93,7 +93,7 @@ services:
         condition: service_healthy
     healthcheck:
       # The runtime image has no curl: ask the health endpoint over bash's /dev/tcp.
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8090 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
       interval: 5s
       timeout: 3s
       start_period: 30s
@@ -106,16 +106,37 @@ services:
       args:
         MODULE: edge-gateway
     image: proctorlab/edge-gateway
-    # The runner connects this container to each workspace's private network, by this name.
-    container_name: proctorlab-gateway
     environment:
       PLATFORM_API_URL: http://platform-api:8080
+      # Workspaces are served by the workspace gateway below, which candidates' editors can reach; this one cannot be.
+      PROCTORLAB_WORKSPACES_GATEWAYURL: http://workspace-gateway:8000
     ports:
       - "8000:8000"
     depends_on:
       - platform-api
+      - workspace-gateway
     healthcheck:
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8000 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8001 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
+      interval: 5s
+      timeout: 3s
+      start_period: 20s
+      retries: 20
+
+  # The same program as the edge gateway in another role: it only serves /workspaces/{id}/** to holders
+  # of a workspace token. It is the only gateway the runner attaches to candidates' private networks, so
+  # what a candidate's editor can reach is this: no API, no documentation, no status page (its own is on the loopback).
+  workspace-gateway:
+    profiles: [app]
+    build:
+      context: .
+      args:
+        MODULE: edge-gateway
+    image: proctorlab/edge-gateway
+    container_name: proctorlab-workspace-gateway
+    environment:
+      SPRING_PROFILES_ACTIVE: workspaces
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8001 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
       interval: 5s
       timeout: 3s
       start_period: 20s
@@ -136,7 +157,10 @@ services:
       # Images are pushed by the host's Docker Engine, which reaches the registry at localhost:5000.
       PROCTORLAB_RUNNER_REGISTRY: localhost:5000
       # Workspaces get a private network with no way out; the gateway is attached to it to reach them.
-      PROCTORLAB_RUNNER_GATEWAYCONTAINER: proctorlab-gateway
+      PROCTORLAB_RUNNER_GATEWAYCONTAINER: proctorlab-workspace-gateway
+      # Each workspace network is a /29 taken from this range (Docker's own pools hold only about 30 networks). Pick a range
+      # that no network of your machine or VPN uses.
+      PROCTORLAB_RUNNER_WORKSPACE_NETWORKPOOL: ${PROCTORLAB_RUNNER_WORKSPACE_NETWORKPOOL:-10.213.0.0/16}
       # Workspace archives (autosave, final) go to the object storage.
       PROCTORLAB_RUNNER_STORAGE_ENDPOINT: http://object-storage:9000
       # Running code: this many sandboxes at the same time, shared by every candidate (the others wait in line).
@@ -146,6 +170,7 @@ services:
     depends_on:
       - rabbitmq
       - object-storage
+      - workspace-gateway
 
   web:
     profiles: [app]
@@ -159,7 +184,49 @@ services:
       edge-gateway:
         condition: service_healthy
 
+  # ── Monitoring (profile "monitoring"): docker compose --profile app --profile monitoring up -d ──
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v3.5.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9091:9090"
+
+  # CPU and memory of every container, so the dashboard shows what one workspace or sandbox costs.
+  cadvisor:
+    profiles: [monitoring]
+    image: ghcr.io/google/cadvisor:v0.53.0
+    privileged: true
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    devices:
+      - /dev/kmsg
+
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana:12.1.1
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_DEFAULT_THEME: dark
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
 volumes:
   postgres-data:
   object-data:
   registry-data:
+  prometheus-data:
+  grafana-data:
