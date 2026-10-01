@@ -40,7 +40,7 @@ class EnvironmentImagesDockerTest {
 		properties = new RunnerProperties(null, null, null, null, null, null, null, null, null);
 		docker = new RunnerConfig().dockerClient(properties);
 		workspaces = new DockerWorkspaces(docker, properties);
-		sandboxes = new SandboxRunner(docker, workspaces, null, properties);
+		sandboxes = new SandboxRunner(docker, workspaces, null, properties, new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
 	}
 
 	@AfterAll
@@ -106,7 +106,7 @@ class EnvironmentImagesDockerTest {
 		String image = imageOf(template);
 		java.util.Map<String, String> hidden = files(template, "hidden");
 		java.util.Map<String, String> solution = files(template, "solution");
-		var grader = new GradeRunner(sandboxes, null, null, properties);
+		var grader = new GradeRunner(sandboxes, null, null, properties, new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
 
 		// The reference solution passes every hidden test, starting from the starter project.
 		var reference = grader.run(new com.proctorlab.contracts.GradeCode(UUID.randomUUID(), "school", image, null, true, solution, hidden, 240));

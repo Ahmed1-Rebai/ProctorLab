@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -42,15 +43,20 @@ class GradeRunner {
 
 	private final RunnerProperties properties;
 
-	GradeRunner(SandboxRunner sandboxes, ObjectStore store, RabbitTemplate rabbit, RunnerProperties properties) {
+	private final MeterRegistry meters;
+
+	GradeRunner(SandboxRunner sandboxes, ObjectStore store, RabbitTemplate rabbit, RunnerProperties properties, MeterRegistry meters) {
 		this.sandboxes = sandboxes;
 		this.store = store;
 		this.rabbit = rabbit;
 		this.properties = properties;
+		this.meters = meters;
 	}
 
 	void grade(GradeCode command) {
-		report(run(command));
+		GradeFinished finished = run(command);
+		report(finished);
+		meters.counter("proctorlab.runner.grades", "outcome", finished.outcome().name()).increment();
 	}
 
 	/** Grades and returns the result (nothing is sent). */

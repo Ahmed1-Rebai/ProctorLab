@@ -38,7 +38,19 @@ final class BuildContext implements AutoCloseable {
 			}
 		}
 		Path directory = Files.createTempDirectory("proctorlab-build-");
-		String root = "environments/" + template.directory() + "/";
+		// What every template shares (the editor's start script), then the template's own files.
+		unpack("environments/_common/", directory);
+		unpack("environments/" + template.directory() + "/", directory);
+		if (!Files.exists(directory.resolve("Dockerfile"))) {
+			throw new IllegalStateException("No Dockerfile for template " + template.directory());
+		}
+		for (Map.Entry<String, String> file : files.entrySet()) {
+			Files.writeString(directory.resolve("workspace").resolve(file.getKey()), file.getValue(), StandardCharsets.UTF_8);
+		}
+		return new BuildContext(directory);
+	}
+
+	private static void unpack(String root, Path directory) throws IOException {
 		for (Resource resource : RESOURCES.getResources("classpath*:" + root + "**")) {
 			if (!resource.isReadable()) {
 				continue; // a directory
@@ -50,13 +62,6 @@ final class BuildContext implements AutoCloseable {
 				Files.copy(in, target);
 			}
 		}
-		if (!Files.exists(directory.resolve("Dockerfile"))) {
-			throw new IllegalStateException("No Dockerfile for template " + template.directory());
-		}
-		for (Map.Entry<String, String> file : files.entrySet()) {
-			Files.writeString(directory.resolve("workspace").resolve(file.getKey()), file.getValue(), StandardCharsets.UTF_8);
-		}
-		return new BuildContext(directory);
 	}
 
 	Path directory() {

@@ -19,6 +19,8 @@ import com.github.dockerjava.api.model.Capability;
 import com.github.dockerjava.api.model.Frame;
 import com.github.dockerjava.api.model.HostConfig;
 
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -53,11 +55,16 @@ class SandboxRunner {
 
 	private final AtomicInteger running = new AtomicInteger();
 
-	SandboxRunner(DockerClient docker, DockerWorkspaces workspaces, RabbitTemplate rabbit, RunnerProperties properties) {
+	private final MeterRegistry meters;
+
+	SandboxRunner(DockerClient docker, DockerWorkspaces workspaces, RabbitTemplate rabbit, RunnerProperties properties, MeterRegistry meters) {
 		this.docker = docker;
 		this.workspaces = workspaces;
 		this.rabbit = rabbit;
 		this.properties = properties;
+		this.meters = meters;
+		Gauge.builder("proctorlab.runner.slots", properties.pool(), RunnerProperties.Pool::slots).description("Slots of the shared pool").register(meters);
+		Gauge.builder("proctorlab.runner.slots.busy", running, AtomicInteger::get).description("Slots of the shared pool in use now").register(meters);
 	}
 
 	void run(RunCode command) {
@@ -69,11 +76,13 @@ class SandboxRunner {
 			Result result = execute(command.image(), "run-" + command.runId(), input, command.kind(), command.timeoutSeconds());
 			report(new RunFinished(command.runId(), command.institutionId(), result.outcome(), result.exitCode(), result.output(),
 					result.truncated(), Instant.now(), result.error()));
+			meters.counter("proctorlab.runner.runs", "outcome", result.outcome().name()).increment();
 		}
 		catch (Exception e) {
 			String message = e.getMessage() == null || e.getMessage().isBlank() ? e.getClass().getSimpleName() : e.getMessage().strip().lines().findFirst().orElse("");
 			log.warn("Run {} could not run: {}", command.runId(), message);
 			report(new RunFinished(command.runId(), command.institutionId(), Outcome.ERROR, null, "", false, Instant.now(), message));
+			meters.counter("proctorlab.runner.runs", "outcome", Outcome.ERROR.name()).increment();
 		}
 		finally {
 			running.decrementAndGet();

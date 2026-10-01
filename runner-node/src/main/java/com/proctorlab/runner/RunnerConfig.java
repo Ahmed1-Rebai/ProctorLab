@@ -47,6 +47,12 @@ class RunnerConfig {
 		return DockerClientImpl.getInstance(config, http);
 	}
 
+	/** Reports workspaces whose containers were lost, so that the API can start them again from their autosave. */
+	@Bean(destroyMethod = "close")
+	WorkspaceWatcher workspaceWatcher(DockerClient docker, DockerWorkspaces workspaces, org.springframework.amqp.rabbit.core.RabbitTemplate rabbit) {
+		return new WorkspaceWatcher(docker, workspaces, lost -> rabbit.convertAndSend(Messaging.EVENTS, lost.route(), lost)).start();
+	}
+
 	/** Messages are JSON; only the shared contract classes are read from them. */
 	@Bean
 	MessageConverter messageConverter(JsonMapper json) {

@@ -34,7 +34,8 @@ export function useWorkspace(attemptId: string, enabled = true) {
         throw error
       }
     },
-    refetchInterval: (query) => (query.state.data?.status === 'PROVISIONING' ? 1500 : false),
+    // While it starts, closely; once it runs, now and then: if its container was lost, it is started again from the autosave.
+    refetchInterval: (query) => (query.state.data?.status === 'PROVISIONING' ? 1500 : query.state.data?.status === 'READY' ? 15_000 : false),
     refetchOnWindowFocus: false,
   })
 }

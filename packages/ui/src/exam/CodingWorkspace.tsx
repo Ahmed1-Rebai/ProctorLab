@@ -51,6 +51,8 @@ export function CodingWorkspace({ attemptId, question, number, ideUrl = cookieId
 
   const status = workspace.data?.status
   const path = workspace.data?.path
+  // It was open (the frame has an address) and is being provisioned again: its container was lost.
+  const restarting = status === 'PROVISIONING' && frameUrl !== undefined
 
   // Start (or get) the workspace once when the screen opens.
   useEffect(() => {
@@ -104,9 +106,11 @@ export function CodingWorkspace({ attemptId, question, number, ideUrl = cookieId
           ) : status === 'FREEZING' || status === 'FROZEN' ? (
             <p className="text-muted-foreground">Your workspace was saved and closed.</p>
           ) : (
-            <p className="flex items-center gap-2 text-muted-foreground" role="status">
+            <p className="flex items-center gap-2 text-muted-foreground" role="status" data-testid={restarting ? 'workspace-restarting' : undefined}>
               <LoaderIcon className="size-4 animate-spin" />
-              {status === 'READY' ? 'Opening your editor…' : 'Starting your workspace… this usually takes a few seconds.'}
+              {restarting
+                ? 'Your workspace stopped unexpectedly. It is starting again with your last automatic save (at most a few minutes old).'
+                : status === 'READY' ? 'Opening your editor…' : 'Starting your workspace… this usually takes a few seconds.'}
             </p>
           )}
         </div>

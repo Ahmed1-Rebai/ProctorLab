@@ -50,6 +50,7 @@ import com.proctorlab.contracts.RunStarted;
 import com.proctorlab.contracts.SnapshotWorkspace;
 import com.proctorlab.contracts.WorkspaceFailed;
 import com.proctorlab.contracts.WorkspaceFrozen;
+import com.proctorlab.contracts.WorkspaceLost;
 import com.proctorlab.contracts.WorkspaceReady;
 import com.proctorlab.contracts.WorkspaceSnapshotted;
 import com.proctorlab.platform.CodingTestSupport;
@@ -399,6 +400,99 @@ class WorkspaceApiTests extends CodingTestSupport {
 			assertThat(statusOf(workspace)).isEqualTo(expected);
 		}
 		assertThat(jobs.freezeFinished()).isZero();
+	}
+
+	@Test
+	void aLostWorkspaceIsStartedAgainFromItsLatestAutosave() throws Exception {
+		Setup exam = codingExam(60, 1);
+		Person student = exam.students().get(0);
+		String attemptId = exam.attempts().get(0);
+		UUID workspace = ready(student, attemptId);
+		clock.advance(Duration.ofMinutes(6));
+		assertThat(jobs.autosave()).isEqualTo(1);
+		SnapshotWorkspace snapshot = (SnapshotWorkspace) rabbit.receiveAndConvert(runnerQueue, 10_000);
+		rabbit.convertAndSend(Messaging.EVENTS, Messaging.WORKSPACE, new WorkspaceSnapshotted(workspace, school.id, snapshot.key(), 2048));
+		for (int i = 0; i < 50 && !hasSnapshot(workspace); i++) {
+			Thread.sleep(100);
+		}
+
+		// The runner reports that the container is gone (twice: a repeated message changes nothing the second time).
+		rabbit.convertAndSend(Messaging.EVENTS, Messaging.WORKSPACE, new WorkspaceLost(workspace, school.id, "the container stopped (exit code 137)"));
+		ProvisionWorkspace again = (ProvisionWorkspace) rabbit.receiveAndConvert(runnerQueue, 10_000);
+		assertThat(again.workspaceId()).as("the same workspace").isEqualTo(workspace);
+		assertThat(again.restoreKey()).as("from the autosave").isEqualTo(snapshot.key());
+		assertThat(again.institutionId()).isEqualTo(school.id);
+		awaitWorkspace(student, attemptId, "PROVISIONING");
+		rabbit.convertAndSend(Messaging.EVENTS, Messaging.WORKSPACE, new WorkspaceLost(workspace, school.id, "the container was removed"));
+		Thread.sleep(300);
+		assertThat(rabbit.receiveAndConvert(runnerQueue, 500)).as("already starting: nothing more to do").isNull();
+
+		rabbit.convertAndSend(Messaging.EVENTS, Messaging.WORKSPACE, new WorkspaceReady(workspace, school.id));
+		awaitWorkspace(student, attemptId, "READY").andExpect(jsonPath("$.id").value(workspace.toString())).andExpect(jsonPath("$.lastSavedAt").exists());
+		assertThat(jdbc.sql("select restores from workspaces where id = :id").param("id", workspace).query(Integer.class).single()).isEqualTo(1);
+	}
+
+	@Test
+	void aWorkspaceLostBeforeItsFirstAutosaveRestartsFromTheStarterProject() throws Exception {
+		Setup exam = codingExam(60, 1);
+		UUID workspace = ready(exam.students().get(0), exam.attempts().get(0));
+		rabbit.convertAndSend(Messaging.EVENTS, Messaging.WORKSPACE, new WorkspaceLost(workspace, school.id, "the container stopped"));
+		ProvisionWorkspace again = (ProvisionWorkspace) rabbit.receiveAndConvert(runnerQueue, 10_000);
+		assertThat(again.workspaceId()).isEqualTo(workspace);
+		assertThat(again.restoreKey()).isNull();
+	}
+
+	@Test
+	void aWorkspaceThatKeepsDyingIsGivenUp() throws Exception {
+		Setup exam = codingExam(60, 1);
+		Person student = exam.students().get(0);
+		String attemptId = exam.attempts().get(0);
+		UUID workspace = ready(student, attemptId);
+		for (int restore = 1; restore <= WorkspaceEvents.MAX_RESTORES; restore++) {
+			rabbit.convertAndSend(Messaging.EVENTS, Messaging.WORKSPACE, new WorkspaceLost(workspace, school.id, "the container stopped"));
+			assertThat(rabbit.receiveAndConvert(runnerQueue, 10_000)).as("restore " + restore).isInstanceOf(ProvisionWorkspace.class);
+			rabbit.convertAndSend(Messaging.EVENTS, Messaging.WORKSPACE, new WorkspaceReady(workspace, school.id));
+			awaitWorkspace(student, attemptId, "READY");
+		}
+		rabbit.convertAndSend(Messaging.EVENTS, Messaging.WORKSPACE, new WorkspaceLost(workspace, school.id, "the container stopped"));
+		awaitWorkspace(student, attemptId, "FAILED").andExpect(jsonPath("$.error", containsString("lost")));
+		assertThat(rabbit.receiveAndConvert(runnerQueue, 500)).isNull();
+	}
+
+	@Test
+	void aLostWarmWorkspaceIsDropped() throws Exception {
+		Setup exam = codingExam(60, 1);
+		mvc.perform(post("/api/sessions/{id}/prewarm", exam.sessionId()).with(school.teacher.token())).andExpect(status().isOk());
+		UUID warm = provisioned();
+		rabbit.convertAndSend(Messaging.EVENTS, Messaging.WORKSPACE, new WorkspaceReady(warm, school.id));
+		for (int i = 0; i < 50 && !"WARM".equals(statusOf(warm)); i++) {
+			Thread.sleep(100);
+		}
+		rabbit.convertAndSend(Messaging.EVENTS, Messaging.WORKSPACE, new WorkspaceLost(warm, school.id, "the container was removed"));
+		for (int i = 0; i < 50 && !"REMOVED".equals(statusOf(warm)); i++) {
+			Thread.sleep(100);
+		}
+		assertThat(statusOf(warm)).isEqualTo("REMOVED");
+		assertThat(rabbit.receiveAndConvert(runnerQueue, 500)).as("nobody was using it: nothing to restore").isNull();
+	}
+
+	@Test
+	void aFrozenWorkspaceIsNotRestoredWhenItsContainerGoes() throws Exception {
+		Setup exam = codingExam(60, 1);
+		UUID frozen = ready(exam.students().get(0), exam.attempts().get(0));
+		clock.advance(Duration.ofMinutes(61));
+		assertThat(jobs.freezeFinished()).isEqualTo(1);
+		rabbit.receiveAndConvert(runnerQueue, 10_000);
+		rabbit.convertAndSend(Messaging.EVENTS, Messaging.WORKSPACE, new WorkspaceFrozen(frozen, school.id, "workspaces/" + frozen + "/final.tar.gz", 100));
+		for (int i = 0; i < 50 && !"FROZEN".equals(statusOf(frozen)); i++) {
+			Thread.sleep(100);
+		}
+		assertThat(rabbit.receiveAndConvert(runnerQueue, 10_000)).as("its work goes to grading").isInstanceOf(com.proctorlab.contracts.GradeCode.class);
+		// The runner removes the container of a frozen workspace on purpose; if it reports it anyway, nothing changes.
+		rabbit.convertAndSend(Messaging.EVENTS, Messaging.WORKSPACE, new WorkspaceLost(frozen, school.id, "the container was removed"));
+		Thread.sleep(300);
+		assertThat(statusOf(frozen)).isEqualTo("FROZEN");
+		assertThat(rabbit.receiveAndConvert(runnerQueue, 500)).isNull();
 	}
 
 	@Test

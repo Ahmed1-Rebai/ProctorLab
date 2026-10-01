@@ -54,13 +54,27 @@ class WorkspaceListener {
 	@RabbitHandler
 	void on(ProvisionWorkspace command) {
 		exclusively(command.workspaceId(), () -> {
+			Path restore = null;
 			try {
-				workspaces.start(command.workspaceId(), command.image());
+				if (command.restoreKey() != null) {
+					restore = store.download(command.restoreKey());
+				}
+				workspaces.start(command.workspaceId(), command.image(), command.institutionId(), restore);
 				report(new WorkspaceReady(command.workspaceId(), command.institutionId()));
 			}
 			catch (Exception e) {
 				workspaces.remove(command.workspaceId());
 				failed(command.workspaceId(), command.institutionId(), "provision", e);
+			}
+			finally {
+				if (restore != null) {
+					try {
+						Files.deleteIfExists(restore);
+					}
+					catch (java.io.IOException ignored) {
+						// a temporary file
+					}
+				}
 			}
 		});
 	}

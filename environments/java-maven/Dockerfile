@@ -9,8 +9,8 @@ COPY --from=maven /opt/java/openjdk /opt/java/openjdk
 COPY --from=maven /usr/share/maven /usr/share/maven
 RUN ln -s /usr/share/maven/bin/mvn /usr/local/bin/mvn
 ENV JAVA_HOME=/opt/java/openjdk PATH=/opt/java/openjdk/bin:$PATH
-COPY check.sh run.sh test.sh grade.sh /opt/proctorlab/
-RUN chmod 755 /opt/proctorlab/check.sh /opt/proctorlab/run.sh /opt/proctorlab/test.sh /opt/proctorlab/grade.sh \
+COPY start-ide.sh check.sh run.sh test.sh grade.sh /opt/proctorlab/
+RUN chmod 755 /opt/proctorlab/start-ide.sh /opt/proctorlab/check.sh /opt/proctorlab/run.sh /opt/proctorlab/test.sh /opt/proctorlab/grade.sh \
  && mkdir /opt/proctorlab/baseline && chown coder:coder /opt/proctorlab/baseline
 
 USER coder
@@ -31,4 +31,4 @@ RUN code-server --install-extension redhat.java \
  && mkdir -p /home/coder/.local/share/code-server/User \
  && printf '{"workbench.startupEditor": "none", "security.workspace.trust.enabled": false, "telemetry.telemetryLevel": "off", "chat.disableAIFeatures": true, "workbench.secondarySideBar.defaultVisibility": "hidden", "extensions.autoCheckUpdates": false, "extensions.autoUpdate": false, "java.configuration.updateBuildConfiguration": "automatic", "java.jdt.ls.vmargs": "-XX:+UseSerialGC -Xms16m -Xmx320m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m -XX:TieredStopAtLevel=1 -Xss512k -Dsun.zip.disableMemoryMapping=true", "java.referencesCodeLens.enabled": false, "java.implementationsCodeLens.enabled": false, "java.import.gradle.enabled": false, "java.eclipse.downloadSources": false, "java.maven.downloadSources": false}\n' \
     > /home/coder/.local/share/code-server/User/settings.json
-ENTRYPOINT ["/usr/bin/entrypoint.sh", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-telemetry", "--disable-update-check", "--disable-workspace-trust", "/home/coder/workspace"]
+ENTRYPOINT ["/opt/proctorlab/start-ide.sh"]

@@ -8,8 +8,8 @@ COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
  && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
-COPY check.sh run.sh test.sh grade.sh /opt/proctorlab/
-RUN chmod 755 /opt/proctorlab/check.sh /opt/proctorlab/run.sh /opt/proctorlab/test.sh /opt/proctorlab/grade.sh \
+COPY start-ide.sh check.sh run.sh test.sh grade.sh /opt/proctorlab/
+RUN chmod 755 /opt/proctorlab/start-ide.sh /opt/proctorlab/check.sh /opt/proctorlab/run.sh /opt/proctorlab/test.sh /opt/proctorlab/grade.sh \
  && mkdir /opt/proctorlab/baseline && chown coder:coder /opt/proctorlab/baseline
 
 USER coder
@@ -27,4 +27,4 @@ RUN cp package.json /home/coder/package.json \
 RUN mkdir -p /home/coder/.local/share/code-server/User \
  && printf '{"workbench.startupEditor": "none", "security.workspace.trust.enabled": false, "telemetry.telemetryLevel": "off", "chat.disableAIFeatures": true, "workbench.secondarySideBar.defaultVisibility": "hidden", "extensions.autoCheckUpdates": false, "extensions.autoUpdate": false}\n' \
     > /home/coder/.local/share/code-server/User/settings.json
-ENTRYPOINT ["/usr/bin/entrypoint.sh", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-telemetry", "--disable-update-check", "--disable-workspace-trust", "/home/coder/workspace"]
+ENTRYPOINT ["/opt/proctorlab/start-ide.sh"]

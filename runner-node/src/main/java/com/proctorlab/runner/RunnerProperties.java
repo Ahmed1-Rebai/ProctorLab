@@ -22,7 +22,7 @@ public record RunnerProperties(String dockerHost, String dockerApiVersion, Strin
 		registry = registry == null ? "localhost:5000" : registry;
 		buildTimeout = buildTimeout == null ? Duration.ofMinutes(30) : buildTimeout;
 		smokeTestTimeout = smokeTestTimeout == null ? Duration.ofMinutes(3) : smokeTestTimeout;
-		workspace = workspace == null ? new Workspace(null, null, null, null, null, null, null) : workspace;
+		workspace = workspace == null ? new Workspace(null, null, null, null, null, null, null, null, null, null, null) : workspace;
 		pool = pool == null ? new Pool(null, null, null, null, null, null, null) : pool;
 		storage = storage == null ? new Storage(null, null, null, null, null) : storage;
 	}
@@ -30,10 +30,14 @@ public record RunnerProperties(String dockerHost, String dockerApiVersion, Strin
 	/**
 	 * A candidate's IDE: a container that only edits files. Its memory is a ceiling, not a
 	 * reservation, and its CPU weight is low, so what it does not use is available to the others
-	 * and the pool's runs win when the machine is busy.
+	 * and the pool's runs win when the machine is busy. Its root file system is read-only: it can
+	 * only write to three RAM disks (the project, the editor's data, /tmp), whose sizes are
+	 * limited, so nothing a candidate runs can fill the host's disk. Each workspace has a network of
+	 * its own (so it cannot see the others), a /29 taken at random from {@code networkPool}: Docker's
+	 * default pools only hold about 30 networks, which would limit a host to about 20 workspaces.
 	 */
 	public record Workspace(DataSize memory, DataSize memoryReservation, Integer cpuShares, Double cpus, Long pids,
-			Duration startTimeout, DataSize maxArchive) {
+			Duration startTimeout, DataSize maxArchive, DataSize projectSize, DataSize ideDataSize, DataSize tmpSize, String networkPool) {
 
 		public Workspace {
 			memory = memory == null ? DataSize.ofMegabytes(1536) : memory;
@@ -43,6 +47,10 @@ public record RunnerProperties(String dockerHost, String dockerApiVersion, Strin
 			pids = pids == null ? 512L : pids;
 			startTimeout = startTimeout == null ? Duration.ofSeconds(90) : startTimeout;
 			maxArchive = maxArchive == null ? DataSize.ofMegabytes(100) : maxArchive;
+			projectSize = projectSize == null ? DataSize.ofMegabytes(512) : projectSize;
+			ideDataSize = ideDataSize == null ? DataSize.ofMegabytes(512) : ideDataSize;
+			tmpSize = tmpSize == null ? DataSize.ofMegabytes(256) : tmpSize;
+			networkPool = networkPool == null || networkPool.isBlank() ? "10.213.0.0/16" : networkPool;
 		}
 
 	}
