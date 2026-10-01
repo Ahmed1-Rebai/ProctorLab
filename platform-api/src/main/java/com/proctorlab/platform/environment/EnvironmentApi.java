@@ -23,7 +23,8 @@ public final class EnvironmentApi {
 	}
 
 	/** A template, with the files a teacher may replace and their starting content. */
-	public record TemplateView(Template template, String label, String description, Map<String, String> editableFiles) {
+	public record TemplateView(Template template, String label, String description, Map<String, String> editableFiles,
+			Map<String, String> exampleHiddenTests, Map<String, String> exampleSolution) {
 	}
 
 	public record EnvironmentRequest(

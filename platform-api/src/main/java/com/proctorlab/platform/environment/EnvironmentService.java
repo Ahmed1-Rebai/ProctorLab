@@ -75,7 +75,8 @@ public class EnvironmentService {
 	public List<TemplateView> templates() {
 		return Arrays.stream(Template.values()).map(template -> new TemplateView(template, LABELS.get(template)[0], LABELS.get(template)[1],
 				template.editableFiles().stream().sorted().collect(Collectors.toMap(Function.identity(), name -> starter(template, name),
-						(a, b) -> a, LinkedHashMap::new)))).toList();
+						(a, b) -> a, LinkedHashMap::new)),
+				TemplateFiles.exampleHiddenTests(template), TemplateFiles.exampleSolution(template))).toList();
 	}
 
 	@Transactional(readOnly = true)

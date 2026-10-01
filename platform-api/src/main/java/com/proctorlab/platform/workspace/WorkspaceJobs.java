@@ -33,7 +33,7 @@ import com.proctorlab.platform.exam.ExamSnapshot;
  * of this class (that would bypass the transaction).
  */
 @Component
-class WorkspaceJobs {
+public class WorkspaceJobs {
 
 	private static final Logger log = LoggerFactory.getLogger(WorkspaceJobs.class);
 

@@ -88,6 +88,12 @@
 				</exclusion>
 			</exclusions>
 		</dependency>
+		<!-- Reads the tar archives of candidates' workspaces for the review screen. -->
+		<dependency>
+			<groupId>org.apache.commons</groupId>
+			<artifactId>commons-compress</artifactId>
+			<version>${commons-compress.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
@@ -140,14 +146,13 @@
 			<resource>
 				<directory>src/main/resources</directory>
 			</resource>
-			<!-- The files teachers may edit in each environment template, to start from. -->
+			<!-- The starter project of each environment template (to start from, and to compare candidates' work with) and the examples of hidden tests. -->
 			<resource>
 				<directory>../environments</directory>
 				<targetPath>environments</targetPath>
 				<includes>
-					<include>*/workspace/pom.xml</include>
-					<include>*/workspace/requirements.txt</include>
-					<include>*/workspace/package.json</include>
+					<include>*/workspace/**</include>
+					<include>*/example/**</include>
 				</includes>
 			</resource>
 		</resources>

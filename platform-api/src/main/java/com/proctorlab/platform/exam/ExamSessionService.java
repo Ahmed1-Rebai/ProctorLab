@@ -65,9 +65,34 @@ public class ExamSessionService {
 			.orElseThrow(() -> ProblemException.conflict("Environment not ready",
 					"The environment of the coding task no longer has a successful build. Build it again before scheduling."))
 			.image());
+		events.publishEvent(new SessionScheduling(examId, snapshot));
 		ExamSession session = new ExamSession(examId, title, request.startsAt(), request.endsAt(), newAccessCode(),
 				snapshot, CurrentUser.id(), now);
 		return SessionDetails.of(sessions.save(session), now);
+	}
+
+	/**
+	 * Gives the session the hidden tests and the solution the exam has now (the teacher fixed a test), keeping
+	 * the pinned image and everything else. Returns the session's exam as it is now.
+	 */
+	public ExamSnapshot refreshHiddenTests(UUID sessionId) {
+		ExamSession session = find(sessionId);
+		Exam exam = exams.findById(session.getExamId()).orElseThrow(() -> examNotFound(session.getExamId()));
+		ExamSnapshot current = session.getExam();
+		ExamSnapshot refreshed = new ExamSnapshot(current.title(), current.description(), current.durationMinutes(), current.securityLevel(),
+				current.items().stream().map(item -> {
+					if (!(item.content() instanceof Coding coding)) {
+						return item;
+					}
+					return exam.item(item.id()).map(ExamItem::getContent).filter(Coding.class::isInstance).map(Coding.class::cast)
+						.map(fresh -> new ExamSnapshot.Item(item.id(), item.position(), item.points(),
+								new Coding(coding.prompt(), coding.environmentId(), coding.image(), fresh.hiddenTests(), fresh.solution())))
+						.orElse(item);
+				}).toList());
+		session.replaceExam(refreshed);
+		// Written now: the grading module reads the snapshot with plain SQL, in this transaction.
+		sessions.flush();
+		return refreshed;
 	}
 
 	@Transactional(readOnly = true)

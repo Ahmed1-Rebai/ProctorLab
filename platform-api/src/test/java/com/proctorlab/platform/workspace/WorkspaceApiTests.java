@@ -52,76 +52,19 @@ import com.proctorlab.contracts.WorkspaceFailed;
 import com.proctorlab.contracts.WorkspaceFrozen;
 import com.proctorlab.contracts.WorkspaceReady;
 import com.proctorlab.contracts.WorkspaceSnapshotted;
-import com.proctorlab.platform.ApiTestSupport;
+import com.proctorlab.platform.CodingTestSupport;
 
 /**
  * Workspaces and runs. The Runner Node is played by the test: a queue receives the commands the API
  * sends, and the test publishes the events the runner would report.
  */
-@TestPropertySource(properties = { "proctorlab.workspaces.capacity=5", "proctorlab.workspaces.run-queue-limit=3" })
-class WorkspaceApiTests extends ApiTestSupport {
-
-	private static final String IMAGE_PREFIX = "localhost:5000/proctorlab/env-";
-
-	@Autowired
-	RabbitTemplate rabbit;
-
-	@Autowired
-	AmqpAdmin admin;
-
-	@Autowired
-	JdbcClient jdbc;
+class WorkspaceApiTests extends CodingTestSupport {
 
 	@Autowired
 	WorkspaceJobs jobs;
 
 	@Autowired
 	WorkspaceProperties properties;
-
-	/** An institution with a teacher and an environment (built once a test asks for it). */
-	private static final class School {
-
-		final String id;
-
-		final Person teacher;
-
-		String environmentId;
-
-		String image;
-
-		School(String id, Person teacher) {
-			this.id = id;
-			this.teacher = teacher;
-		}
-
-	}
-
-	/** An exam with a coding task, a session, and invited students who each started an attempt (when the session is open). */
-	private record Setup(School school, String sessionId, String codingItem, List<Person> students, List<String> attempts) {
-	}
-
-	private School school;
-
-	/** Stands in for the Runner Node: receives builds, workspace and run commands. */
-	private String runnerQueue;
-
-	@BeforeEach
-	void anInstitutionAndAFakeRunner() throws Exception {
-		// Capacity counts every institution's workspaces: start each test with none.
-		jdbc.sql("delete from workspace_runs").update();
-		jdbc.sql("delete from workspace_prewarms").update();
-		jdbc.sql("delete from workspaces").update();
-		runnerQueue = admin.declareQueue(new Queue("test-runner-" + UUID.randomUUID(), false, false, false));
-		for (String key : List.of(Messaging.WORKSPACE, Messaging.RUN, Messaging.BUILD)) {
-			admin.declareBinding(new Binding(runnerQueue, Binding.DestinationType.QUEUE, Messaging.COMMANDS, key, null));
-		}
-		school = newSchool();
-	}
-
-	@AfterEach
-	void removeTheFakeRunner() {
-		admin.deleteQueue(runnerQueue);
-	}
 
 	@Test
 	void aCodingTaskNeedsABuiltEnvironmentAndThereIsOnePerExam() throws Exception {
@@ -240,8 +183,9 @@ class WorkspaceApiTests extends ApiTestSupport {
 	void moreCandidatesThanWorkspacesCanExistAreRefusedWhenInvited() throws Exception {
 		build(school);
 		String examId = createExam(school.teacher, 60);
-		mvc.perform(post("/api/exams/{id}/items", examId).with(school.teacher.token()).contentType(MediaType.APPLICATION_JSON).content(coding(school, 10)))
-			.andExpect(status().isCreated());
+		String item = idOf(mvc.perform(post("/api/exams/{id}/items", examId).with(school.teacher.token()).contentType(MediaType.APPLICATION_JSON).content(coding(school, 10)))
+			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+		passReferenceCheck(school, examId, item, 10);
 		String sessionId = scheduleSession(school.teacher, examId, clock.instant().plus(Duration.ofHours(1)), clock.instant().plus(Duration.ofHours(3)));
 		// Five fit (the limit); the sixth does not, and nobody of that request is invited.
 		invite(school.teacher, sessionId, "a1@proctorlab.test", "a2@proctorlab.test", "a3@proctorlab.test", "a4@proctorlab.test", "a5@proctorlab.test");
@@ -502,106 +446,6 @@ class WorkspaceApiTests extends ApiTestSupport {
 
 	// ── Helpers ──────────────────────────────────────────────────────────
 
-	private School newSchool() throws Exception {
-		String id = institution();
-		School created = new School(id, person(id, "teacher"));
-		created.environmentId = idOf(mvc.perform(post("/api/environments").with(created.teacher.token()).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"name\": \"Java\", \"template\": \"JAVA_MAVEN\", \"files\": {}}"))
-			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
-		return created;
-	}
-
-	/** Builds the school's environment through the fake runner: the build succeeds and is recorded. */
-	private void build(School target) throws Exception {
-		String build = idOf(mvc.perform(post("/api/environments/{id}/builds", target.environmentId).with(target.teacher.token()))
-			.andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString());
-		target.image = IMAGE_PREFIX + target.environmentId + ":1";
-		Object command;
-		do {
-			command = rabbit.receiveAndConvert(runnerQueue, 10_000);
-		}
-		while (command != null && !(command instanceof BuildEnvironment));
-		assertThat(command).isNotNull();
-		rabbit.convertAndSend(Messaging.EVENTS, Messaging.BUILD, new EnvironmentBuilt(UUID.fromString(build), target.id, true, target.image,
-				IMAGE_PREFIX + target.environmentId + "@sha256:abc", List.of("code-server answers without network"), null));
-		for (int i = 0; i < 50; i++) {
-			String status = JsonPath.read(mvc.perform(get("/api/environments/{id}/builds/{b}", target.environmentId, build).with(target.teacher.token()))
-				.andReturn().getResponse().getContentAsString(), "$.build.status");
-			if ("SUCCEEDED".equals(status)) {
-				return;
-			}
-			Thread.sleep(100);
-		}
-		throw new AssertionError("The build did not complete");
-	}
-
-	private static String coding(School target, int points) {
-		return """
-				{"points": %d, "content": {"type": "CODING", "prompt": "Fix the Calculator", "environmentId": "%s"}}
-				""".formatted(points, target.environmentId);
-	}
-
-	/** An open session (started a minute ago) with {@code students} candidates who started their attempts. */
-	private Setup codingExam(int minutes, int students) throws Exception {
-		return codingExam(school, minutes, students, clock.instant().minus(Duration.ofMinutes(1)));
-	}
-
-	private Setup codingExam(School owner, int minutes, int students, Instant startsAt) throws Exception {
-		if (owner.image == null) {
-			build(owner);
-		}
-		String examId = createExam(owner.teacher, minutes);
-		String item = idOf(mvc.perform(post("/api/exams/{id}/items", examId).with(owner.teacher.token()).contentType(MediaType.APPLICATION_JSON)
-				.content(coding(owner, 10))).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
-		String sessionId = scheduleSession(owner.teacher, examId, startsAt, clock.instant().plus(Duration.ofDays(1)));
-		List<Person> people = new ArrayList<>();
-		List<String> attempts = new ArrayList<>();
-		for (int i = 0; i < students; i++) {
-			people.add(person(owner.id, "student"));
-		}
-		invite(owner.teacher, sessionId, people.stream().map(Person::email).toArray(String[]::new));
-		if (!startsAt.isAfter(clock.instant())) {
-			String code = accessCode(owner.teacher, sessionId);
-			for (Person student : people) {
-				attempts.add(idOf(mvc.perform(post("/api/sessions/{id}/attempts", sessionId).with(student.token())
-						.contentType(MediaType.APPLICATION_JSON).content("{\"accessCode\": \"%s\"}".formatted(code)))
-					.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()));
-			}
-		}
-		return new Setup(owner, sessionId, item, people, attempts);
-	}
-
-	private ResultActions open(Person student, String attemptId) throws Exception {
-		return mvc.perform(post("/api/attempts/{id}/workspace", attemptId).with(student.token()));
-	}
-
-	/** The next command the runner receives, which must be a ProvisionWorkspace. */
-	private UUID provisioned() {
-		Object command = rabbit.receiveAndConvert(runnerQueue, 10_000);
-		assertThat(command).isInstanceOf(ProvisionWorkspace.class);
-		return ((ProvisionWorkspace) command).workspaceId();
-	}
-
-	/** Opens the workspace and plays the runner starting it. */
-	private UUID ready(Person student, String attemptId) throws Exception {
-		open(student, attemptId).andExpect(status().isOk());
-		UUID workspace = provisioned();
-		rabbit.convertAndSend(Messaging.EVENTS, Messaging.WORKSPACE, new WorkspaceReady(workspace, school.id));
-		awaitWorkspace(student, attemptId, "READY");
-		return workspace;
-	}
-
-	private ResultActions awaitWorkspace(Person student, String attemptId, String status) throws Exception {
-		for (int i = 0; i < 50; i++) {
-			String body = mvc.perform(get("/api/attempts/{id}/workspace", attemptId).with(student.token())).andReturn().getResponse().getContentAsString();
-			if (body.contains("\"status\":\"" + status + "\"")) {
-				break;
-			}
-			Thread.sleep(100);
-		}
-		return mvc.perform(get("/api/attempts/{id}/workspace", attemptId).with(student.token())).andExpect(jsonPath("$.status").value(status));
-	}
-
 	private void awaitSession(String sessionId, String path, int value) throws Exception {
 		for (int i = 0; i < 50; i++) {
 			String body = mvc.perform(get("/api/sessions/{id}/workspaces", sessionId).with(school.teacher.token())).andReturn().getResponse().getContentAsString();
@@ -622,10 +466,6 @@ class WorkspaceApiTests extends ApiTestSupport {
 			Thread.sleep(100);
 		}
 		return mvc.perform(get("/api/attempts/{id}/runs/{run}", attemptId, runId).with(student.token())).andExpect(jsonPath("$.run.status").value(status));
-	}
-
-	private String statusOf(UUID workspace) {
-		return jdbc.sql("select status from workspaces where id = :id").param("id", workspace).query(String.class).single();
 	}
 
 	private boolean hasSnapshot(UUID workspace) {

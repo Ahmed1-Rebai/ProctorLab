@@ -34,7 +34,8 @@ public final class AttemptApi {
 	public record MySession(UUID sessionId, String title, String examTitle, Instant startsAt, Instant endsAt,
 			int durationMinutes, int questionCount, SecurityLevel securityLevel, SessionStatus sessionStatus,
 			@Nullable UUID attemptId,
-			@Nullable AttemptStatus attemptStatus, @Nullable Instant deadline, @Nullable BigDecimal score, BigDecimal maxScore) {
+			@Nullable AttemptStatus attemptStatus, @Nullable Instant deadline, @Nullable BigDecimal score, BigDecimal maxScore,
+			boolean gradingPending) {
 	}
 
 	public record Choice(String id, String text) {
@@ -66,7 +67,7 @@ public final class AttemptApi {
 	public record AttemptView(UUID id, UUID sessionId, String title, String examTitle, @Nullable String instructions,
 			AttemptStatus status, @Nullable Instant startedAt, @Nullable Instant deadline, Instant serverTime, @Nullable Instant submittedAt,
 			boolean autoSubmitted, List<Question> questions, Map<UUID, List<String>> answers, @Nullable BigDecimal score,
-			BigDecimal maxScore) {
+			BigDecimal maxScore, boolean gradingPending) {
 	}
 
 	public enum CandidateStatus {
@@ -76,7 +77,8 @@ public final class AttemptApi {
 	}
 
 	public record ResultRow(@Nullable UUID attemptId, String email, @Nullable String name, CandidateStatus status, @Nullable Instant startedAt,
-			@Nullable Instant submittedAt, boolean autoSubmitted, @Nullable BigDecimal score, BigDecimal maxScore) {
+			@Nullable Instant submittedAt, boolean autoSubmitted, @Nullable BigDecimal score, BigDecimal maxScore,
+			@Nullable BigDecimal codingPoints, boolean gradingPending) {
 	}
 
 }

@@ -77,6 +77,11 @@ public class ExamSession {
 		this.createdAt = now;
 	}
 
+	/** Replaces the exam this session keeps (a teacher refreshed its hidden tests). */
+	void replaceExam(ExamSnapshot exam) {
+		this.exam = exam;
+	}
+
 	/** Adds the candidate unless already invited; returns whether it was added. */
 	boolean invite(String email, Instant now) {
 		return candidates.add(new Candidate(email, institutionId, now));

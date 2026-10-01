@@ -92,11 +92,12 @@ public class AttemptService {
 				finishIfExpired(attempt, session.exam());
 			}
 			ExamSnapshot exam = session.exam();
+			boolean pending = attempt != null && gradingPending(attempt, exam);
 			return new MySession(session.id(), session.title(), exam.title(), session.startsAt(), session.endsAt(),
 					exam.durationMinutes(), exam.items().size(), exam.securityLevel(), session.status(),
 					attempt == null ? null : attempt.getId(), attempt == null ? null : attempt.getStatus(),
-					attempt == null ? null : attempt.getDeadline(), attempt == null ? null : attempt.getScore(),
-					exam.maxScore());
+					attempt == null ? null : attempt.getDeadline(), attempt == null || pending ? null : attempt.getScore(),
+					exam.maxScore(), pending);
 		}).toList();
 	}
 
@@ -300,16 +301,16 @@ public class AttemptService {
 		List<ResultRow> rows = new ArrayList<>();
 		for (String email : roster.candidateEmails()) {
 			Attempt attempt = byEmail.remove(email);
-			rows.add(row(email, attempt, attempt == null ? null : people.get(attempt.getCandidateId()), maxScore));
+			rows.add(row(email, attempt, attempt == null ? null : people.get(attempt.getCandidateId()), roster.exam(), maxScore));
 		}
-		byEmail.forEach((email, attempt) -> rows.add(row(email, attempt, people.get(attempt.getCandidateId()), maxScore)));
+		byEmail.forEach((email, attempt) -> rows.add(row(email, attempt, people.get(attempt.getCandidateId()), roster.exam(), maxScore)));
 		rows.sort(Comparator.comparing(ResultRow::email));
 		return rows;
 	}
 
-	private static ResultRow row(String email, Attempt attempt, UserAccount person, BigDecimal maxScore) {
+	private static ResultRow row(String email, Attempt attempt, UserAccount person, ExamSnapshot exam, BigDecimal maxScore) {
 		if (attempt == null) {
-			return new ResultRow(null, email, null, CandidateStatus.NOT_STARTED, null, null, false, null, maxScore);
+			return new ResultRow(null, email, null, CandidateStatus.NOT_STARTED, null, null, false, null, maxScore, null, false);
 		}
 		CandidateStatus status = switch (attempt.getStatus()) {
 			case CHECKING_IN -> CandidateStatus.CHECKING_IN;
@@ -318,7 +319,8 @@ public class AttemptService {
 			case TERMINATED -> CandidateStatus.TERMINATED;
 		};
 		return new ResultRow(attempt.getId(), email, person == null ? null : person.getDisplayName(), status, attempt.getStartedAt(),
-				attempt.getSubmittedAt(), attempt.isAutoSubmitted(), attempt.getScore(), attempt.getMaxScore());
+				attempt.getSubmittedAt(), attempt.isAutoSubmitted(), attempt.getScore(), attempt.getMaxScore(), attempt.getCodingPoints(),
+				gradingPending(attempt, exam));
 	}
 
 	private void refuseIfClosed(Attempt attempt, ExamSnapshot exam) {
@@ -382,15 +384,22 @@ public class AttemptService {
 		}
 	}
 
+	/** The attempt is over, its exam has a coding task, and the hidden tests have not graded it yet. */
+	private static boolean gradingPending(Attempt attempt, ExamSnapshot exam) {
+		boolean over = attempt.getStatus() == AttemptStatus.SUBMITTED || attempt.getStatus() == AttemptStatus.TERMINATED;
+		return over && attempt.getCodingPoints() == null && exam.items().stream().anyMatch(item -> item.content() instanceof Coding);
+	}
+
 	private AttemptView view(Attempt attempt, CandidateSession session) {
 		ExamSnapshot exam = session.exam();
 		boolean submitted = attempt.getStatus() == AttemptStatus.SUBMITTED || attempt.getStatus() == AttemptStatus.TERMINATED;
+		boolean pending = gradingPending(attempt, exam);
 		return new AttemptView(attempt.getId(), session.id(), session.title(), exam.title(), exam.description(),
 				attempt.getStatus(), attempt.getStartedAt(), attempt.getDeadline(), clock.instant(),
 				attempt.getSubmittedAt(), attempt.isAutoSubmitted(),
 				exam.items().stream().sorted(Comparator.comparingInt(ExamSnapshot.Item::position)).map(Question::of).toList(),
-				attempt.getAnswers(), submitted ? Objects.requireNonNullElse(attempt.getScore(), BigDecimal.ZERO) : null,
-				attempt.getMaxScore());
+				attempt.getAnswers(), submitted && !pending ? Objects.requireNonNullElse(attempt.getScore(), BigDecimal.ZERO) : null,
+				attempt.getMaxScore(), pending);
 	}
 
 }

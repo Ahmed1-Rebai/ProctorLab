@@ -109,7 +109,7 @@ public class ExamService {
 		environments.latestBuilt(coding.environmentId()).orElseThrow(() -> ProblemException.conflict("Environment not ready",
 				"Choose an environment that exists in your institution and has a successful build."));
 		// The image is pinned when a session is scheduled, never taken from the request.
-		return new Coding(coding.prompt(), coding.environmentId(), null);
+		return new Coding(coding.prompt(), coding.environmentId(), null, coding.hiddenTests(), coding.solution());
 	}
 
 	private static ExamItem findItem(Exam exam, UUID itemId) {

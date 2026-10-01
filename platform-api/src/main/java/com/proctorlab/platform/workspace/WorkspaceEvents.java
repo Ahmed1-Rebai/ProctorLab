@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitHandler;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,9 +39,12 @@ class WorkspaceEvents {
 
 	private final Clock clock;
 
-	WorkspaceEvents(JdbcClient jdbc, Clock clock) {
+	private final ApplicationEventPublisher events;
+
+	WorkspaceEvents(JdbcClient jdbc, Clock clock, ApplicationEventPublisher events) {
 		this.jdbc = jdbc;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	@RabbitHandler
@@ -69,7 +73,7 @@ class WorkspaceEvents {
 	@Transactional
 	void on(WorkspaceFrozen frozen) {
 		Timestamp now = Timestamp.from(clock.instant());
-		jdbc.sql("""
+		int updated = jdbc.sql("""
 				update workspaces set status = 'FROZEN', frozen_at = :now, error = null,
 				       snapshot_key = coalesce(:key, snapshot_key), snapshot_bytes = coalesce(:bytes, snapshot_bytes),
 				       snapshot_at = case when :key is null then snapshot_at else :now end
@@ -77,6 +81,12 @@ class WorkspaceEvents {
 				""")
 			.param("now", now).param("key", frozen.key()).param("bytes", frozen.key() == null ? null : frozen.bytes())
 			.param("id", frozen.workspaceId()).param("institution", frozen.institutionId()).update();
+		// Their work is archived: it can be graded (the grading module listens).
+		if (updated > 0 && frozen.key() != null) {
+			jdbc.sql("select attempt_id from workspaces where id = :id").param("id", frozen.workspaceId())
+				.query(java.util.UUID.class).optional()
+				.ifPresent(attemptId -> events.publishEvent(new WorkspaceArchived(frozen.workspaceId(), attemptId, frozen.institutionId(), frozen.key())));
+		}
 	}
 
 	@RabbitHandler

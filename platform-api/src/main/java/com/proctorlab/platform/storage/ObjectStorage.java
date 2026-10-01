@@ -8,7 +8,9 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
@@ -29,12 +31,15 @@ public class ObjectStorage {
 
 	private final S3Presigner presigner;
 
+	private final S3Client s3;
+
 	private final String bucket;
 
 	private final Clock clock;
 
-	ObjectStorage(S3Presigner presigner, StorageProperties properties, Clock clock) {
+	ObjectStorage(S3Presigner presigner, S3Client s3, StorageProperties properties, Clock clock) {
 		this.presigner = presigner;
+		this.s3 = s3;
 		this.bucket = properties.bucket();
 		this.clock = clock;
 	}
@@ -50,6 +55,26 @@ public class ObjectStorage {
 			.putObjectRequest(PutObjectRequest.builder().bucket(bucket).key(key).contentType(contentType).contentLength(size).build()));
 		return new PresignedUpload(presigned.url().toString(),
 				Map.of("Content-Type", contentType, "Content-Length", Long.toString(size)), clock.instant().plus(lifetime));
+	}
+
+	/** The object's content, or empty when there is none or it is bigger than {@code maxBytes}. */
+	public java.util.Optional<byte[]> read(String key, long maxBytes) {
+		try {
+			var response = s3.getObject(request -> request.bucket(bucket).key(key));
+			if (response.response().contentLength() != null && response.response().contentLength() > maxBytes) {
+				response.abort();
+				return java.util.Optional.empty();
+			}
+			try (response) {
+				return java.util.Optional.of(response.readAllBytes());
+			}
+		}
+		catch (NoSuchKeyException e) {
+			return java.util.Optional.empty();
+		}
+		catch (java.io.IOException e) {
+			throw new java.io.UncheckedIOException(e);
+		}
 	}
 
 	public String presignDownload(String key, Duration lifetime) {

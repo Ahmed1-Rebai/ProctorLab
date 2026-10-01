@@ -65,6 +65,10 @@ public class Attempt {
 	@Column(name = "max_score")
 	private BigDecimal maxScore;
 
+	/** Points of the coding task once graded (part of the score); null until then. */
+	@Column(name = "coding_points")
+	private BigDecimal codingPoints;
+
 	@Enumerated(EnumType.STRING)
 	private ClientKind client;
 
@@ -132,7 +136,9 @@ public class Attempt {
 
 	void submit(Map<UUID, BigDecimal> pointsByItem, Instant at, boolean automatic) {
 		answers.forEach((itemId, answer) -> answer.pointsAwarded = pointsByItem.getOrDefault(itemId, BigDecimal.ZERO));
-		this.score = pointsByItem.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+		// The coding task is graded after the exam, by the grading module: keep what it already awarded.
+		this.score = pointsByItem.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add)
+			.add(codingPoints == null ? BigDecimal.ZERO : codingPoints);
 		this.status = AttemptStatus.SUBMITTED;
 		this.submittedAt = at;
 		this.autoSubmitted = automatic;
@@ -176,6 +182,10 @@ public class Attempt {
 
 	public BigDecimal getScore() {
 		return score;
+	}
+
+	public BigDecimal getCodingPoints() {
+		return codingPoints;
 	}
 
 	public BigDecimal getMaxScore() {

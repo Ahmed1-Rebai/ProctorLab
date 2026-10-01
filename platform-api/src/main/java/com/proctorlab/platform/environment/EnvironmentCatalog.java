@@ -1,5 +1,6 @@
 package com.proctorlab.platform.environment;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,6 +24,18 @@ public class EnvironmentCatalog {
 	EnvironmentCatalog(EnvironmentRepository environments, JdbcClient jdbc) {
 		this.environments = environments;
 		this.jdbc = jdbc;
+	}
+
+	/**
+	 * The starter project of the environment: the template's files, with the teacher's versions of the
+	 * editable ones. Path inside the workspace to content; empty when there is no such environment here.
+	 */
+	public Map<String, String> starterFiles(UUID environmentId) {
+		return environments.findById(environmentId).map(environment -> {
+			Map<String, String> files = new java.util.TreeMap<>(TemplateFiles.starter(environment.getTemplate()));
+			files.putAll(environment.getFiles());
+			return files;
+		}).orElse(Map.of());
 	}
 
 	/** The environment (it must belong to the current institution) and its latest successful build. */
