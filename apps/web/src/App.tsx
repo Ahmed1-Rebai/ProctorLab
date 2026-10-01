@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { useAuth } from 'react-oidc-context'
 import { Layout } from '@/app/Layout'
-import { RequireStaff } from '@/app/roles'
+import { RequireProctor, RequireStaff } from '@/app/roles'
 import { AttemptPage } from '@/pages/AttemptPage'
 import { ExamEditorPage } from '@/pages/ExamEditorPage'
 import { ExamsPage } from '@/pages/ExamsPage'
@@ -30,7 +30,7 @@ export default function App() {
           <Route path="exams/new" element={<RequireStaff><NewExamPage /></RequireStaff>} />
           <Route path="exams/:examId" element={<RequireStaff><ExamEditorPage /></RequireStaff>} />
           <Route path="sessions/:sessionId" element={<RequireStaff><SessionPage /></RequireStaff>} />
-          <Route path="sessions/:sessionId/monitor" element={<RequireStaff><MonitorPage /></RequireStaff>} />
+          <Route path="sessions/:sessionId/monitor" element={<RequireProctor><MonitorPage /></RequireProctor>} />
           <Route path="attempts/:attemptId" element={<AttemptPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

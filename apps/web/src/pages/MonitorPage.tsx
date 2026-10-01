@@ -5,7 +5,8 @@ import { ChevronLeftIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useLiveMonitor } from '@/api/live'
-import { useMonitor, useSession } from '@/api/queries'
+import { useMe, useMonitor } from '@/api/queries'
+import { isStaff } from '@/app/roles'
 import { AlertPanel } from '@/components/monitor/AlertPanel'
 import { SeatCard } from '@/components/monitor/SeatCard'
 import { SeatDetails } from '@/components/monitor/SeatDetails'
@@ -14,24 +15,27 @@ import { CheckInReviews } from '@/components/session/CheckInReviews'
 /** The live proctor dashboard: every candidate at a glance, the latest flags, and the actions. */
 export function MonitorPage() {
   const { sessionId = '' } = useParams()
-  const session = useSession(sessionId)
+  const { data: me } = useMe()
   const monitor = useMonitor(sessionId)
   const live = useLiveMonitor(sessionId)
   const [open, setOpen] = useState<string>()
   const now = useNow()
 
-  if (monitor.isPending || session.isPending) return <Skeleton className="h-96 w-full" />
+  if (monitor.isPending) return <Skeleton className="h-96 w-full" />
   if (monitor.error) return <ProblemMessage error={monitor.error} />
-  if (session.error) return <ProblemMessage error={session.error} />
-  const { seats, alerts } = monitor.data
+  const { seats, alerts, title, examTitle } = monitor.data
   const count = (predicate: (s: (typeof seats)[number]) => boolean) => seats.filter(predicate).length
   const selected = seats.find((s) => s.attemptId === open)
 
   return (
     <div className="space-y-6">
-      <Link to={`/sessions/${sessionId}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ChevronLeftIcon className="size-4" /> {session.data.title}
-      </Link>
+      {me && isStaff(me) ? (
+        <Link to={`/sessions/${sessionId}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+          <ChevronLeftIcon className="size-4" /> {title}
+        </Link>
+      ) : (
+        <p className="text-sm text-muted-foreground">{examTitle} · {title}</p>
+      )}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">Live dashboard</h1>

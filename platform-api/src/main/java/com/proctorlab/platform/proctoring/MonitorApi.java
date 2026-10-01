@@ -37,7 +37,7 @@ public final class MonitorApi {
 	}
 
 	/** The whole session, when the dashboard opens (then kept up to date by MonitorUpdate). */
-	public record MonitorSnapshot(UUID sessionId, Instant serverTime, List<Seat> seats, List<Alert> alerts) {
+	public record MonitorSnapshot(UUID sessionId, String title, String examTitle, Instant serverTime, List<Seat> seats, List<Alert> alerts) {
 	}
 
 	/** Pushed on /topic/sessions/{id}/monitor: a seat changed, with the flags that just came in. */

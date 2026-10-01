@@ -69,10 +69,11 @@ public class MonitorService {
 
 	@Transactional(readOnly = true)
 	public MonitorSnapshot snapshot(UUID sessionId) {
-		sessions.details(sessionId); // 404 unless the session is in the proctor's institution
+		var session = sessions.details(sessionId); // 404 unless the session is in the proctor's institution
 		String institution = institution();
 		Instant now = clock.instant();
-		return new MonitorSnapshot(sessionId, now, queries.seats(sessionId, institution, now), queries.alerts(sessionId, institution, ALERTS));
+		return new MonitorSnapshot(sessionId, session.title(), session.examTitle(), now, queries.seats(sessionId, institution, now),
+				queries.alerts(sessionId, institution, ALERTS));
 	}
 
 	/** Confirms or dismisses a flag; dismissed flags no longer count in the risk score. */

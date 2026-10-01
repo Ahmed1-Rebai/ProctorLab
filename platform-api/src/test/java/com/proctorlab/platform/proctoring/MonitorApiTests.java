@@ -151,6 +151,15 @@ class MonitorApiTests extends SecureClientTestSupport {
 	}
 
 	@Test
+	void proctorsWatchTheSessionToo() throws Exception {
+		mvc.perform(get("/api/sessions/{id}/monitor", sessionId).with(person(school, "proctor").token()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.title").isString())
+			.andExpect(jsonPath("$.examTitle").isString())
+			.andExpect(jsonPath("$.seats.length()").value(2));
+	}
+
+	@Test
 	void onlyStaffOfTheInstitutionWatchAndAct() throws Exception {
 		mvc.perform(get("/api/sessions/{id}/monitor", sessionId).with(student.token())).andExpect(status().isForbidden());
 		Person outsider = person(institution(), "teacher");
