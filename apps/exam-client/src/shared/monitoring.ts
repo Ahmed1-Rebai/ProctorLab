@@ -92,15 +92,22 @@ export type KeyInput = { key: string; control: boolean; meta: boolean; shift: bo
 /**
  * The name of a blocked shortcut, or null when the key is allowed: developer tools, reload,
  * closing, printing and saving. Zoom (Ctrl +, -, 0) stays available.
+ *
+ * While the candidate's editor has the focus ({@code editorFocused}), the keys it needs go through:
+ * Ctrl+S saves a file, Ctrl+P opens a file by name, Ctrl+W closes a tab, F5 and Ctrl+R are its own
+ * commands. The window has no menu, so they do nothing else; developer tools and closing the
+ * application stay blocked.
  */
-export function blockedShortcut({ key, control, meta, shift, alt }: KeyInput): string | null {
+export function blockedShortcut({ key, control, meta, shift, alt }: KeyInput, editorFocused = false): string | null {
   const k = key.length === 1 ? key.toLowerCase() : key
   const mod = control || meta
   if (k === 'F12' || (mod && shift && ['i', 'j', 'c'].includes(k)) || (meta && alt && ['i', 'j', 'c'].includes(k))) return 'Developer tools'
+  if (k === 'PrintScreen') return 'Print Screen'
+  if ((mod && k === 'q') || (alt && k === 'F4') || (control && k === 'F4' && !editorFocused)) return 'Close'
+  if (editorFocused) return null
   if (k === 'F5' || (mod && k === 'r')) return 'Reload'
-  if ((mod && (k === 'w' || k === 'q')) || (control && k === 'F4') || (alt && k === 'F4')) return 'Close'
+  if (mod && k === 'w') return 'Close'
   if (mod && k === 'p') return 'Print'
   if (mod && k === 's') return 'Save'
-  if (k === 'PrintScreen') return 'Print Screen'
   return null
 }

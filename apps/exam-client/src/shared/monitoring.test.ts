@@ -79,6 +79,36 @@ describe('blockedShortcut', () => {
   })
 
   it.each([
+    ['Ctrl+S', key('s', { control: true })],
+  ])('blocks %s in the exam window too', (_, input) => {
+    expect(blockedShortcut(input)).toBe('Save')
+  })
+
+  // The candidate's editor needs these; the window has no menu, so they do nothing else.
+  it.each([
+    ['Ctrl+S saves', key('s', { control: true })],
+    ['Ctrl+P opens a file', key('p', { control: true })],
+    ['Ctrl+W closes a tab', key('w', { control: true })],
+    ['Ctrl+R', key('r', { control: true })],
+    ['F5', key('F5')],
+    ['Ctrl+F4 closes a tab', key('F4', { control: true })],
+    ['typing', key('a')],
+  ])('lets the editor have %s', (_, input) => {
+    expect(blockedShortcut(input, true)).toBeNull()
+  })
+
+  it.each([
+    ['F12', key('F12'), 'Developer tools'],
+    ['Ctrl+Shift+I', key('I', { control: true, shift: true }), 'Developer tools'],
+    ['Alt+F4', key('F4', { alt: true }), 'Close'],
+    ['Cmd+Q', key('q', { meta: true }), 'Close'],
+    ['Ctrl+Q', key('q', { control: true }), 'Close'],
+    ['Print Screen', key('PrintScreen'), 'Print Screen'],
+  ])('still blocks %s while the editor has the focus', (_, input, name) => {
+    expect(blockedShortcut(input, true)).toBe(name)
+  })
+
+  it.each([
     ['typing', key('a')],
     ['capitals', key('R', { shift: true })],
     ['zoom in', key('=', { control: true })],

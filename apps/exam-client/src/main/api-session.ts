@@ -61,6 +61,11 @@ export class ApiSession {
     return this.#fetch(method, path, headers, body)
   }
 
+  /** For the main process: the server the launch link named, once connected. */
+  get baseUrl(): string | undefined {
+    return this.#baseUrl
+  }
+
   /** For the main process: where to open a WebSocket on the API (ws:// or wss://), and the token for it. */
   webSocket(path: string): { url: string; token: string } | undefined {
     if (!this.#baseUrl || !this.#token) return undefined

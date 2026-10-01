@@ -15,6 +15,9 @@ import { useCheckIn } from '../queries'
 import { CheckInFlow } from './CheckInFlow'
 import { ProctorMessages } from './ProctorMessages'
 
+/** The workspace's frame: the main process lets that one address through and adds the token to its requests. */
+const ideUrl = (path: string, token: string) => window.proctorlab.authorizeWorkspace(path, token)
+
 /**
  * The exam, with the same screen as the web app. While it runs, the computer is locked down and
  * monitored; a second screen or a blocked program hides the questions until it is fixed.
@@ -56,7 +59,7 @@ export function ExamScreen({ attemptId }: { attemptId: string }) {
   }
   return (
     <>
-      <ExamRunner attemptId={attemptId}
+      <ExamRunner attemptId={attemptId} ideUrl={ideUrl}
         headerExtra={running ? <MonitorBadge state={monitor} /> : undefined}
         exitAction={<Button variant="outline" onClick={() => void window.proctorlab.quit()}><LogOutIcon /> Close the Secure Client</Button>} />
       {running && camera.stream && <SelfView stream={camera.stream} />}

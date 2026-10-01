@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, ipcMain, Menu, screen, session, type IpcMainInvokeEvent } from 'electron'
 import type { CameraReport, Channel, LaunchState } from '../shared/ipc.js'
+import { IdeAccess } from '../shared/ide-access.js'
 import { findLaunchArgument, parseLaunchLink } from '../shared/launch.js'
 import { blockedShortcut, CAMERA_EVENT_TYPES, isJpeg, MAX_PHOTO_BYTES } from '../shared/monitoring.js'
 import { ApiSession, LaunchError } from './api-session.js'
@@ -26,6 +27,8 @@ if (!app.isPackaged && process.env.PROCTORLAB_FAKE_MEDIA === '1') {
 }
 
 const api = new ApiSession()
+/** The one workspace the window may show (the candidate's own VS Code). */
+const ide = new IdeAccess()
 const monitor = new ExamMonitor(api, (state) => send('monitor:state', state))
 const proctor = new ProctorChannel(api, (message) => send('proctor:message', message))
 let window: BrowserWindow | undefined
@@ -78,6 +81,7 @@ async function startExam(attemptId: string) {
 async function finishExam() {
   if (!examRunning()) return
   examAttempt = undefined
+  ide.clear()
   release(window)
   await Promise.all([monitor.stop(), proctor.close()])
 }
@@ -97,6 +101,8 @@ function createWindow() {
       sandbox: true,
       nodeIntegration: false,
       spellcheck: false,
+      // No developer tools, whatever the keyboard or a menu would say.
+      devTools: false,
     },
   })
   window.once('ready-to-show', () => window?.show())
@@ -109,7 +115,10 @@ function createWindow() {
   // Developer tools, reload, close, print and save shortcuts never reach the page.
   window.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return
-    const shortcut = blockedShortcut(input)
+    // The candidate's editor is the only frame in the window: when it has the focus it gets the keys it needs.
+    const focused = window?.webContents.focusedFrame
+    const editorFocused = !!focused && focused !== window?.webContents.mainFrame
+    const shortcut = blockedShortcut(input, editorFocused)
     if (!shortcut) return
     event.preventDefault()
     if (examRunning()) monitor.record('SHORTCUT_BLOCKED', { shortcut })
@@ -163,9 +172,16 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(null)
     serveApp(path.join(here, '../../dist'))
     // The window never talks to the network itself (the main process calls the API). Anything else
-    // is cancelled, such as the usage statistics MediaPipe tries to send to Google.
-    session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] },
-      (details, callback) => callback({ cancel: !(devServerUrl && sameOrigin(details.url, devServerUrl)) }))
+    // is cancelled, such as the usage statistics MediaPipe tries to send to Google. The one exception
+    // is the candidate's own workspace, shown in a frame: its requests (and its WebSocket) get the
+    // workspace token here, in the main process.
+    const networkUrls = ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*']
+    session.defaultSession.webRequest.onBeforeRequest({ urls: networkUrls },
+      (details, callback) => callback({ cancel: !((devServerUrl && sameOrigin(details.url, devServerUrl)) || ide.allows(details.url)) }))
+    session.defaultSession.webRequest.onBeforeSendHeaders({ urls: networkUrls }, (details, callback) => {
+      const authorization = ide.authorization(details.url)
+      callback(authorization ? { requestHeaders: { ...details.requestHeaders, Authorization: authorization } } : {})
+    })
     // The camera and microphone are the only permissions, and only for the Secure Client's own page.
     const ownOrigin = (url: string) => url.startsWith(devServerUrl ?? `${APP_ORIGIN}/`)
     session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) =>
@@ -189,6 +205,10 @@ if (!app.requestSingleInstanceLock()) {
       // A malformed time would make the API refuse the whole batch, with the other events in it.
       const at = typeof report.at === 'string' && !Number.isNaN(Date.parse(report.at)) ? report.at : new Date().toISOString()
       return monitor.recordCamera(report.type, at, report.data, validPhoto)
+    })
+    handle('ide:authorize', (_event, path: string, token: string) => {
+      if (!examRunning() || !api.baseUrl || typeof path !== 'string' || typeof token !== 'string') throw new Error('No exam is running.')
+      return ide.authorize(api.baseUrl, path, token)
     })
     handle('app:quit', () => {
       if (examRunning()) {

@@ -24,6 +24,7 @@ const bridge: SecureClientBridge = {
   cameraEvent: (event: CameraReport, photo?: Uint8Array) => invoke('proctoring:camera', event, photo),
   onProctorMessage: (listener: (message: ProctorMessage) => void) => subscribe('proctor:message', listener),
   uploadCheckInPhoto: (purpose: 'SELFIE' | 'ID_CARD', photo: Uint8Array) => invoke('checkin:photo', purpose, photo),
+  authorizeWorkspace: (path: string, token: string) => invoke('ide:authorize', path, token),
   quit: () => invoke('app:quit'),
 }
 

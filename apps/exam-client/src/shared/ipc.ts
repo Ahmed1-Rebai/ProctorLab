@@ -62,6 +62,11 @@ export type SecureClientBridge = {
   onProctorMessage(listener: (message: ProctorMessage) => void): () => void
   /** Uploads a check-in photo; resolves with its evidence id. */
   uploadCheckInPhoto(purpose: 'SELFIE' | 'ID_CARD', photo: Uint8Array): Promise<string>
+  /**
+   * Lets the window show the candidate's workspace (/workspaces/<id>/ with its token, as the API
+   * returned them) and nothing else from the network. Resolves with the address of the frame.
+   */
+  authorizeWorkspace(path: string, token: string): Promise<string>
   /** Closes the Secure Client; refused while an exam is running. */
   quit(): Promise<void>
 }
@@ -70,4 +75,4 @@ export type SecureClientBridge = {
 export type Channel =
   | 'launch:state' | 'launch:changed' | 'api:request' | 'system:facts' | 'system:displays-changed' | 'app:quit'
   | 'exam:start' | 'exam:finish' | 'exam:close-refused' | 'monitor:state' | 'proctoring:camera' | 'checkin:photo'
-  | 'proctor:message'
+  | 'proctor:message' | 'ide:authorize'
