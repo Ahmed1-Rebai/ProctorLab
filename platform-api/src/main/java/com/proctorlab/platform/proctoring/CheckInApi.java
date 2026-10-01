@@ -56,7 +56,7 @@ public final class CheckInApi {
 
 	/** A check-in as the proctor reviews it; the photo links work for a few minutes. */
 	public record CheckInReview(UUID attemptId, String candidateId, @Nullable String name, @Nullable String email,
-			CheckInStatus status, Instant submittedAt, String selfieUrl, String idCardUrl, @Nullable Instant reviewedAt,
+			CheckInStatus status, Instant submittedAt, @Nullable String selfieUrl, @Nullable String idCardUrl, @Nullable Instant reviewedAt,
 			@Nullable String rejectReason) {
 	}
 

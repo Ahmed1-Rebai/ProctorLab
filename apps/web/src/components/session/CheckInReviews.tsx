@@ -55,11 +55,11 @@ function CheckInCard({ sessionId, checkIn }: { sessionId: string; checkIn: Check
         </div>
         <div className="grid grid-cols-2 gap-2">
           <figure className="space-y-1">
-            <img src={checkIn.selfieUrl} alt={`Selfie of ${checkIn.name ?? 'the candidate'}`} className="aspect-4/3 w-full rounded-md bg-muted object-cover" />
+            <Photo url={checkIn.selfieUrl} alt={`Selfie of ${checkIn.name ?? 'the candidate'}`} />
             <figcaption className="text-xs text-muted-foreground">Selfie</figcaption>
           </figure>
           <figure className="space-y-1">
-            <img src={checkIn.idCardUrl} alt={`Student ID of ${checkIn.name ?? 'the candidate'}`} className="aspect-4/3 w-full rounded-md bg-muted object-cover" />
+            <Photo url={checkIn.idCardUrl} alt={`Student ID of ${checkIn.name ?? 'the candidate'}`} />
             <figcaption className="text-xs text-muted-foreground">Student ID</figcaption>
           </figure>
         </div>
@@ -91,4 +91,16 @@ function CheckInCard({ sessionId, checkIn }: { sessionId: string; checkIn: Check
       </CardContent>
     </Card>
   )
+}
+
+/** A check-in photo, or a note when it was deleted after the retention period. */
+function Photo({ url, alt }: { url?: string | null; alt: string }) {
+  if (!url) {
+    return (
+      <div className="flex aspect-4/3 w-full items-center justify-center rounded-md bg-muted p-2 text-center text-xs text-muted-foreground">
+        Deleted after the retention period
+      </div>
+    )
+  }
+  return <img src={url} alt={alt} className="aspect-4/3 w-full rounded-md bg-muted object-cover" />
 }

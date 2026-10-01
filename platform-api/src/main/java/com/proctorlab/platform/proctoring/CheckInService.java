@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -127,7 +128,8 @@ public class CheckInService {
 			UserAccount person = people.get(row.candidateId());
 			return new CheckInReview(row.attemptId(), row.candidateId(), person == null ? null : person.getDisplayName(),
 					person == null ? null : person.getEmail(), row.status(), row.submittedAt().toInstant(),
-					storage.presignDownload(row.selfieKey(), VIEW_LIFETIME), storage.presignDownload(row.idCardKey(), VIEW_LIFETIME),
+					row.selfieKey() == null ? null : storage.presignDownload(row.selfieKey(), VIEW_LIFETIME),
+					row.idCardKey() == null ? null : storage.presignDownload(row.idCardKey(), VIEW_LIFETIME),
 					row.reviewedAt() == null ? null : row.reviewedAt().toInstant(), row.rejectReason());
 		}).toList();
 	}
@@ -179,8 +181,8 @@ public class CheckInService {
 		}
 	}
 
-	private record Row(UUID attemptId, String candidateId, CheckInStatus status, Timestamp submittedAt, String selfieKey,
-			String idCardKey, String calibration, Timestamp reviewedAt, String rejectReason) {
+	private record Row(UUID attemptId, String candidateId, CheckInStatus status, Timestamp submittedAt, @Nullable String selfieKey,
+			@Nullable String idCardKey, String calibration, Timestamp reviewedAt, String rejectReason) {
 	}
 
 	private static final String SELECT = """
@@ -188,8 +190,8 @@ public class CheckInService {
 			       c.submitted_at, s.object_key as selfie_key, i.object_key as id_key, c.calibration::text as calibration,
 			       c.reviewed_at, c.reject_reason
 			from checkins c
-			join evidence s on s.id = c.selfie_evidence_id
-			join evidence i on i.id = c.id_evidence_id
+			left join evidence s on s.id = c.selfie_evidence_id
+			left join evidence i on i.id = c.id_evidence_id
 			""";
 
 	private Optional<Row> find(UUID attemptId) {

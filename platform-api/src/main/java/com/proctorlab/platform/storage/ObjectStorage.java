@@ -29,6 +29,9 @@ public class ObjectStorage {
 	/** Evidence photos live under this prefix; the retention rule applies to it. */
 	static final String EVIDENCE_PREFIX = "evidence/";
 
+	/** The archives of candidates' workspaces (written by the Runner Node). */
+	static final String ARCHIVE_PREFIX = "workspaces/";
+
 	private final S3Presigner presigner;
 
 	private final S3Client s3;
@@ -55,6 +58,11 @@ public class ObjectStorage {
 			.putObjectRequest(PutObjectRequest.builder().bucket(bucket).key(key).contentType(contentType).contentLength(size).build()));
 		return new PresignedUpload(presigned.url().toString(),
 				Map.of("Content-Type", contentType, "Content-Length", Long.toString(size)), clock.instant().plus(lifetime));
+	}
+
+	/** Deletes the object; nothing happens when it is not there. */
+	public void delete(String key) {
+		s3.deleteObject(request -> request.bucket(bucket).key(key));
 	}
 
 	/** The object's content, or empty when there is none or it is bigger than {@code maxBytes}. */

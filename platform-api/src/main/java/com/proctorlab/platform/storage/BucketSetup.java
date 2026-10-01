@@ -64,16 +64,24 @@ class BucketSetup {
 			log.info("Created bucket {}", bucket);
 		}
 		int days = (int) Math.max(1, properties.evidenceRetention().toDays());
+		int archiveDays = (int) Math.max(1, properties.archiveRetention().toDays());
+		// The purge jobs delete them too: the rules are a second line, in case a job did not run.
 		s3.putBucketLifecycleConfiguration(request -> request.bucket(bucket).lifecycleConfiguration(BucketLifecycleConfiguration.builder()
 			.rules(LifecycleRule.builder()
 				.id("expire-evidence")
 				.filter(filter -> filter.prefix(ObjectStorage.EVIDENCE_PREFIX))
 				.status(ExpirationStatus.ENABLED)
 				.expiration(expiration -> expiration.days(days))
+				.build(),
+				LifecycleRule.builder()
+				.id("expire-workspace-archives")
+				.filter(filter -> filter.prefix(ObjectStorage.ARCHIVE_PREFIX))
+				.status(ExpirationStatus.ENABLED)
+				.expiration(expiration -> expiration.days(archiveDays))
 				.build())
 			.build()));
 		ready = true;
-		log.info("Bucket {} ready: evidence photos expire after {} days", bucket, days);
+		log.info("Bucket {} ready: evidence photos expire after {} days, workspace archives after {}", bucket, days, archiveDays);
 	}
 
 	boolean isReady() {

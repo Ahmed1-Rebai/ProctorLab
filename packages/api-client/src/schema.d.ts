@@ -1329,8 +1329,8 @@ export interface components {
             status: "PENDING" | "APPROVED" | "REJECTED";
             /** Format: date-time */
             submittedAt: string;
-            selfieUrl: string;
-            idCardUrl: string;
+            selfieUrl: string | null;
+            idCardUrl: string | null;
             /** Format: date-time */
             reviewedAt: string | null;
             rejectReason: string | null;
