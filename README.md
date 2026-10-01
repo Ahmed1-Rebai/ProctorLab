@@ -139,7 +139,8 @@ The API refuses to start them from a browser.
    screen is the same as in the web app.
 5. **During the exam** the window is locked down: full screen above other windows, hidden from screen capture
    (Windows and macOS), clipboard emptied, developer tools, reload, print and close shortcuts blocked, and closing
-   refused until the exam is submitted. Every 3 seconds the screens and running programs are checked again; a second
+   refused until the exam is submitted. (While the candidate's editor has the focus, the keys it needs go through:
+   Ctrl+S, Ctrl+P, Ctrl+W, F5, Ctrl+R; developer tools and closing stay blocked.) Every 3 seconds the screens and running programs are checked again; a second
    screen or a blocked program hides the questions until it is fixed (the timer keeps running).
 6. What happens is sent to the API in **signed batches**: each batch is numbered and signed with HMAC-SHA256, with a
    key the API derives for this attempt, and a batch goes out at least every 10 seconds as a heartbeat. The API
@@ -211,6 +212,66 @@ Under **Environments**, a teacher creates the environment candidates will code i
 
 A command the runner cannot read is retried, then moved to the `runner.commands.dead` queue (RabbitMQ console).
 The first build of a template downloads its base images (a few minutes); later builds reuse them.
+
+## Workspaces and the shared run pool
+
+A coding exam gives every candidate **their own VS Code** (code-server, in the environment's image, with no internet
+access) and a **Run** and a **Run tests** button next to it. The design goal is to share the machine instead of
+reserving a big slice of it for every candidate: a candidate types most of the time and compiles or runs tests only
+in short bursts, so a dedicated "1 CPU, 2 GB" container per candidate would sit idle almost all the exam.
+
+| | **Workspace** (one per candidate) | **Run sandbox** (shared pool) |
+|---|---|---|
+| What it is | the editor only: code-server | a throw-away container that runs `run.sh` or `test.sh` |
+| Lives for | the whole attempt | one run (a few seconds) |
+| CPU | no reservation, low weight (`cpu-shares 128`), at most 1 CPU | 1 CPU, taken from a pool of **N slots** (default 4) shared by everyone |
+| Memory | 1.5 GB ceiling, 384 MB soft reservation, grows only if used | 1 GB, plus a 256 MB RAM disk |
+| Network | a private Docker network with no route out and no DNS; only the gateway is attached | none |
+| Also | no capabilities, `no-new-privileges`, 512 processes | read-only root, no capabilities, 512 processes, 60 s limit, output cut at 64 KB |
+
+**Run.** The button asks the API (`POST /api/attempts/{id}/runs`), which records the run and sends it to RabbitMQ
+(through the outbox). The runner has one consumer per pool slot, so at most N sandboxes run at once; the other runs
+wait in the queue and cost nothing while they wait. A sandbox gets a **copy** of the candidate's files (so a run never
+changes the workspace, and a program that fills the disk only fills the RAM disk) and the output comes back to the
+page. A candidate has one run at a time and a 2-second pause between runs, and when 200 runs are already waiting the
+API answers 503 instead of letting the queue grow.
+
+**Lifecycle.**
+
+1. **Pre-warm**: 15 minutes before a session starts (or with **Start workspaces now** on the session page), the API
+   starts one workspace per invited candidate. A warm workspace is an idle editor, about 55 MB. When the candidate
+   opens the exam, they get a warm one at once (no container starts); otherwise one starts in about a second.
+   The API refuses what does not fit: inviting more candidates than the capacity, and pre-warming more workspaces than are free
+   (`proctorlab.workspaces.capacity`, default 30, `PROCTORLAB_WORKSPACES_CAPACITY`).
+2. **Open**: `POST /api/attempts/{id}/workspace` gives the workspace, `…/workspace/token` a short token (it expires at the
+   attempt's deadline). The page opens `/workspaces/{id}/` in a frame.
+3. **Gateway**: `edge-gateway` checks the token itself (HMAC-SHA256, shared secret, issuer, type, the workspace id
+   in the URL, expiry) and proxies HTTP and WebSocket to the container `ws-{id}` on its private network. The web app
+   keeps the token in an HttpOnly cookie for that workspace; the Secure Client's main process adds it to the editor's
+   requests itself, and cancels every other request of the window, so the page and the editor never see it.
+4. **Autosave**: every 5 minutes the workspace folder is archived (`.tar.gz`) to the object storage, as
+   `workspaces/{id}/latest.tar.gz`.
+5. **Freeze**: when the deadline passes, or the exam is submitted or ended, the runner **pauses** the container (nothing
+   can change), archives the folder as `workspaces/{id}/final.tar.gz`, then removes the container and its network. The
+   server's clock decides, whatever the candidate's computer says. A freeze that fails is tried again, and the container
+   stays paused, so nothing is lost.
+
+**Measured** on a 12-core, 46 GB laptop, 12 candidates, Java environment (real browsers, each with the Java language server running):
+
+| | dedicated 1 CPU / 2 GB each | this design |
+|---|---|---|
+| Pre-warming the whole class | 12 containers started | **12 workspaces warm in 3.2 s, 663 MB in total (55 MB each)** |
+| CPU reserved | 12 | **0** (the pool's 4 slots at most, only while code runs) |
+| Memory | 24 GB reserved | **about 0.9–1 GB per candidate who has a Java file open (language server), 0.35 GB with a plain editor**; nothing is reserved |
+| Everybody clicks "Run tests" at once | 12 builds in parallel on 12 CPUs, every candidate's editor slowed | **12 runs finished in 22.8 s, never more than 4 at once** (each took 6–9 s; the others waited 8 s on average, 16 s at most), editors untouched |
+
+The Java language server is by far the biggest memory user of an editor (about 0.65 GB of the 0.9 GB, with its heap
+limited to 320 MB). Plan the capacity with that figure: `capacity ≈ (RAM − pool slots × 1 GB − 4 GB) / 1 GB`.
+
+Known limits: workspaces have no disk quota yet (a candidate can fill the host's Docker disk from the terminal; the
+runs cannot), and an editor can reach the gateway's HTTP port on its private network (it needs a token for anything
+useful there). Both belong to the security week. Software WebGL is not enabled in the Secure Client: on a computer
+with no WebGL at all, the gaze calibration cannot start.
 
 ## Web app notes
 

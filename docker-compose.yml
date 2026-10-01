@@ -84,6 +84,10 @@ services:
       PROCTORLAB_STORAGE_ENDPOINT: http://object-storage:9000
       PROCTORLAB_STORAGE_PUBLICENDPOINT: http://localhost:9000
       SPRING_RABBITMQ_HOST: rabbitmq
+      # Workspaces are archived to the object storage this often (and when the exam ends).
+      PROCTORLAB_WORKSPACES_AUTOSAVEINTERVAL: ${PROCTORLAB_WORKSPACES_AUTOSAVEINTERVAL:-5m}
+      # How many workspaces (light IDE containers) may exist at once.
+      PROCTORLAB_WORKSPACES_CAPACITY: ${PROCTORLAB_WORKSPACES_CAPACITY:-30}
     depends_on:
       postgres:
         condition: service_healthy
@@ -102,6 +106,8 @@ services:
       args:
         MODULE: edge-gateway
     image: proctorlab/edge-gateway
+    # The runner connects this container to each workspace's private network, by this name.
+    container_name: proctorlab-gateway
     environment:
       PLATFORM_API_URL: http://platform-api:8080
     ports:
@@ -129,10 +135,17 @@ services:
       SPRING_RABBITMQ_HOST: rabbitmq
       # Images are pushed by the host's Docker Engine, which reaches the registry at localhost:5000.
       PROCTORLAB_RUNNER_REGISTRY: localhost:5000
+      # Workspaces get a private network with no way out; the gateway is attached to it to reach them.
+      PROCTORLAB_RUNNER_GATEWAYCONTAINER: proctorlab-gateway
+      # Workspace archives (autosave, final) go to the object storage.
+      PROCTORLAB_RUNNER_STORAGE_ENDPOINT: http://object-storage:9000
+      # Running code: this many sandboxes at the same time, shared by every candidate (the others wait in line).
+      PROCTORLAB_RUNNER_POOL_SLOTS: ${PROCTORLAB_RUNNER_POOL_SLOTS:-4}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
       - rabbitmq
+      - object-storage
 
   web:
     profiles: [app]
