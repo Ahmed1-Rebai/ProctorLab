@@ -21,6 +21,11 @@ import org.springframework.context.annotation.Configuration;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
+
 import com.proctorlab.contracts.Messaging;
 
 @Configuration
@@ -48,6 +53,18 @@ class RunnerConfig {
 		return new JacksonJsonMessageConverter(json, Messaging.TRUSTED_PACKAGE);
 	}
 
+	/** The object storage, for workspace archives. */
+	@Bean(destroyMethod = "close")
+	S3Client s3Client(RunnerProperties properties) {
+		RunnerProperties.Storage storage = properties.storage();
+		return S3Client.builder()
+			.endpointOverride(storage.endpoint())
+			.region(Region.of(storage.region()))
+			.credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(storage.accessKey(), storage.secretKey())))
+			.forcePathStyle(true)
+			.build();
+	}
+
 	@Bean
 	DirectExchange commands() {
 		return new DirectExchange(Messaging.COMMANDS);
@@ -63,12 +80,22 @@ class RunnerConfig {
 		return new DirectExchange(Messaging.EVENTS);
 	}
 
-	/** A command that keeps failing is moved to the dead-letter queue, for someone to look at. */
+	/** Builds: one at a time. A command that keeps failing is moved to the dead-letter queue, for someone to look at. */
 	@Bean
 	Queue commandsQueue() {
-		return QueueBuilder.durable(Messaging.COMMANDS_QUEUE)
-			.withArguments(Map.of("x-dead-letter-exchange", Messaging.DEAD_LETTERS, "x-dead-letter-routing-key", Messaging.BUILD))
-			.build();
+		return queue(Messaging.COMMANDS_QUEUE, Messaging.BUILD);
+	}
+
+	/** Provisioning, snapshots and freezing of workspaces: quick, so not stuck behind a build. */
+	@Bean
+	Queue workspacesQueue() {
+		return queue(Messaging.WORKSPACES_QUEUE, Messaging.WORKSPACE);
+	}
+
+	/** Runs wait here until a slot of the pool is free. */
+	@Bean
+	Queue runsQueue() {
+		return queue(Messaging.RUNS_QUEUE, Messaging.RUN);
 	}
 
 	@Bean
@@ -82,8 +109,34 @@ class RunnerConfig {
 	}
 
 	@Bean
-	Binding deadLettersBinding() {
+	Binding workspacesBinding() {
+		return BindingBuilder.bind(workspacesQueue()).to(commands()).with(Messaging.WORKSPACE);
+	}
+
+	@Bean
+	Binding runsBinding() {
+		return BindingBuilder.bind(runsQueue()).to(commands()).with(Messaging.RUN);
+	}
+
+	@Bean
+	Binding deadBuildsBinding() {
 		return BindingBuilder.bind(deadLettersQueue()).to(deadLetters()).with(Messaging.BUILD);
+	}
+
+	@Bean
+	Binding deadWorkspacesBinding() {
+		return BindingBuilder.bind(deadLettersQueue()).to(deadLetters()).with(Messaging.WORKSPACE);
+	}
+
+	@Bean
+	Binding deadRunsBinding() {
+		return BindingBuilder.bind(deadLettersQueue()).to(deadLetters()).with(Messaging.RUN);
+	}
+
+	private static Queue queue(String name, String key) {
+		return QueueBuilder.durable(name)
+			.withArguments(Map.of("x-dead-letter-exchange", Messaging.DEAD_LETTERS, "x-dead-letter-routing-key", key))
+			.build();
 	}
 
 }

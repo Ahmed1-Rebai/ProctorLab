@@ -1,12 +1,13 @@
 package com.proctorlab.contracts;
 
-import java.util.UUID;
-
 /** Something the Runner Node reports about a command. */
-public sealed interface RunnerEvent permits BuildLog, EnvironmentBuilt {
+public sealed interface RunnerEvent permits BuildLog, EnvironmentBuilt, WorkspaceReady, WorkspaceSnapshotted, WorkspaceFrozen,
+		WorkspaceFailed, RunStarted, RunFinished {
 
-	UUID buildId();
-
+	/** The institution the command came from; the API filters on it. */
 	String institutionId();
+
+	/** The routing key of this event on the events exchange. */
+	String route();
 
 }

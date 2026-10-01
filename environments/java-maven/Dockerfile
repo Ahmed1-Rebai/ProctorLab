@@ -9,8 +9,8 @@ COPY --from=maven /opt/java/openjdk /opt/java/openjdk
 COPY --from=maven /usr/share/maven /usr/share/maven
 RUN ln -s /usr/share/maven/bin/mvn /usr/local/bin/mvn
 ENV JAVA_HOME=/opt/java/openjdk PATH=/opt/java/openjdk/bin:$PATH
-COPY check.sh /opt/proctorlab/check.sh
-RUN chmod 755 /opt/proctorlab/check.sh
+COPY check.sh run.sh test.sh /opt/proctorlab/
+RUN chmod 755 /opt/proctorlab/check.sh /opt/proctorlab/run.sh /opt/proctorlab/test.sh
 
 USER coder
 COPY --chown=coder:coder workspace/ /home/coder/workspace/
@@ -20,8 +20,11 @@ RUN mvn -B -q dependency:go-offline \
  && mvn -B -q verify -Dmaven.test.failure.ignore=true \
  && mvn -B -q clean \
  && printf '<settings><offline>true</offline></settings>\n' > /home/coder/.m2/settings.xml
+# The Java language server is the biggest memory user of the editor (about 0.8 GB with its defaults), so
+# its JVM is kept small: the project of an exam is small. Building and testing are not done here but in
+# the shared pool.
 RUN code-server --install-extension redhat.java \
  && mkdir -p /home/coder/.local/share/code-server/User \
- && printf '{"workbench.startupEditor": "none", "security.workspace.trust.enabled": false, "telemetry.telemetryLevel": "off", "extensions.autoCheckUpdates": false, "extensions.autoUpdate": false, "java.configuration.updateBuildConfiguration": "automatic"}\n' \
+ && printf '{"workbench.startupEditor": "none", "security.workspace.trust.enabled": false, "telemetry.telemetryLevel": "off", "chat.disableAIFeatures": true, "workbench.secondarySideBar.defaultVisibility": "hidden", "extensions.autoCheckUpdates": false, "extensions.autoUpdate": false, "java.configuration.updateBuildConfiguration": "automatic", "java.jdt.ls.vmargs": "-XX:+UseSerialGC -Xms16m -Xmx320m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m -XX:TieredStopAtLevel=1 -Xss512k -Dsun.zip.disableMemoryMapping=true", "java.referencesCodeLens.enabled": false, "java.implementationsCodeLens.enabled": false, "java.import.gradle.enabled": false, "java.eclipse.downloadSources": false, "java.maven.downloadSources": false}\n' \
     > /home/coder/.local/share/code-server/User/settings.json
 ENTRYPOINT ["/usr/bin/entrypoint.sh", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-telemetry", "--disable-update-check", "--disable-workspace-trust", "/home/coder/workspace"]

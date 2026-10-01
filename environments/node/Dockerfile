@@ -8,14 +8,19 @@ COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
  && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
-COPY check.sh /opt/proctorlab/check.sh
-RUN chmod 755 /opt/proctorlab/check.sh
+COPY check.sh run.sh test.sh /opt/proctorlab/
+RUN chmod 755 /opt/proctorlab/check.sh /opt/proctorlab/run.sh /opt/proctorlab/test.sh
 
 USER coder
 COPY --chown=coder:coder workspace/ /home/coder/workspace/
 WORKDIR /home/coder/workspace
-RUN npm install --no-audit --no-fund && npm config set offline true
+# The packages are installed next to the workspace, not in it: Node finds them from there, and a
+# run only copies the candidate's files, not thousands of package files.
+RUN cp package.json /home/coder/package.json \
+ && cd /home/coder && npm install --no-audit --no-fund \
+ && rm -f /home/coder/package.json /home/coder/package-lock.json \
+ && npm config set offline true
 RUN mkdir -p /home/coder/.local/share/code-server/User \
- && printf '{"workbench.startupEditor": "none", "security.workspace.trust.enabled": false, "telemetry.telemetryLevel": "off", "extensions.autoCheckUpdates": false, "extensions.autoUpdate": false}\n' \
+ && printf '{"workbench.startupEditor": "none", "security.workspace.trust.enabled": false, "telemetry.telemetryLevel": "off", "chat.disableAIFeatures": true, "workbench.secondarySideBar.defaultVisibility": "hidden", "extensions.autoCheckUpdates": false, "extensions.autoUpdate": false}\n' \
     > /home/coder/.local/share/code-server/User/settings.json
 ENTRYPOINT ["/usr/bin/entrypoint.sh", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-telemetry", "--disable-update-check", "--disable-workspace-trust", "/home/coder/workspace"]

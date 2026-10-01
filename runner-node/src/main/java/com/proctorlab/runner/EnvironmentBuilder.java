@@ -1,5 +1,7 @@
 package com.proctorlab.runner;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -23,6 +25,8 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 
 import com.proctorlab.contracts.BuildEnvironment;
+import com.proctorlab.contracts.RunFinished;
+import com.proctorlab.contracts.RunKind;
 
 /**
  * Builds an environment image, pushes it to the registry, then checks it the way exams will run it:
@@ -44,10 +48,17 @@ class EnvironmentBuilder {
 
 	private final RunnerProperties properties;
 
-	EnvironmentBuilder(DockerClient docker, RabbitTemplate rabbit, RunnerProperties properties) {
+	private final SandboxRunner sandboxes;
+
+	private final DockerWorkspaces workspaces;
+
+	EnvironmentBuilder(DockerClient docker, RabbitTemplate rabbit, RunnerProperties properties, SandboxRunner sandboxes,
+			DockerWorkspaces workspaces) {
 		this.docker = docker;
 		this.rabbit = rabbit;
 		this.properties = properties;
+		this.sandboxes = sandboxes;
+		this.workspaces = workspaces;
 	}
 
 	void build(BuildEnvironment command) {
@@ -116,15 +127,20 @@ class EnvironmentBuilder {
 		}
 	}
 
-	private List<String> smokeTest(String image, String buildId, BuildReporter report) throws InterruptedException {
+	private List<String> smokeTest(String image, String buildId, BuildReporter report) throws InterruptedException, java.io.IOException {
 		String name = "proctorlab-check-" + buildId;
+		// The limits of a candidate's workspace: the smoke test checks the image under the same conditions.
+		RunnerProperties.Workspace limits = properties.workspace();
 		String container = docker.createContainerCmd(image)
 			.withName(name)
 			.withHostConfig(HostConfig.newHostConfig()
 				.withNetworkMode("none")
-				.withMemory(2L * 1024 * 1024 * 1024)
-				.withNanoCPUs(1_000_000_000L)
-				.withPidsLimit(512L)
+				.withMemory(limits.memory().toBytes())
+				.withMemorySwap(limits.memory().toBytes())
+				.withMemoryReservation(limits.memoryReservation().toBytes())
+				.withCpuShares(limits.cpuShares())
+				.withNanoCPUs((long) (limits.cpus() * 1_000_000_000L))
+				.withPidsLimit(limits.pids())
 				.withCapDrop(Capability.ALL)
 				.withSecurityOpts(List.of("no-new-privileges")))
 			.exec().getId();
@@ -138,13 +154,30 @@ class EnvironmentBuilder {
 				}
 				Thread.sleep(1000);
 			}
-			report.line("✓ code-server answers (no network, 1 CPU, 2 GB, no capabilities)");
+			report.line("✓ code-server answers (no network, " + limits.memory().toMegabytes() + " MB ceiling, no capabilities)");
 			int exit = exec(container, List.of(CHECK_SCRIPT), line -> report.line("  " + line));
 			if (exit != 0) {
 				throw new DockerClientException("The starter project does not build or test offline (check.sh exited with " + exit + ")");
 			}
 			report.line("✓ The starter project builds and its tests run offline");
-			return List.of("code-server answers without network", "the starter project builds and tests offline");
+			// The way candidates run code: a sandbox of the pool, filled with the workspace's files.
+			Path files = workspaces.tarToFile(name, properties.pool().maxInput().toBytes());
+			try {
+				for (RunKind kind : RunKind.values()) {
+					var result = sandboxes.execute(image, name + "-" + kind.name().toLowerCase(), files, kind, 120);
+					result.output().lines().filter(line -> !line.isBlank()).limit(12).forEach(line -> report.line("  " + line));
+					if (result.outcome() != RunFinished.Outcome.SUCCEEDED) {
+						throw new DockerClientException("A " + kind + " in a pool sandbox failed (" + result.outcome() + ", exit code "
+								+ result.exitCode() + (result.error() == null ? "" : ": " + result.error()) + ")");
+					}
+				}
+			}
+			finally {
+				Files.deleteIfExists(files);
+			}
+			report.line("✓ Run and Test work in a pool sandbox (read-only, no network, 1 CPU, 1 GB)");
+			return List.of("code-server answers without network", "the starter project builds and tests offline",
+					"Run and Test work in a pool sandbox");
 		}
 		finally {
 			try {

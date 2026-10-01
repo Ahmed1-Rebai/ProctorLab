@@ -9,4 +9,10 @@ import java.util.UUID;
  */
 public record BuildEnvironment(UUID buildId, UUID environmentId, String institutionId, Template template,
 		Map<String, String> files, String image) implements RunnerCommand {
+
+	@Override
+	public String route() {
+		return Messaging.BUILD;
+	}
+
 }

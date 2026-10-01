@@ -10,4 +10,10 @@ import java.util.UUID;
  */
 public record EnvironmentBuilt(UUID buildId, String institutionId, boolean succeeded, String image, String digest,
 		List<String> checks, String error) implements RunnerEvent {
+
+	@Override
+	public String route() {
+		return Messaging.BUILD;
+	}
+
 }

@@ -31,6 +31,8 @@
 		<springdoc.version>3.1.1</springdoc.version>
 		<aws-sdk.version>2.46.7</aws-sdk.version>
 		<docker-java.version>3.5.1</docker-java.version>
+		<!-- The version Spring Security brings to the API; the gateway verifies workspace tokens with it. -->
+		<nimbus-jose-jwt.version>10.9.1</nimbus-jose-jwt.version>
 	</properties>
 
 	<dependencyManagement>
