@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -79,8 +81,11 @@ public class GradingService {
 
 	private final Clock clock;
 
+	private final Timer gradingTime;
+
 	GradingService(GradingStore store, JdbcClient jdbc, JsonMapper json, ApplicationEventPublisher events, AttemptScores scores,
-			GradingProperties properties, EnvironmentCatalog environments, ExamService exams, ExamSessionService sessions, Clock clock) {
+			GradingProperties properties, EnvironmentCatalog environments, ExamService exams, ExamSessionService sessions, Clock clock,
+			MeterRegistry meters) {
 		this.store = store;
 		this.jdbc = jdbc;
 		this.json = json;
@@ -91,6 +96,8 @@ public class GradingService {
 		this.exams = exams;
 		this.sessions = sessions;
 		this.clock = clock;
+		this.gradingTime = Timer.builder("proctorlab.grading.duration").description("From a grading being asked for to its result")
+			.publishPercentileHistogram().register(meters);
 	}
 
 	// ── Before the exam: the hidden tests against the reference solution ──
@@ -279,6 +286,7 @@ public class GradingService {
 		if (!store.complete(row.id(), GradingStatus.GRADED, passed, total, points, error, logText, now, tests)) {
 			return;
 		}
+		gradingTime.record(java.time.Duration.between(row.queuedAt(), now));
 		if (row.kind() == GradingKind.ATTEMPT && !store.supersededByNewer(row)) {
 			scores.awardCoding(row.attemptId(), row.institutionId(), points);
 		}

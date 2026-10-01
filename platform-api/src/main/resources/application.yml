@@ -47,10 +47,19 @@ server:
   forward-headers-strategy: framework
 
 management:
+  server:
+    # The status and metrics endpoints are on their own port, which is neither published by Docker nor
+    # routed by the gateway: only what shares the Docker network (Prometheus, the health check) reaches it.
+    port: 8090
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
+  metrics:
+    distribution:
+      # Request times as histograms, for the p95 of the dashboards.
+      percentiles-histogram:
+        "[http.server.requests]": true
 
 springdoc:
   swagger-ui:
@@ -90,8 +99,12 @@ proctorlab:
     access-key: proctorlab
     secret-key: ${PROCTORLAB_STORAGE_SECRET_KEY:proctorlab-secret}
     bucket: proctorlab
-    # Evidence photos are deleted by the storage after this long.
+    # Photos (events and check-ins) are deleted after this long, by a job and by a lifecycle rule of the storage.
     evidence-retention: 30d
+    # The archives of candidates' workspaces (needed to grade again) are kept this long.
+    archive-retention: 180d
+    # How often the purge jobs run.
+    purge-interval: 1h
   workspaces:
     # Signs the tokens that open a workspace through the gateway (HMAC-SHA256, at least 32 bytes, Base64); the
     # gateway uses the same secret. Override in production.

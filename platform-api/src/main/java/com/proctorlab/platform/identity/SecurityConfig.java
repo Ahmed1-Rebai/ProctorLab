@@ -29,7 +29,7 @@ class SecurityConfig {
 	SecurityFilterChain apiSecurity(HttpSecurity http, BearerTokens bearerTokens) throws Exception {
 		http
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+				.requestMatchers("/actuator/health/**", "/actuator/prometheus", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 				// WebSocket handshakes carry no header: the token is checked on the STOMP CONNECT frame.
 				.requestMatchers("/ws", "/ws/**").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/client/tokens").permitAll()

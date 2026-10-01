@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -36,11 +37,14 @@ class EventLog {
 
 	private final ApplicationEventPublisher publisher;
 
-	EventLog(JdbcClient jdbc, JsonMapper json, ObjectStorage storage, ApplicationEventPublisher publisher) {
+	private final MeterRegistry meters;
+
+	EventLog(JdbcClient jdbc, JsonMapper json, ObjectStorage storage, ApplicationEventPublisher publisher, MeterRegistry meters) {
 		this.jdbc = jdbc;
 		this.json = json;
 		this.storage = storage;
 		this.publisher = publisher;
+		this.meters = meters;
 	}
 
 	void record(UUID attemptId, String institutionId, ProctoringEventType type, EventSource source, Instant occurredAt,
@@ -67,7 +71,8 @@ class EventLog {
 			.param("data", json.writeValueAsString(data))
 			.param("evidence", evidenceId)
 			.update();
-		publisher.publishEvent(new EventRecorded(id, attemptId, institutionId));
+		meters.counter("proctorlab.events", "type", type.name(), "severity", type.severity().name(), "source", source.name()).increment();
+		publisher.publishEvent(new EventRecorded(id, attemptId, institutionId, System.nanoTime()));
 	}
 
 	/** An attempt's events in the order they happened. */

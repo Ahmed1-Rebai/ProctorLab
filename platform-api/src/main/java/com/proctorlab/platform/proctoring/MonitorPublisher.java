@@ -4,6 +4,10 @@ import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
+import java.util.concurrent.TimeUnit;
+
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.springframework.messaging.simp.SimpMessageSendingOperations;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -25,15 +29,21 @@ class MonitorPublisher {
 
 	private final Clock clock;
 
-	MonitorPublisher(SimpMessageSendingOperations messaging, MonitorQueries queries, Clock clock) {
+	/** From an event being stored to the update being sent to the dashboards watching its session. */
+	private final Timer latency;
+
+	MonitorPublisher(SimpMessageSendingOperations messaging, MonitorQueries queries, Clock clock, MeterRegistry meters) {
 		this.messaging = messaging;
 		this.queries = queries;
 		this.clock = clock;
+		this.latency = Timer.builder("proctorlab.alert.latency").description("From a proctoring event being stored to its update being sent to the dashboards")
+			.publishPercentileHistogram().register(meters);
 	}
 
 	@TransactionalEventListener(fallbackExecution = true)
 	void on(EventRecorded event) {
 		publish(event.attemptId(), event.institutionId(), List.of(event.eventId()));
+		latency.record(System.nanoTime() - event.recordedNanos(), TimeUnit.NANOSECONDS);
 	}
 
 	@TransactionalEventListener(fallbackExecution = true)
