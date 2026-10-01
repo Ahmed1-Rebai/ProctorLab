@@ -26,3 +26,15 @@ built; exam workspaces run with no network. The editor's AI chat is turned off i
 
 The Runner Node packs this directory into its jar and builds `environments/<template>` with the
 teacher's files copied over `workspace/`.
+
+## Examples for the grading
+
+Each template has an `example/` directory: `hidden/` holds hidden tests of the "extend the calculator" exam and
+`solution/` its reference solution (a Java, Python or Node project with ten tests; five programs for C++). The web app's
+**Use the example** button fills a coding task with them. They are packed into the API's jar, and are not part of the image.
+
+Grading runs `/opt/proctorlab/grade.sh` in a sandbox of the pool, after the candidate's files, the solution and the
+hidden tests were unpacked in the workspace folder (in that order, so the teacher's files win). It writes JUnit XML
+reports, which the runner reads. The script puts back the build file from the image (`pom.xml`, `package.json`), so a
+candidate cannot switch tests off, and for Java it only keeps the hidden tests. The C++ hidden tests are files named
+`hidden_*.cpp`, each a program that exits with 0 when it passes and is linked with the `calculator` library.

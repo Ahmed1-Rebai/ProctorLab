@@ -92,20 +92,31 @@ class SandboxRunner {
 	record Result(Outcome outcome, Integer exitCode, String output, boolean truncated, String error) {
 	}
 
+	/** What to run in a sandbox, and how. {@code prepare} is a shell command run before the files are unpacked. */
+	record Spec(String image, String name, Path input, String prepare, String script, Map<String, String> env, int timeoutSeconds,
+			long maxOutputBytes) {
+	}
+
 	/** Runs the script of {@code kind} on the candidate's files (a tar of the workspace folder) in a new sandbox. */
 	Result execute(String image, String name, Path input, RunKind kind, int timeoutSeconds) throws IOException, InterruptedException {
+		return execute(new Spec(image, name, input, "true", kind.script(), Map.of(), timeoutSeconds, properties.pool().maxOutput().toBytes()));
+	}
+
+	Result execute(Spec spec) throws IOException, InterruptedException {
 		RunnerProperties.Pool pool = properties.pool();
-		long size = Files.size(input);
+		long size = Files.size(spec.input());
 		// The files arrive on the standard input, exactly `size` bytes of tar: no end-of-file is needed.
-		String script = "head -c " + size + " | tar -x -C /home/coder --no-same-owner && cd " + DockerWorkspaces.FOLDER
-				+ " && exec " + kind.script() + " 2>&1";
-		String sandbox = docker.createContainerCmd(image)
-			.withName(name)
+		String script = "(" + spec.prepare() + ") && head -c " + size + " | tar -xi -C /home/coder --no-same-owner && cd " + DockerWorkspaces.FOLDER
+				+ " && exec " + spec.script() + " 2>&1";
+		List<String> env = new java.util.ArrayList<>(List.of("HOME=/home/coder", "CI=true", "PYTHONDONTWRITEBYTECODE=1", "TERM=dumb"));
+		spec.env().forEach((name, value) -> env.add(name + "=" + value));
+		String sandbox = docker.createContainerCmd(spec.image())
+			.withName(spec.name())
 			.withLabels(Map.of("proctorlab.role", "sandbox"))
 			.withEntrypoint("/bin/sh", "-c")
 			.withCmd(script)
 			.withWorkingDir("/home/coder")
-			.withEnv("HOME=/home/coder", "CI=true", "PYTHONDONTWRITEBYTECODE=1", "TERM=dumb")
+			.withEnv(env)
 			.withStdinOpen(true).withStdInOnce(true).withAttachStdin(true).withAttachStdout(true).withAttachStderr(true)
 			.withHostConfig(HostConfig.newHostConfig()
 				.withNetworkMode("none")
@@ -120,8 +131,9 @@ class SandboxRunner {
 				.withCapDrop(Capability.ALL)
 				.withSecurityOpts(List.of("no-new-privileges")))
 			.exec().getId();
-		Capture output = new Capture((int) pool.maxOutput().toBytes());
-		try (InputStream stdin = Files.newInputStream(input)) {
+		Capture output = new Capture((int) spec.maxOutputBytes());
+		int timeoutSeconds = spec.timeoutSeconds();
+		try (InputStream stdin = Files.newInputStream(spec.input())) {
 			ResultCallback.Adapter<Frame> attached = docker.attachContainerCmd(sandbox)
 				.withStdIn(stdin).withStdOut(true).withStdErr(true).withFollowStream(true)
 				.exec(new ResultCallback.Adapter<>() {

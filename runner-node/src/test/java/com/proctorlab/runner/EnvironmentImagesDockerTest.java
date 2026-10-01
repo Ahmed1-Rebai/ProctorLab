@@ -99,6 +99,53 @@ class EnvironmentImagesDockerTest {
 		}
 	}
 
+	/** The example exam of each template: its hidden tests and reference solution (ten tests, five for C++). */
+	@ParameterizedTest(name = "grading {0}")
+	@CsvSource({ "java-maven, 10, Calculator.java", "python, 10, calculator.py", "node, 10, calculator.js", "cpp, 5, calculator.cpp" })
+	void hiddenTestsGradeAReferenceSolutionAndABrokenOne(String template, int total, String solutionFile) throws Exception {
+		String image = imageOf(template);
+		java.util.Map<String, String> hidden = files(template, "hidden");
+		java.util.Map<String, String> solution = files(template, "solution");
+		var grader = new GradeRunner(sandboxes, null, null, properties);
+
+		// The reference solution passes every hidden test, starting from the starter project.
+		var reference = grader.run(new com.proctorlab.contracts.GradeCode(UUID.randomUUID(), "school", image, null, true, solution, hidden, 240));
+		assertThat(reference.outcome()).as(reference.log()).isEqualTo(Outcome.SUCCEEDED);
+		assertThat(reference.tests()).as(reference.log()).hasSize(total);
+		assertThat(reference.tests()).allSatisfy(test -> assertThat(test.status()).as(test.name() + ": " + test.message()).isEqualTo(com.proctorlab.contracts.TestResult.Status.PASSED));
+
+		// The same, with two functions that do not work: those tests fail, the others pass.
+		java.util.Map<String, String> broken = new java.util.HashMap<>(solution);
+		String path = solution.keySet().iterator().next();
+		String code = solution.get(path);
+		broken.put(path, switch (template) {
+			case "java-maven" -> code.replace("return a >= b ? a : b;", "return a;").replace("return result;", "return 0;");
+			case "python" -> code.replace("return a if a >= b else b", "return a").replace("    return result", "    return 0");
+			case "node" -> code.replace("(a >= b ? a : b)", "a").replace("return result", "return 0");
+			default -> code.replace("a >= b ? a : b", "a").replace("a * b", "0");
+		});
+		var partial = grader.run(new com.proctorlab.contracts.GradeCode(UUID.randomUUID(), "school", image, null, true, broken, hidden, 240));
+		long passed = partial.tests().stream().filter(test -> test.status() == com.proctorlab.contracts.TestResult.Status.PASSED).count();
+		assertThat(partial.tests()).as(partial.log()).hasSize(total);
+		assertThat(passed).as(partial.tests().toString()).isEqualTo(total - 2);
+
+		// Without a solution the starter has no such functions: nothing builds (Java, C++) or the tests fail.
+		var starter = grader.run(new com.proctorlab.contracts.GradeCode(UUID.randomUUID(), "school", image, null, true, java.util.Map.of(), hidden, 240));
+		assertThat(starter.outcome()).isEqualTo(Outcome.SUCCEEDED);
+		assertThat(starter.tests().stream().filter(test -> test.status() == com.proctorlab.contracts.TestResult.Status.PASSED).count()).isLessThan(total);
+	}
+
+	private static java.util.Map<String, String> files(String template, String kind) throws java.io.IOException {
+		Path root = Path.of("..", "environments", template, "example", kind);
+		try (var paths = Files.walk(root)) {
+			java.util.Map<String, String> files = new java.util.TreeMap<>();
+			for (Path file : (Iterable<Path>) paths.filter(Files::isRegularFile)::iterator) {
+				files.put(root.relativize(file).toString(), Files.readString(file));
+			}
+			return files;
+		}
+	}
+
 	private static String imageOf(String template) {
 		for (String entry : System.getenv("PROCTORLAB_TEST_IMAGES").split(",")) {
 			if (entry.startsWith(template + "=")) {

@@ -33,6 +33,8 @@
 		<docker-java.version>3.5.1</docker-java.version>
 		<!-- The version Spring Security brings to the API; the gateway verifies workspace tokens with it. -->
 		<nimbus-jose-jwt.version>10.9.1</nimbus-jose-jwt.version>
+		<!-- Reads and writes the tar archives of candidates' workspaces. -->
+		<commons-compress.version>1.28.0</commons-compress.version>
 	</properties>
 
 	<dependencyManagement>

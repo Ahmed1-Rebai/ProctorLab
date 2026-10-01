@@ -38,6 +38,12 @@
 			<groupId>com.github.docker-java</groupId>
 			<artifactId>docker-java-transport-httpclient5</artifactId>
 		</dependency>
+		<!-- Builds the tar a grading sandbox receives: the candidate's files, then the teacher's. -->
+		<dependency>
+			<groupId>org.apache.commons</groupId>
+			<artifactId>commons-compress</artifactId>
+			<version>${commons-compress.version}</version>
+		</dependency>
 		<!-- Workspace archives go to the object storage (RustFS). -->
 		<dependency>
 			<groupId>software.amazon.awssdk</groupId>
@@ -68,6 +74,8 @@
 				<targetPath>environments</targetPath>
 				<excludes>
 					<exclude>README.md</exclude>
+					<!-- Examples for the teacher's web page, served by the API; not part of an image. -->
+					<exclude>*/example/**</exclude>
 				</excludes>
 			</resource>
 		</resources>

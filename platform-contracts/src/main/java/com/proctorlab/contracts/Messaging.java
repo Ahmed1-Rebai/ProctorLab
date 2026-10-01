@@ -39,11 +39,17 @@ public final class Messaging {
 	/** The API's queue for what the runner reports about workspaces and runs. */
 	public static final String API_WORKSPACE_EVENTS_QUEUE = "api.workspace-events";
 
+	/** The API's queue for what the runner reports about grading. */
+	public static final String API_GRADING_EVENTS_QUEUE = "api.grading-events";
+
 	public static final String BUILD = "build";
 
 	public static final String WORKSPACE = "workspace";
 
 	public static final String RUN = "run";
+
+	/** What the runner reports about grading (GradeFinished). */
+	public static final String GRADE = "grade";
 
 	/** Only these classes are read from messages. */
 	public static final String TRUSTED_PACKAGE = "com.proctorlab.contracts";
