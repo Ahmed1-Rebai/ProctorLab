@@ -1,4 +1,5 @@
 export * from './client'
 export * from './context'
 export * from './attempts'
+export * from './workspaces'
 export type { components, paths } from './schema'

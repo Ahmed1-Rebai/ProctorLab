@@ -391,3 +391,31 @@ export function useEnvironmentMutations(id?: string) {
     }),
   }
 }
+
+// ── Workspaces of a session (teacher) ────────────────────────────────────
+
+export type SessionWorkspaces = Schemas['SessionWorkspaces']
+export type PrewarmView = Schemas['PrewarmView']
+export type Coding = Schemas['Coding']
+
+const workspaceKeys = {
+  session: (sessionId: string) => ['sessions', sessionId, 'workspaces'] as const,
+}
+
+/** How many workspaces are warm, starting, in use or closed for the session, and the capacity left. */
+export function useSessionWorkspaces(sessionId: string, enabled: boolean, live: boolean) {
+  return useQuery({
+    queryKey: workspaceKeys.session(sessionId),
+    enabled,
+    queryFn: async () => unwrap(await api.GET('/api/sessions/{id}/workspaces', { params: { path: { id: sessionId } } })),
+    refetchInterval: live ? 3000 : false,
+  })
+}
+
+export function usePrewarm(sessionId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/sessions/{id}/prewarm', { params: { path: { id: sessionId } } })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: workspaceKeys.session(sessionId) }),
+  })
+}

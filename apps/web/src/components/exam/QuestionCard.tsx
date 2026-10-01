@@ -1,5 +1,5 @@
-import { CheckIcon, PencilIcon, Trash2Icon } from 'lucide-react'
-import type { ItemView } from '@/api/queries'
+import { CheckIcon, CodeXmlIcon, PencilIcon, Trash2Icon } from 'lucide-react'
+import { useEnvironments, type ItemView } from '@/api/queries'
 import { formatPoints } from '@/components/format'
 import { Badge } from '@proctorlab/ui/components/badge'
 import { Button } from '@proctorlab/ui/components/button'
@@ -9,16 +9,26 @@ import { cn } from '@proctorlab/ui/lib/utils'
 type Props = { item: ItemView; onEdit: () => void; onDelete: () => void; deleting: boolean }
 
 export function QuestionCard({ item, onEdit, onDelete, deleting }: Props) {
-  const { prompt, options, multipleAnswers } = item.content
+  const environments = useEnvironments()
+  const content = item.content
+  const options = content.type === 'MCQ' ? content.options : []
+  const multipleAnswers = content.type === 'MCQ' && content.multipleAnswers
+  const environment = content.type === 'CODING' ? environments.data?.find((e) => e.id === content.environmentId) : undefined
   return (
     <article className="space-y-4 rounded-xl border bg-card p-5 shadow-xs">
       <header className="flex items-start gap-4">
         <span className="grid size-7 shrink-0 place-items-center rounded-md bg-accent text-sm font-semibold">
           {item.position + 1}
         </span>
-        <p className="flex-1 font-medium whitespace-pre-line">{prompt}</p>
+        <p className="flex-1 font-medium whitespace-pre-line">{content.prompt}</p>
         <Badge variant="secondary">{formatPoints(item.points)}</Badge>
       </header>
+      {content.type === 'CODING' && (
+        <p className="flex items-center gap-2 pl-11 text-sm text-muted-foreground">
+          <CodeXmlIcon className="size-4" /> Coding task in {environment ? <strong className="font-medium text-foreground">{environment.name}</strong> : 'an environment'}
+          · graded automatically once the exam is over
+        </p>
+      )}
       <ul className="grid gap-2 pl-11 sm:grid-cols-2">
         {options.map((option) => (
           <li key={option.id}
@@ -32,6 +42,7 @@ export function QuestionCard({ item, onEdit, onDelete, deleting }: Props) {
       </ul>
       <footer className="flex items-center gap-2 pl-11">
         {multipleAnswers && <Badge variant="outline">Several correct answers</Badge>}
+        {content.type === 'CODING' && <Badge variant="outline">Coding</Badge>}
         <div className="ml-auto flex gap-1">
           <Button variant="ghost" size="sm" onClick={onEdit}><PencilIcon /> Edit</Button>
           <ConfirmDelete title={`Delete question ${item.position + 1}?`}

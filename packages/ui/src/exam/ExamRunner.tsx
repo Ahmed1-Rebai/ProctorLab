@@ -15,6 +15,7 @@ import { Card, CardContent } from '@proctorlab/ui/components/card'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { Progress } from '@proctorlab/ui/components/progress'
 import { Skeleton } from '@proctorlab/ui/components/skeleton'
+import { CodingWorkspace, type IdeUrl } from '@proctorlab/ui/exam/CodingWorkspace'
 import { QuestionField, type SaveState } from '@proctorlab/ui/exam/QuestionField'
 import { formatCountdown, formatDateTime, formatPoints, plural } from '@proctorlab/ui/lib/format'
 import { cn } from '@proctorlab/ui/lib/utils'
@@ -29,13 +30,15 @@ type Props = {
   exitAction: ReactNode
   /** Shown next to the timer, e.g. the Secure Client's monitoring status. */
   headerExtra?: ReactNode
+  /** How a coding task's IDE frame is addressed; the web app's default lets the gateway keep the token in a cookie. */
+  ideUrl?: IdeUrl
 }
 
 /**
  * Taking an exam: the questions, a countdown set by the server's clock, answers saved as they
  * change, and the score once submitted. Used by the web app and the Secure Client.
  */
-export function ExamRunner({ attemptId, exitAction, headerExtra }: Props) {
+export function ExamRunner({ attemptId, exitAction, headerExtra, ideUrl }: Props) {
   const { data: attempt, error, isPending, dataUpdatedAt } = useAttempt(attemptId)
 
   if (isPending) return <Skeleton className="h-96 w-full" />
@@ -50,10 +53,10 @@ export function ExamRunner({ attemptId, exitAction, headerExtra }: Props) {
   if (attempt.status === 'SUBMITTED' || attempt.status === 'TERMINATED') return <Submitted attempt={attempt} exitAction={exitAction} />
   // The server's clock decides: remember how far this computer's clock is from it.
   const clockOffset = Date.parse(attempt.serverTime) - dataUpdatedAt
-  return <InProgress key={attempt.id} attempt={attempt} clockOffset={clockOffset} headerExtra={headerExtra} />
+  return <InProgress key={attempt.id} attempt={attempt} clockOffset={clockOffset} headerExtra={headerExtra} ideUrl={ideUrl} />
 }
 
-function InProgress({ attempt, clockOffset, headerExtra }: { attempt: AttemptView; clockOffset: number; headerExtra: ReactNode }) {
+function InProgress({ attempt, clockOffset, headerExtra, ideUrl }: { attempt: AttemptView; clockOffset: number; headerExtra: ReactNode; ideUrl?: IdeUrl }) {
   const queryClient = useQueryClient()
   const save = useSaveAnswer(attempt.id)
   const submit = useSubmitAttempt(attempt.id)
@@ -64,7 +67,9 @@ function InProgress({ attempt, clockOffset, headerExtra }: { attempt: AttemptVie
 
   // Only running attempts get here, and they always have a deadline.
   const remaining = Date.parse(attempt.deadline ?? attempt.serverTime) - (now + clockOffset)
-  const answered = attempt.questions.filter((q) => (answers[q.id] ?? []).length > 0).length
+  // A coding task has no answer to select: its work is the workspace, saved by itself.
+  const choiceQuestions = attempt.questions.filter((q) => q.kind === 'MCQ')
+  const answered = choiceQuestions.filter((q) => (answers[q.id] ?? []).length > 0).length
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
@@ -102,7 +107,10 @@ function InProgress({ attempt, clockOffset, headerExtra }: { attempt: AttemptVie
         <div className="flex flex-wrap items-center gap-4">
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-lg font-semibold">{attempt.title}</h1>
-            <p className="text-xs text-muted-foreground">{answered} of {attempt.questions.length} answered · answers save automatically</p>
+            <p className="text-xs text-muted-foreground">
+              {choiceQuestions.length > 0 ? `${answered} of ${choiceQuestions.length} answered · ` : ''}
+              {choiceQuestions.length < attempt.questions.length ? 'your workspace and answers save automatically' : 'answers save automatically'}
+            </p>
           </div>
           {headerExtra}
           <div role="timer" aria-live="off"
@@ -118,8 +126,8 @@ function InProgress({ attempt, clockOffset, headerExtra }: { attempt: AttemptVie
               <AlertDialogHeader>
                 <AlertDialogTitle>Submit your exam?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  You answered {answered} of {plural(attempt.questions.length, 'question')}. After submitting you cannot change
-                  your answers.
+                  {choiceQuestions.length > 0 && <>You answered {answered} of {plural(choiceQuestions.length, 'question')}. </>}
+                  After submitting you cannot change your answers or your code.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -129,7 +137,7 @@ function InProgress({ attempt, clockOffset, headerExtra }: { attempt: AttemptVie
             </AlertDialogContent>
           </AlertDialog>
         </div>
-        <Progress value={(answered / Math.max(1, attempt.questions.length)) * 100} className="mt-3 h-1" />
+        <Progress value={(answered / Math.max(1, choiceQuestions.length)) * 100} className="mt-3 h-1" />
       </div>
 
       {attempt.instructions && (
@@ -137,7 +145,9 @@ function InProgress({ attempt, clockOffset, headerExtra }: { attempt: AttemptVie
       )}
       {submit.error && !(submit.error instanceof ApiError && submit.error.status === 409) && <ProblemMessage error={submit.error} />}
 
-      {attempt.questions.map((question, index) => (
+      {attempt.questions.map((question, index) => question.kind === 'CODING' ? (
+        <CodingWorkspace key={question.id} attemptId={attempt.id} question={question} number={index + 1} ideUrl={ideUrl} />
+      ) : (
         <QuestionField key={question.id} question={question} number={index + 1}
           selected={answers[question.id] ?? []} saveState={saveStates[question.id]}
           onChange={(selected) => change(question.id, selected)} />

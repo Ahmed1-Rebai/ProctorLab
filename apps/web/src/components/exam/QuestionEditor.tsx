@@ -13,7 +13,7 @@ type Option = MultipleChoice['options'][number]
 const LETTERS = 'abcdefghij'
 const MAX_OPTIONS = 10
 
-const blank = (): ItemRequest => ({
+const blank = (): { points: number; content: MultipleChoice } => ({
   points: 1,
   content: {
     type: 'MCQ',
@@ -38,7 +38,7 @@ type Props = {
 /** Writes or edits one multiple-choice question. */
 export function QuestionEditor({ initial, number, pending, error, onSave, onCancel }: Props) {
   const [points, setPoints] = useState(initial?.points ?? 1)
-  const [question, setQuestion] = useState<MultipleChoice>((initial ?? blank()).content)
+  const [question, setQuestion] = useState<MultipleChoice>(initial?.content.type === 'MCQ' ? initial.content : blank().content)
   const { prompt, options, multipleAnswers = false } = question
   const correctCount = options.filter((o) => o.correct).length
 

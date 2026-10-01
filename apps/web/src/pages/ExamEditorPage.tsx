@@ -1,8 +1,9 @@
-import { ChevronLeftIcon, ClockIcon, PencilIcon, PlusIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react'
+import { ChevronLeftIcon, ClockIcon, CodeXmlIcon, PencilIcon, PlusIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useDeleteExam, useExam, useItemMutations, useUpdateExam } from '@/api/queries'
+import { CodingEditor } from '@/components/exam/CodingEditor'
 import { ConfirmDelete } from '@/components/exam/ConfirmDelete'
 import { ExamForm } from '@/components/exam/ExamForm'
 import { QuestionCard } from '@/components/exam/QuestionCard'
@@ -15,7 +16,7 @@ import { Card, CardContent } from '@proctorlab/ui/components/card'
 import { Skeleton } from '@proctorlab/ui/components/skeleton'
 
 /** Which part of the page is being edited: the exam details, one question, or a new question. */
-type Editing = { kind: 'details' } | { kind: 'question'; id: string } | { kind: 'new-question' } | null
+type Editing = { kind: 'details' } | { kind: 'question'; id: string } | { kind: 'new-question' } | { kind: 'new-coding' } | null
 
 export function ExamEditorPage() {
   const { examId = '' } = useParams()
@@ -87,18 +88,26 @@ export function ExamEditorPage() {
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold">Questions</h2>
-        {exam.items.length === 0 && editing?.kind !== 'new-question' && (
+        {exam.items.length === 0 && editing?.kind !== 'new-question' && editing?.kind !== 'new-coding' && (
           <p className="rounded-xl border border-dashed bg-card p-8 text-center text-muted-foreground">
             No questions yet. Add the first one below.
           </p>
         )}
         {exam.items.map((item) =>
           editing?.kind === 'question' && editing.id === item.id ? (
-            <QuestionEditor key={item.id} number={item.position + 1} initial={{ points: item.points, content: item.content }}
-              pending={items.update.isPending} error={items.update.error} onCancel={stopEditing}
-              onSave={(body) => items.update.mutate({ itemId: item.id, body }, {
-                onSuccess: () => { toast.success('Question saved'); stopEditing() },
-              })} />
+            item.content.type === 'CODING' ? (
+              <CodingEditor key={item.id} number={item.position + 1} initial={{ points: item.points, content: item.content }}
+                pending={items.update.isPending} error={items.update.error} onCancel={stopEditing}
+                onSave={(body) => items.update.mutate({ itemId: item.id, body }, {
+                  onSuccess: () => { toast.success('Coding task saved'); stopEditing() },
+                })} />
+            ) : (
+              <QuestionEditor key={item.id} number={item.position + 1} initial={{ points: item.points, content: item.content }}
+                pending={items.update.isPending} error={items.update.error} onCancel={stopEditing}
+                onSave={(body) => items.update.mutate({ itemId: item.id, body }, {
+                  onSuccess: () => { toast.success('Question saved'); stopEditing() },
+                })} />
+            )
           ) : (
             <QuestionCard key={item.id} item={item} deleting={items.remove.isPending}
               onEdit={() => setEditing({ kind: 'question', id: item.id })}
@@ -114,8 +123,21 @@ export function ExamEditorPage() {
             onSave={(body) => items.add.mutate(body, {
               onSuccess: () => { toast.success('Question added'); stopEditing() },
             })} />
+        ) : editing?.kind === 'new-coding' ? (
+          <CodingEditor number={exam.items.length + 1} pending={items.add.isPending} error={items.add.error}
+            onCancel={stopEditing}
+            onSave={(body) => items.add.mutate(body, {
+              onSuccess: () => { toast.success('Coding task added'); stopEditing() },
+            })} />
         ) : (
-          <Button variant="outline" onClick={() => setEditing({ kind: 'new-question' })}><PlusIcon /> Add question</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setEditing({ kind: 'new-question' })}><PlusIcon /> Add question</Button>
+            <Button variant="outline" onClick={() => setEditing({ kind: 'new-coding' })}
+              disabled={exam.items.some((item) => item.content.type === 'CODING')}
+              title={exam.items.some((item) => item.content.type === 'CODING') ? 'An exam has one coding task' : undefined}>
+              <CodeXmlIcon /> Add coding task
+            </Button>
+          </div>
         )}
       </section>
 

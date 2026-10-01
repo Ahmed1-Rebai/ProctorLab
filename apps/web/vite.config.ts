@@ -15,6 +15,8 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:8000',
       '/ws': { target: 'http://localhost:8000', ws: true },
+      // Candidates' workspaces (VS Code in the browser), through the gateway.
+      '/workspaces': { target: 'http://localhost:8000', ws: true },
     },
   },
 })

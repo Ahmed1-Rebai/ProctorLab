@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{id}/prewarm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["prewarm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{id}/launch-ticket": {
         parameters: {
             query?: never;
@@ -260,6 +276,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attempts/{id}/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workspace"];
+        put?: never;
+        post: operations["open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attempts/{id}/workspace/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["token_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/attempts/{id}/terminate": {
         parameters: {
             query?: never;
@@ -286,6 +334,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["submit_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attempts/{id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["runs"];
+        put?: never;
+        post: operations["run"];
         delete?: never;
         options?: never;
         head?: never;
@@ -404,6 +468,22 @@ export interface paths {
         patch: operations["review"];
         trace?: never;
     };
+    "/api/workspaces/capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["capacity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{id}": {
         parameters: {
             query?: never;
@@ -415,6 +495,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["delete_2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{id}/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -459,7 +555,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["forSession"];
+        get: operations["forSession_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -564,6 +660,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attempts/{id}/runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["run_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{id}/candidates/{email}": {
         parameters: {
             query?: never;
@@ -592,6 +704,18 @@ export interface components {
             /** @enum {string} */
             securityLevel: "BROWSER" | "SECURE_CLIENT";
         };
+        Coding: Omit<components["schemas"]["ItemContent"], "type"> & {
+            prompt: string;
+            /** Format: uuid */
+            environmentId: string;
+            image?: string | null;
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "CODING";
+        };
         ExamDetails: {
             /** Format: uuid */
             id: string;
@@ -617,7 +741,7 @@ export interface components {
             /** Format: int32 */
             position: number;
             points: number;
-            content: components["schemas"]["MultipleChoice"];
+            content: components["schemas"]["Coding"] | components["schemas"]["MultipleChoice"];
         };
         MultipleChoice: Omit<components["schemas"]["ItemContent"], "type"> & {
             prompt: string;
@@ -637,7 +761,7 @@ export interface components {
         };
         ItemRequest: {
             points: number;
-            content: components["schemas"]["MultipleChoice"];
+            content: components["schemas"]["Coding"] | components["schemas"]["MultipleChoice"];
         };
         EnvironmentRequest: {
             name: string;
@@ -749,9 +873,26 @@ export interface components {
             /** Format: int32 */
             position: number;
             points: number;
+            /** @enum {string} */
+            kind: "MCQ" | "CODING";
             prompt: string;
             multipleAnswers: boolean;
             options: components["schemas"]["Choice"][];
+        };
+        Capacity: {
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            used: number;
+        };
+        PrewarmView: {
+            /** Format: int32 */
+            needed: number;
+            /** Format: int32 */
+            alreadyWarm: number;
+            /** Format: int32 */
+            created: number;
+            capacity: components["schemas"]["Capacity"];
         };
         LaunchTicket: {
             ticket: string;
@@ -823,6 +964,22 @@ export interface components {
             camera: boolean;
             microphone: boolean;
         };
+        WorkspaceView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "PROVISIONING" | "WARM" | "READY" | "FREEZING" | "FROZEN" | "FAILED" | "REMOVED";
+            path: string | null;
+            error: string | null;
+            /** Format: date-time */
+            lastSavedAt: string | null;
+        };
+        WorkspaceToken: {
+            token: string;
+            path: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         TerminateRequest: {
             reason: string;
         };
@@ -836,6 +993,32 @@ export interface components {
             text: string;
             /** Format: date-time */
             sentAt: string;
+        };
+        RunRequest: {
+            /** @enum {string} */
+            kind: "RUN" | "TEST";
+        };
+        RunView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "RUN" | "TEST";
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "TIMED_OUT" | "OUT_OF_MEMORY" | "ERROR";
+            /** Format: date-time */
+            queuedAt: string;
+            /** Format: date-time */
+            startedAt: string | null;
+            /** Format: date-time */
+            finishedAt: string | null;
+            /** Format: int32 */
+            exitCode: number | null;
+            truncated: boolean;
+            error: string | null;
+            /** Format: int64 */
+            queuedMillis: number | null;
+            /** Format: int64 */
+            runMillis: number | null;
         };
         MonitoringSession: {
             /** Format: int32 */
@@ -920,6 +1103,25 @@ export interface components {
             evidenceUrl: string | null;
             /** @enum {string} */
             review: "PENDING" | "CONFIRMED" | "DISMISSED";
+        };
+        SessionWorkspaces: {
+            coding: boolean;
+            image: string | null;
+            /** Format: int32 */
+            invited: number;
+            /** Format: int32 */
+            warm: number;
+            /** Format: int32 */
+            provisioning: number;
+            /** Format: int32 */
+            inUse: number;
+            /** Format: int32 */
+            frozen: number;
+            /** Format: int32 */
+            failed: number;
+            capacity: components["schemas"]["Capacity"];
+            /** Format: date-time */
+            prewarmedAt: string | null;
         };
         ResultRow: {
             /** Format: uuid */
@@ -1070,6 +1272,10 @@ export interface components {
             candidateName: string;
             candidateEmail: string;
             blockedApps: string[];
+        };
+        RunDetails: {
+            run: components["schemas"]["RunView"];
+            output: string;
         };
         EventView: {
             /** Format: uuid */
@@ -1388,6 +1594,28 @@ export interface operations {
             };
         };
     };
+    prewarm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PrewarmView"];
+                };
+            };
+        };
+    };
     launchTicket: {
         parameters: {
             query?: never;
@@ -1697,6 +1925,72 @@ export interface operations {
             };
         };
     };
+    workspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspaceView"];
+                };
+            };
+        };
+    };
+    open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspaceView"];
+                };
+            };
+        };
+    };
+    token_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkspaceToken"];
+                };
+            };
+        };
+    };
     terminate: {
         parameters: {
             query?: never;
@@ -1741,6 +2035,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AttemptView"];
+                };
+            };
+        };
+    };
+    runs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RunView"][];
+                };
+            };
+        };
+    };
+    run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RunView"];
                 };
             };
         };
@@ -1961,6 +2303,26 @@ export interface operations {
             };
         };
     };
+    capacity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Capacity"];
+                };
+            };
+        };
+    };
     details: {
         parameters: {
             query?: never;
@@ -2000,6 +2362,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    forSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionWorkspaces"];
+                };
             };
         };
     };
@@ -2050,7 +2434,7 @@ export interface operations {
             };
         };
     };
-    forSession: {
+    forSession_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2193,6 +2577,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AttemptView"];
+                };
+            };
+        };
+    };
+    run_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RunDetails"];
                 };
             };
         };

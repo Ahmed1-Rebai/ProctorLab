@@ -8,6 +8,7 @@ import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { CheckInReviews } from '@/components/session/CheckInReviews'
 import { InviteCandidates } from '@/components/session/InviteCandidates'
 import { ResultsTable } from '@/components/session/ResultsTable'
+import { Workspaces } from '@/components/session/Workspaces'
 import { Badge } from '@proctorlab/ui/components/badge'
 import { Button } from '@proctorlab/ui/components/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@proctorlab/ui/components/card'
@@ -88,6 +89,8 @@ export function SessionPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Workspaces sessionId={session.id} live={session.status !== 'CLOSED'} canPrewarm={session.status !== 'CLOSED'} />
 
       <CheckInReviews sessionId={session.id} live={session.status === 'OPEN'} />
 
