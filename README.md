@@ -273,6 +273,39 @@ runs cannot), and an editor can reach the gateway's HTTP port on its private net
 useful there). Both belong to the security week. Software WebGL is not enabled in the Secure Client: on a computer
 with no WebGL at all, the gaze calibration cannot start.
 
+## Automatic grading
+
+A coding task is graded by **hidden tests** the teacher writes: files that are copied into the candidate's project after
+the exam, never before, and never shown to candidates.
+
+1. **Writing them.** In the exam editor, a coding task has *hidden tests* and a *reference solution* (files with their path in
+   the project). **Use the example** fills both for the template. The tests must be able to pass: **Check the hidden tests**
+   runs them against the solution, starting from the starter project, in a sandbox of the shared pool, and shows each
+   test's result. **A session cannot be scheduled** until every test passes with the solution for the very tests, solution
+   and environment build the session will keep; changing any of them makes the last check stale.
+2. **Right after the deadline.** The runner freezes the candidate's workspace and stores its archive (see above); the API
+   then sends a grading command, through the outbox. A pool sandbox, made from the same image, receives the candidate's
+   files and then the hidden tests (the teacher's files win), and runs the image's `grade.sh`, which writes **JUnit XML**
+   (Surefire, pytest, Node's test runner, CTest). The runner parses it and the API stores each test in `grading_results`.
+   The task's points are its points times the share of hidden tests that passed (8 of 10 passing is 8 of 10 points); the
+   candidate sees their score a few seconds after the deadline (16 s in the measured run).
+3. **When it goes wrong for the candidate**: the project does not build, a test hangs (limit 180 s) or uses too much
+   memory: every test counts as failed, with the reason. A candidate who never opened a workspace gets zero. **When it goes
+   wrong for the system** (the storage or the runner failed), nothing is judged: the grading is marked as failed to run,
+   the score stays pending, and the teacher grades again.
+4. **Reading the results.** The session page is the **gradebook**: status, tests passed, score, average, and a CSV
+   download (`GET /api/sessions/{id}/gradebook`, `Accept: text/csv`). **Review** opens a candidate: each test with its
+   message, and their final files against the starter project (a line diff, or the final file).
+5. **A hidden test was wrong?** Fix it in the exam, check it against the solution, then **Grade again** on the session:
+   every candidate is graded again with the fixed tests (the session keeps the old ones until then, so a running exam never
+   changes). The newest grading counts; one candidate can also be graded again from their review.
+
+Integrity: the sandbox only holds the candidate's files and the hidden tests, the solution never goes there, the
+templates put back the image's `pom.xml` / `package.json`, Java only runs the hidden test classes, and the grading script
+stops every process the candidate's code started before it prints the reports, which are only read after a final marker, so
+output of the candidate's code cannot pass for a report. A candidate who changes the report files from inside their own
+code is not prevented (the review screen shows their code against the starter, and the teacher decides).
+
 ## Web app notes
 
 - The theme and UI components are shared with the Secure Client in `packages/ui`. Add a [shadcn/ui](https://ui.shadcn.com)
