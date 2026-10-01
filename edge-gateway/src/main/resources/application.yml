@@ -5,12 +5,23 @@ spring:
     gateway:
       server:
         webflux:
+          httpclient:
+            websocket:
+              # VS Code sends whole files over its WebSocket.
+              max-frame-payload-length: 16777216
           routes:
             - id: platform-api
               # Inside Docker Compose the API is reached by its service name.
               uri: ${PLATFORM_API_URL:http://localhost:8080}
               predicates:
                 - Path=/api/**,/ws/**,/v3/api-docs/**,/swagger-ui/**,/swagger-ui.html
+
+proctorlab:
+  workspaces:
+    # Same secret as the API's: it signs the tokens that open a workspace. Override in production.
+    token-secret: ${PROCTORLAB_WORKSPACE_TOKEN_SECRET:ZGV2ZWxvcG1lbnQtb25seS13b3Jrc3BhY2Utc2VjcmV0LWNoYW5nZS1tZS1pbi1wcm9kdWN0aW9u}
+    # Each workspace is a container named ws-<id> that the runner connects to a network shared with this gateway.
+    upstream: ${PROCTORLAB_WORKSPACES_UPSTREAM:http://ws-{wid}:8080}
 
 server:
   port: 8000
