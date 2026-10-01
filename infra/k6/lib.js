@@ -7,8 +7,6 @@ export const RUN = JSON.parse(open('./run.json'))
 /** load001, load002 ... (the candidate accounts prepare.mjs made). */
 export const username = (i) => `load${String(i + 1).padStart(3, '0')}`
 
-const form = (body) => ({ headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, tags: { name: 'keycloak token' }, ...{ body } })
-
 /** A token for this account (the dev-cli client of the realm: password grant, for scripts only). */
 export function login(user) {
   const res = http.post(`${RUN.keycloak}/realms/proctorlab/protocol/openid-connect/token`,
@@ -31,9 +29,4 @@ export function api(token, method, path, body, name, expect = [200, 201, 202, 20
 export function must(res, what) {
   if (res.status < 200 || res.status >= 300) fail(`${what}: ${res.status} ${String(res.body).slice(0, 300)}`)
   return res.body ? res.json() : null
-}
-
-export const sleepMs = (ms) => {
-  // k6's sleep takes seconds
-  return ms / 1000
 }

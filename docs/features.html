@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ProctorLab Features</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* ProctorLab document system — shared by Papers 1–3 */
+:root{
+  --paper:#F3F5F9; --sheet:#FFFFFF; --sunk:#EBEFF5; --zone:#F7F9FC;
+  --ink:#0F172A; --ink-2:#465068; --ink-3:#77819A;
+  --rule:#D7DCE6; --rule-strong:#B6BFD0;
+  --brand:#2336B3; --brand-2:#3F55D9; --brand-soft:#E5E9FB; --on-brand:#FFFFFF;
+  --mark:#F7DE6E; --mark-ink:#0F172A;
+  --ok:#17784F; --ok-soft:#E1F2EA;
+  --warn:#A96200; --warn-soft:#FAEED7;
+  --risk:#BE2D38; --risk-soft:#FAE3E4;
+  --code-bg:#0E1526; --code-ink:#DCE3F0; --code-key:#9DB2FF; --code-str:#F2D479; --code-num:#7FD8B0; --code-com:#7F8AA3;
+  --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px -12px rgba(15,23,42,.18);
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media screen and (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0A0F1D; --sheet:#111829; --sunk:#0D1424; --zone:#0E1526;
+    --ink:#E6EAF3; --ink-2:#A6AFC4; --ink-3:#7A849B;
+    --rule:#232E46; --rule-strong:#35425F;
+    --brand:#93A4FF; --brand-2:#B3C0FF; --brand-soft:#1A2350; --on-brand:#0A0F1D;
+    --mark:#5A4C10; --mark-ink:#FFF3BF;
+    --ok:#4FC48D; --ok-soft:#0F2A1F;
+    --warn:#F1A640; --warn-soft:#2E2110;
+    --risk:#FF6E78; --risk-soft:#34151B;
+    --code-bg:#070B16;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0A0F1D; --sheet:#111829; --sunk:#0D1424; --zone:#0E1526;
+  --ink:#E6EAF3; --ink-2:#A6AFC4; --ink-3:#7A849B;
+  --rule:#232E46; --rule-strong:#35425F;
+  --brand:#93A4FF; --brand-2:#B3C0FF; --brand-soft:#1A2350; --on-brand:#0A0F1D;
+  --mark:#5A4C10; --mark-ink:#FFF3BF;
+  --ok:#4FC48D; --ok-soft:#0F2A1F;
+  --warn:#F1A640; --warn-soft:#2E2110;
+  --risk:#FF6E78; --risk-soft:#34151B;
+  --code-bg:#070B16;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--f-body); font-size:16.5px; line-height:1.62;
+  padding-inline:20px; padding-block:28px 64px;
+  font-feature-settings:"kern","liga";
+}
+a{color:var(--brand);text-underline-offset:.18em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:3px}
+.doc{max-width:1180px;margin-inline:auto;display:flex;flex-direction:column;gap:56px}
+.prose{max-width:74ch}
+p{margin:0}
+.stack{display:flex;flex-direction:column;gap:14px}
+.stack-lg{display:flex;flex-direction:column;gap:22px}
+strong{font-weight:600}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+:not(pre)>code{background:var(--sunk);border:1px solid var(--rule);border-radius:4px;padding:.05em .35em;white-space:nowrap}
+mark,.hl{background:linear-gradient(transparent 12%,var(--mark) 12%,var(--mark) 88%,transparent 88%);color:var(--mark-ink);padding:0 .12em}
+
+/* ── Cover sheet ─────────────────────────────── */
+.cover{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;box-shadow:var(--shadow);overflow:hidden}
+.cover-top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 28px;border-bottom:1px solid var(--rule);background:var(--zone)}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:750;font-size:18px;letter-spacing:.01em;color:var(--ink);font-stretch:108%}
+.brand svg{width:26px;height:26px;flex:none}
+.paper-no{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);display:flex;gap:18px;flex-wrap:wrap}
+.paper-no b{color:var(--ink);font-weight:500}
+.cover-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;padding:40px 28px 32px;align-items:start}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--brand)}
+h1{font-family:var(--f-display);font-weight:800;font-stretch:118%;font-size:clamp(2.3rem,5.2vw,3.9rem);line-height:1.02;letter-spacing:-.015em;margin:10px 0 18px;text-wrap:balance}
+.lede{font-size:clamp(1.05rem,1.6vw,1.22rem);line-height:1.55;color:var(--ink-2);max-width:62ch}
+.seal{width:132px;height:132px;color:var(--brand)}
+.fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--rule)}
+.field{padding:14px 28px 16px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:6px;min-width:0}
+.field:last-child{border-right:0}
+.field span{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.field b{font-family:var(--f-mono);font-weight:500;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+.boxes{display:flex;gap:3px}
+.boxes i{font-style:normal;width:22px;height:26px;border:1px solid var(--rule-strong);border-radius:2px;display:grid;place-items:center;font-family:var(--f-mono);font-size:13px;color:var(--ink);background:var(--sheet)}
+
+/* ── Contents ───────────────────────────────── */
+.toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 28px;padding:0;margin:0;list-style:none;border-top:1px solid var(--rule)}
+.toc li{border-bottom:1px solid var(--rule)}
+.toc a{display:flex;gap:14px;align-items:baseline;padding:10px 2px;color:var(--ink);text-decoration:none}
+.toc a:hover{color:var(--brand)}
+.toc .n{font-family:var(--f-mono);font-size:12px;color:var(--ink-3);min-width:2ch}
+
+/* ── Sections ───────────────────────────────── */
+section{display:flex;flex-direction:column;gap:22px;scroll-margin-top:24px}
+.sec-head{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:baseline;border-top:2px solid var(--ink);padding-top:14px}
+.sec-no{font-family:var(--f-mono);font-size:13px;color:var(--brand);letter-spacing:.06em}
+h2{font-family:var(--f-display);font-weight:760;font-stretch:108%;font-size:clamp(1.55rem,2.6vw,2.05rem);line-height:1.12;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.sec-head p{grid-column:2;color:var(--ink-2);max-width:70ch}
+h3{font-family:var(--f-body);font-weight:600;font-size:1.12rem;line-height:1.3;margin:0;text-wrap:balance}
+h4{font-family:var(--f-mono);font-weight:500;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin:0}
+ul.clean{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:8px}
+ul.clean li::marker{color:var(--ink-3)}
+
+/* ── Figures ────────────────────────────────── */
+figure{margin:0;display:flex;flex-direction:column;gap:12px}
+.fig-frame{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:18px;overflow-x:auto}
+.fig-frame svg{display:block;width:100%;height:auto;min-width:760px}
+.fig-frame.narrow svg{min-width:560px}
+figcaption{font-size:14px;color:var(--ink-2);max-width:80ch}
+figcaption b{font-family:var(--f-mono);font-weight:500;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);margin-right:8px}
+
+/* SVG diagram vocabulary */
+.dg text{font-family:var(--f-body);fill:var(--ink);font-size:13px}
+.dg .t-title{font-weight:600;font-size:14.5px}
+.dg .t-sub{fill:var(--ink-2);font-size:12px}
+.dg .t-mono{font-family:var(--f-mono);font-size:11.5px;fill:var(--ink-2)}
+.dg .t-zone{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;fill:var(--ink-3)}
+.dg .t-label{font-family:var(--f-mono);font-size:11px;fill:var(--ink-2)}
+.dg .t-brand{fill:var(--brand)}
+.dg .t-risk{fill:var(--risk)}
+.dg .t-ok{fill:var(--ok)}
+.dg .t-warn{fill:var(--warn)}
+.dg .t-on{fill:var(--on-brand)}
+.dg .zone{fill:var(--zone);stroke:var(--rule-strong);stroke-width:1;stroke-dasharray:5 4}
+.dg .zone-risk{fill:var(--risk-soft);stroke:var(--risk);stroke-width:1;stroke-dasharray:5 4;fill-opacity:.55}
+.dg .node{fill:var(--sheet);stroke:var(--ink-3);stroke-width:1.2}
+.dg .node-strong{fill:var(--sheet);stroke:var(--ink);stroke-width:1.6}
+.dg .node-brand{fill:var(--brand-soft);stroke:var(--brand);stroke-width:1.6}
+.dg .node-fill{fill:var(--brand)}
+.dg .chip{fill:var(--sunk);stroke:var(--rule);stroke-width:1}
+.dg .edge{fill:none;stroke:var(--ink-2);stroke-width:1.4}
+.dg .edge-brand{fill:none;stroke:var(--brand);stroke-width:1.8}
+.dg .edge-dash{fill:none;stroke:var(--ink-3);stroke-width:1.3;stroke-dasharray:4 4}
+.dg .life{stroke:var(--rule-strong);stroke-width:1.2;stroke-dasharray:3 5}
+.dg .act{fill:var(--brand-soft);stroke:var(--brand);stroke-width:1}
+.dg .ah{fill:var(--ink-2)}
+.dg .ah-brand{fill:var(--brand)}
+.dg .dot-ok{fill:var(--ok)} .dg .dot-warn{fill:var(--warn)} .dg .dot-risk{fill:var(--risk)}
+.dg .grid-line{stroke:var(--rule);stroke-width:1}
+.dg .axis{stroke:var(--ink-2);stroke-width:1.4}
+
+/* ── Tables ─────────────────────────────────── */
+.table-wrap{overflow-x:auto;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.5}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--rule)}
+tr:last-child td{border-bottom:0}
+thead th{font-family:var(--f-mono);font-weight:500;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);background:var(--zone);white-space:nowrap}
+tbody th{font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td .sub{display:block;color:var(--ink-2);font-size:13.5px;margin-top:2px}
+.nowrap{white-space:nowrap}
+
+/* ── Tags, pills, chips ─────────────────────── */
+.tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:3px;white-space:nowrap;line-height:1.4}
+.tag.mvp{background:var(--brand);color:var(--on-brand)}
+.tag.road{background:transparent;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--rule-strong)}
+.tag.hyp{background:var(--warn-soft);color:var(--warn)}
+.tag.src{background:var(--ok-soft);color:var(--ok)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.risk{background:var(--risk-soft);color:var(--risk)}
+.ev{font-family:var(--f-mono);font-size:12px;font-weight:500;color:var(--ink);background:var(--sunk);border:1px solid var(--rule);border-radius:3px;padding:1px 6px;white-space:nowrap}
+
+/* ── Cards / grids ──────────────────────────── */
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:20px 20px 22px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card p{color:var(--ink-2);font-size:15px}
+.card .k{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.principle{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:start}
+.principle .glyph{grid-row:span 2;width:34px;height:34px;border-radius:5px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center}
+.principle .glyph svg{width:20px;height:20px}
+.principle p{color:var(--ink-2);font-size:15px}
+
+.note{display:grid;grid-template-columns:auto 1fr;gap:12px;background:var(--sunk);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;font-size:15px;color:var(--ink-2)}
+.note .tag{align-self:start;margin-top:2px}
+
+/* ── Code ───────────────────────────────────── */
+pre{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:6px;padding:18px 20px;overflow-x:auto;font-family:var(--f-mono);font-size:13px;line-height:1.6}
+pre .k{color:var(--code-key)} pre .s{color:var(--code-str)} pre .n{color:var(--code-num)} pre .c{color:var(--code-com);font-style:italic}
+.code-head{display:flex;justify-content:space-between;gap:12px;font-family:var(--f-mono);font-size:12px;color:var(--ink-2);padding:0 2px 8px}
+
+/* ── Footer ─────────────────────────────────── */
+.doc-foot{border-top:2px solid var(--ink);padding-top:18px;display:flex;flex-direction:column;gap:18px;font-size:14px;color:var(--ink-2)}
+.papers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.papers div{border:1px solid var(--rule);border-radius:5px;padding:12px 14px;background:var(--sheet);display:flex;flex-direction:column;gap:2px}
+.papers div.here{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.papers span{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.papers b{color:var(--ink);font-weight:600}
+.sources{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.sources li{overflow-wrap:anywhere}
+
+/* ── Responsive ─────────────────────────────── */
+@media (max-width:960px){
+  .grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .field:nth-child(3){border-right:0}
+  .field:nth-child(n+4){border-top:1px solid var(--rule)}
+  .field:last-child{grid-column:span 2}
+}
+@media (max-width:640px){
+  body{padding-inline:16px;font-size:16px}
+  .doc{gap:44px}
+  .cover-body{grid-template-columns:1fr;padding:28px 18px 24px}
+  .cover-top{padding:12px 18px}
+  .seal{width:96px;height:96px}
+  .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .field{padding:12px 18px}
+  .field:nth-child(3){border-right:1px solid var(--rule)}
+  .field:nth-child(2n){border-right:0}
+  .field:nth-child(n+3){border-top:1px solid var(--rule)}
+  .grid-2,.grid-3,.grid-4,.papers{grid-template-columns:1fr}
+  .sec-head{grid-template-columns:1fr}
+  .sec-head p{grid-column:1}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* ── Print / PDF (always light) ─────────────── */
+@page{size:A4;margin:13mm 12mm 14mm}
+@media print{
+  body{background:#fff;padding:0;font-size:10.5pt;line-height:1.5}
+  .doc{max-width:none;gap:26px}
+  .cover{box-shadow:none}
+  .fig-frame{padding:10px}
+  .fig-frame svg,.fig-frame.narrow svg{min-width:0}
+  figure,.card,.note,tr,.papers,.fields,.principle,pre{break-inside:avoid}
+  .sec-head{break-after:avoid}
+  .page-break{break-before:page}
+  a{color:var(--ink);text-decoration:none}
+  .table-wrap{overflow:visible}
+  table{font-size:9.5pt}
+  .toc{display:none}
+}
+
+/* ── Brand mark, seal, extra diagram vocabulary ── */
+.logo-bg{fill:var(--brand)}
+.logo-cell{fill:var(--on-brand);opacity:.45}
+.logo-cell.on{opacity:1}
+.seal .s-ring{font-family:var(--f-mono);font-size:10.5px;letter-spacing:2.2px;fill:currentColor}
+.seal .s-num{font-family:var(--f-display);font-weight:800;font-size:30px;font-stretch:112%;fill:currentColor}
+.seal .s-lab{font-family:var(--f-mono);font-size:9px;letter-spacing:1.8px;fill:currentColor}
+.dg .group{fill:var(--sunk);stroke:var(--ink-3);stroke-width:1.2}
+.dg .t-title-sm{font-weight:600;font-size:13px}
+.dg .t-hero{font-family:var(--f-display);font-weight:760;font-size:24px;font-stretch:110%}
+.dg .lbl-bg{fill:var(--sheet)}
+.dg .person{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-linecap:round}
+.dg .sysglyph{fill:none;stroke:var(--ink-2);stroke-width:1.4}
+.dg .bullet{fill:var(--brand)}
+.dg .step{fill:var(--ink)}
+.dg .t-step{font-family:var(--f-mono);font-size:10.5px;font-weight:500;fill:var(--paper)}
+
+
+/* ── Paper 3 specifics ── */
+.journey{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:22px 10px 20px}
+.jstep{display:flex;flex-direction:column;gap:9px;padding:0 10px;min-width:0;position:relative}
+.jstep .top{display:flex;align-items:center;gap:0}
+.jstep .ico{width:42px;height:42px;border-radius:8px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;flex:none}
+.jstep .ico svg{width:22px;height:22px}
+.jstep .line{height:2px;background:var(--rule-strong);flex:1;margin-left:8px}
+.jstep:last-child .line{background:transparent}
+.jstep .no{font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;color:var(--ink-3)}
+.jstep h3{font-size:1rem}
+.jstep p{font-size:13.5px;color:var(--ink-2);line-height:1.45}
+.jstep .checks{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;padding-top:4px}
+.jstep .checks span{font-family:var(--f-mono);font-size:10.5px;background:var(--sunk);border:1px solid var(--rule);border-radius:3px;padding:1px 5px;color:var(--ink-2)}
+.jstep.hot .ico{background:var(--brand);color:var(--on-brand)}
+
+.modules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.module{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;display:flex;flex-direction:column;min-width:0}
+.module header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:16px 18px 12px;border-bottom:1px solid var(--rule)}
+.module header h3{font-family:var(--f-display);font-weight:720;font-stretch:106%;font-size:1.12rem}
+.module header .letter{font-family:var(--f-mono);font-size:12px;color:var(--brand);letter-spacing:.08em}
+.module ul{list-style:none;margin:0;padding:0}
+.module li{padding:11px 18px 12px;border-bottom:1px solid var(--rule);display:flex;flex-direction:column;gap:3px}
+.module li:last-child{border-bottom:0}
+.f-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.f-top b{font-weight:600;font-size:15px}
+.module li p{font-size:14px;color:var(--ink-2)}
+.module li .how{font-family:var(--f-mono);font-size:11.5px;color:var(--ink-3)}
+
+.levels td:nth-child(2),.levels td:nth-child(3){white-space:normal}
+.mark{font-family:var(--f-mono);font-size:12px;font-weight:500;white-space:nowrap}
+.mark.yes{color:var(--ok)} .mark.part{color:var(--warn)} .mark.no{color:var(--ink-3)} .mark.pl{color:var(--brand)}
+
+/* dashboard mock */
+.dash{background:var(--sheet);border:1px solid var(--rule-strong);border-radius:8px;overflow:hidden;font-size:14px}
+.dash-top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--rule);background:var(--zone)}
+.dash-top .k{font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);display:block}
+.dash-top b{font-weight:600}
+.dash-stats{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--ink-2)}
+.dash-stats .d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.timer{font-family:var(--f-mono);font-size:15px;font-weight:500;background:var(--ink);color:var(--paper);padding:5px 10px;border-radius:4px;font-variant-numeric:tabular-nums}
+.dash-body{display:grid;grid-template-columns:minmax(0,1fr) 340px}
+.seats{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;padding:16px;align-content:start;border-right:1px solid var(--rule)}
+.seat{border:1px solid var(--rule);border-radius:5px;padding:8px 9px 9px;display:flex;flex-direction:column;gap:3px;background:var(--sheet);min-width:0}
+.seat .id{font-family:var(--f-mono);font-size:12px;font-weight:500;display:flex;justify-content:space-between;align-items:center}
+.seat .id i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.seat .st{font-family:var(--f-mono);font-size:10px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat.warn{background:var(--warn-soft);border-color:var(--warn)} .seat.warn .id i{background:var(--warn)} .seat.warn .st{color:var(--warn)}
+.seat.risk{background:var(--risk-soft);border-color:var(--risk);box-shadow:0 0 0 2px var(--risk)} .seat.risk .id i{background:var(--risk)} .seat.risk .st{color:var(--risk)}
+.alert{padding:16px;display:flex;flex-direction:column;gap:12px}
+.alert-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.alert-h b{font-family:var(--f-display);font-weight:720;font-size:1.1rem;font-stretch:106%}
+.cam{border-radius:5px;overflow:hidden;background:var(--code-bg)}
+.cam svg{display:block;width:100%;height:auto}
+.cam .bg{fill:#1B2233} .cam .body{fill:#3A465F} .cam .phone{fill:#7C889F} .cam .box{fill:none;stroke:#FF6E78;stroke-width:2} .cam .fbox{fill:none;stroke:#93A4FF;stroke-width:1.5;stroke-dasharray:5 4}
+.cam .lbl{fill:#FF6E78} .cam .lt{font-family:var(--f-mono);font-size:11px;fill:#0A0F1D} .cam .ts{font-family:var(--f-mono);font-size:11px;fill:#C9D2E3} .cam .ft{font-family:var(--f-mono);font-size:10px;fill:#93A4FF}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0;font-size:13px}
+.tl li{display:grid;grid-template-columns:64px 1fr;gap:10px;padding:7px 0;border-bottom:1px solid var(--rule)}
+.tl li:last-child{border-bottom:0}
+.tl time{font-family:var(--f-mono);font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts span{font-size:13px;font-weight:500;padding:6px 12px;border-radius:4px;border:1px solid var(--rule-strong);color:var(--ink)}
+.acts span.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.acts span.danger{color:var(--risk);border-color:var(--risk)}
+
+@media (max-width:1100px){
+  .journey{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:24px}
+  .jstep:nth-child(4) .line{background:transparent}
+}
+@media (max-width:960px){
+  .modules{grid-template-columns:1fr}
+  .dash-body{grid-template-columns:1fr}
+  .seats{border-right:0;border-bottom:1px solid var(--rule)}
+}
+@media (max-width:640px){
+  .journey{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .jstep:nth-child(2n) .line{background:transparent}
+  .jstep:nth-child(4) .line{background:transparent}
+  .seats{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media print{
+  .journey{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:16px}
+  .jstep p{font-size:8.5pt}
+  .modules{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .module{break-inside:avoid}
+  .dash-body{grid-template-columns:minmax(0,1fr) 250px}
+  .seats{grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;padding:10px}
+  .seat{padding:5px}
+  .seat .st{font-size:7pt}
+}
+</style>
+
+<main class="doc">
+
+<!-- ═══════════════ COVER ═══════════════ -->
+<header class="cover">
+  <div class="cover-top">
+    <div class="brand">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><rect class="logo-bg" x="0" y="0" width="26" height="26" rx="6"/><rect class="logo-cell" x="5" y="5" width="4" height="4" rx="1"/><rect class="logo-cell" x="11" y="5" width="4" height="4" rx="1"/><rect class="logo-cell" x="17" y="5" width="4" height="4" rx="1"/><rect class="logo-cell" x="5" y="11" width="4" height="4" rx="1"/><rect class="logo-cell on" x="11" y="11" width="4" height="4" rx="1"/><rect class="logo-cell" x="17" y="11" width="4" height="4" rx="1"/><rect class="logo-cell" x="5" y="17" width="4" height="4" rx="1"/><rect class="logo-cell" x="11" y="17" width="4" height="4" rx="1"/><rect class="logo-cell" x="17" y="17" width="4" height="4" rx="1"/></svg>
+      ProctorLab
+    </div>
+    <div class="paper-no"><span>Paper <b>3</b> of 3</span><span>Features</span></div>
+  </div>
+  <div class="cover-body">
+    <div>
+      <div class="eyebrow">Product scope · MVP and roadmap</div>
+      <h1>Features</h1>
+      <p class="lede">What a candidate goes through, what the teacher and proctor can do, how each cheating attempt is caught, and which features ship in the semester MVP versus later.</p>
+    </div>
+    <svg class="seal" viewBox="0 0 140 140" role="img" aria-label="ProctorLab seal, paper 3 of 3">
+      <defs><path id="seal-arc-3" d="M70,70 m-52,0 a52,52 0 1,1 104,0 a52,52 0 1,1 -104,0"/></defs>
+      <circle cx="70" cy="70" r="66" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <circle cx="70" cy="70" r="40" fill="none" stroke="currentColor" stroke-width="1"/>
+      <text class="s-ring"><textPath href="#seal-arc-3">PROCTORLAB · EXAM INTEGRITY · 2026 ·</textPath></text>
+      <text class="s-num" x="70" y="76" text-anchor="middle">03</text>
+      <text class="s-lab" x="70" y="92" text-anchor="middle">PAPER</text>
+    </svg>
+  </div>
+  <div class="fields">
+    <div class="field"><span>Document</span><div class="boxes"><i>F</i><i>T</i><i>R</i><i>-</i><i>0</i><i>3</i></div></div>
+    <div class="field"><span>Version</span><b>1.0</b></div>
+    <div class="field"><span>Date</span><b>28 Sep 2026</b></div>
+    <div class="field"><span>Scope</span><b>37 MVP · 16 roadmap</b></div>
+    <div class="field"><span>Reading time</span><b>16 min</b></div>
+  </div>
+</header>
+
+<nav aria-label="Contents">
+  <ol class="toc">
+    <li><a href="#journey"><span class="n">1</span>Candidate journey</a></li>
+    <li><a href="#levels"><span class="n">2</span>Two security levels</a></li>
+    <li><a href="#catalog"><span class="n">3</span>Feature catalog</a></li>
+    <li><a href="#dashboard"><span class="n">4</span>Live proctor dashboard</a></li>
+    <li><a href="#matrix"><span class="n">5</span>Cheat test matrix</a></li>
+    <li><a href="#differentiators"><span class="n">6</span>Differentiators</a></li>
+    <li><a href="#delivery"><span class="n">7</span>Delivery plan</a></li>
+  </ol>
+</nav>
+
+<!-- ═══════════════ 1 JOURNEY ═══════════════ -->
+<section id="journey">
+  <div class="sec-head"><span class="sec-no">01</span><h2>Candidate journey</h2>
+    <p>Inspired by the check-in used for online certification exams such as Pearson OnVUE: one monitor, no other applications, a verified identity, and a proctor who can see what the system flags. ProctorLab adds the part those exams lack, a real development environment.</p>
+  </div>
+  <figure data-export="candidate-journey">
+    <div class="journey">
+      <div class="jstep">
+        <div class="top"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3.5 7 L12 13 L20.5 7"/></svg></span><span class="line"></span></div>
+        <span class="no">STEP 1</span><h3>Invitation</h3>
+        <p>Email with date, rules, and a link to install the Secure Client.</p>
+        <div class="checks"><span>rules accepted</span></div>
+      </div>
+      <div class="jstep">
+        <div class="top"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20 H16 M12 16 V20"/><path d="M8.5 10 L11 12.5 L15.5 8"/></svg></span><span class="line"></span></div>
+        <span class="no">STEP 2</span><h3>System check</h3>
+        <p>Runs days before and again at launch. Nothing starts until it is green.</p>
+        <div class="checks"><span>1 display</span><span>no blocked apps</span><span>no VM</span><span>real camera</span></div>
+      </div>
+      <div class="jstep">
+        <div class="top"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8.5" cy="11" r="2.4"/><path d="M5 16.5 C6 14.3 11 14.3 12 16.5"/><path d="M14.5 10 H19 M14.5 13.5 H18"/></svg></span><span class="line"></span></div>
+        <span class="no">STEP 3</span><h3>Identity</h3>
+        <p>Selfie and student ID photo, approved by the proctor.</p>
+        <div class="checks"><span>face visible</span><span>ID readable</span></div>
+      </div>
+      <div class="jstep">
+        <div class="top"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12 C5 6.5 19 6.5 22 12 C19 17.5 5 17.5 2 12 Z"/><circle cx="12" cy="12" r="2.8"/><path d="M3 3 H6 M3 3 V6 M21 3 H18 M21 3 V6 M3 21 H6 M3 21 V18 M21 21 H18 M21 21 V18"/></svg></span><span class="line"></span></div>
+        <span class="no">STEP 4</span><h3>Calibration</h3>
+        <p>Look at the centre and four corners, so gaze is judged against the candidate's own baseline.</p>
+        <div class="checks"><span>5-point baseline</span></div>
+      </div>
+      <div class="jstep hot">
+        <div class="top"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11 V8 a4 4 0 0 1 8 0 V11"/><path d="M12 15 V17"/></svg></span><span class="line"></span></div>
+        <span class="no">STEP 5</span><h3>Locked exam</h3>
+        <p>Full-screen kiosk. Coding happens in a personal VS Code with no internet.</p>
+        <div class="checks"><span>kiosk</span><span>clipboard cleared</span><span>IDE offline</span></div>
+      </div>
+      <div class="jstep hot">
+        <div class="top"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12 H6 L9 5 L13 19 L16 12 H22"/></svg></span><span class="line"></span></div>
+        <span class="no">STEP 6</span><h3>Live monitoring</h3>
+        <p>Displays, apps, face, gaze and phones checked every few seconds. Flags reach the proctor with a photo.</p>
+        <div class="checks"><span>signed events</span><span>10 s heartbeat</span></div>
+      </div>
+      <div class="jstep">
+        <div class="top"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3 H15 L19 7 V21 H6 Z"/><path d="M15 3 V7 H19"/><path d="M9 14 L11.2 16.2 L15.5 11.5"/></svg></span><span class="line"></span></div>
+        <span class="no">STEP 7</span><h3>Freeze and grade</h3>
+        <p>At the server's deadline the workspace freezes and hidden tests produce the score.</p>
+        <div class="checks"><span>archive</span><span>JUnit report</span><span>human review</span></div>
+      </div>
+    </div>
+    <figcaption><b>Figure 1</b>Candidate journey. Steps 5 and 6 run together for the whole exam; everything before them happens once, and step 7 needs no action from the candidate.</figcaption>
+  </figure>
+</section>
+
+<!-- ═══════════════ 2 LEVELS ═══════════════ -->
+<section id="levels">
+  <div class="sec-head"><span class="sec-no">02</span><h2>Two security levels</h2>
+    <p>A web browser cannot see which programs are running on a computer; that is why OnVUE, and ProctorLab, ask candidates to install an application. Teachers choose the level per exam.</p>
+  </div>
+  <div class="table-wrap">
+    <table class="levels">
+      <thead><tr><th>Check</th><th>Browser mode · quizzes, low stakes</th><th>Secure Client · coding and final exams</th></tr></thead>
+      <tbody>
+        <tr><th>Second monitor</th><td><span class="mark part">Partial</span> Chrome and Edge only, via the Window Management API</td><td><span class="mark yes">Yes</span> Display count before start, alert when one is plugged in</td></tr>
+        <tr><th>Other open software</th><td><span class="mark no">No</span> Browsers cannot list processes</td><td><span class="mark yes">Yes</span> Process scan every 3–5 s against the exam's lists</td></tr>
+        <tr><th>Virtual machine, remote desktop</th><td><span class="mark no">No</span></td><td><span class="mark yes">Yes</span> Virtualisation flags and known process names</td></tr>
+        <tr><th>Virtual camera</th><td><span class="mark yes">Yes</span> Camera device labels</td><td><span class="mark yes">Yes</span> Same check, enforced before start</td></tr>
+        <tr><th>Lockdown</th><td><span class="mark part">Detect only</span> Tab switch, focus loss, full-screen exit</td><td><span class="mark yes">Yes</span> Kiosk window, shortcuts blocked, capture protection</td></tr>
+        <tr><th>Camera AI: face, gaze, phone</th><td><span class="mark yes">Yes</span></td><td><span class="mark yes">Yes</span> Same models, same thresholds</td></tr>
+        <tr><th>Offline coding workspace</th><td><span class="mark part">Partial</span> The workspace is offline, the browser is not</td><td><span class="mark yes">Yes</span> Workspace offline and the rest of the computer locked</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════════ 3 CATALOG ═══════════════ -->
+<section id="catalog" class="page-break">
+  <div class="sec-head"><span class="sec-no">03</span><h2>Feature catalog</h2>
+    <p>Every feature by module. <span class="tag mvp">MVP</span> ships in the 13-week semester build; <span class="tag road">Roadmap</span> follows once the pilot has validated the core.</p>
+  </div>
+  <div class="modules">
+
+    <article class="module">
+      <header><h3>Exams and sessions</h3><span class="letter">A</span></header>
+      <ul>
+        <li><div class="f-top"><b>Exam builder</b><span class="tag mvp">MVP</span></div><p>Multiple-choice, short-answer and coding tasks in one exam.</p><span class="how">items stored as JSON</span></li>
+        <li><div class="f-top"><b>Shuffled items</b><span class="tag mvp">MVP</span></div><p>Question and option order differ per candidate.</p><span class="how">seeded per attempt</span></li>
+        <li><div class="f-top"><b>Sessions</b><span class="tag mvp">MVP</span></div><p>Date, duration, access code or candidate list imported from CSV.</p><span class="how">server-authoritative timer</span></li>
+        <li><div class="f-top"><b>Security level per exam</b><span class="tag mvp">MVP</span></div><p>Browser mode or Secure Client, with the checks and thresholds to apply.</p><span class="how">proctoring_config JSONB</span></li>
+        <li><div class="f-top"><b>Question pools</b><span class="tag road">Roadmap</span></div><p>Each candidate draws different questions from the same pool.</p></li>
+        <li><div class="f-top"><b>Accommodations</b><span class="tag road">Roadmap</span></div><p>Extra time for specific candidates.</p></li>
+      </ul>
+    </article>
+
+    <article class="module">
+      <header><h3>Secure Client</h3><span class="letter">B</span></header>
+      <ul>
+        <li><div class="f-top"><b>Display check</b><span class="tag mvp">MVP</span></div><p>Refuses to start with two displays; flags a display added mid-exam.</p><span class="how">Electron screen API · display-added</span></li>
+        <li><div class="f-top"><b>Process check</b><span class="tag mvp">MVP</span></div><p>Blocklist such as Discord, AnyDesk, TeamViewer, OBS; optional allowlist.</p><span class="how">systeminformation · every 3–5 s</span></li>
+        <li><div class="f-top"><b>VM and virtual-camera check</b><span class="tag mvp">MVP</span></div><p>Refuses virtual machines, remote sessions and fake cameras.</p><span class="how">virtualisation flag · device labels</span></li>
+        <li><div class="f-top"><b>Kiosk lockdown</b><span class="tag mvp">MVP</span></div><p>Full screen, always on top, shortcuts blocked, clipboard cleared.</p><span class="how">Electron kiosk · globalShortcut</span></li>
+        <li><div class="f-top"><b>Capture protection</b><span class="tag mvp">MVP</span></div><p>The exam window appears black to screen recorders on Windows and macOS.</p><span class="how">setContentProtection</span></li>
+        <li><div class="f-top"><b>Signed telemetry</b><span class="tag mvp">MVP</span></div><p>Event batches and heartbeats that reveal tampering or silence.</p><span class="how">HMAC-SHA256 · sequence numbers</span></li>
+        <li><div class="f-top"><b>Signed auto-update</b><span class="tag road">Roadmap</span></div><p>Old or modified clients cannot start an exam.</p></li>
+      </ul>
+    </article>
+
+    <article class="module">
+      <header><h3>AI proctoring</h3><span class="letter">C</span></header>
+      <ul>
+        <li><div class="f-top"><b>Face presence</b><span class="tag mvp">MVP</span></div><p>Flags no face for 3 s, or more than one face.</p><span class="how">MediaPipe Face Landmarker</span></li>
+        <li><div class="f-top"><b>Gaze and head pose</b><span class="tag mvp">MVP</span></div><p>Flags looking away for 5 s, with the direction.</p><span class="how">iris blendshapes · head transform · calibration</span></li>
+        <li><div class="f-top"><b>Phone detection</b><span class="tag mvp">MVP</span></div><p>Flags a phone in view and keeps the photo.</p><span class="how">object detector · COCO “cell phone”</span></li>
+        <li><div class="f-top"><b>Evidence capture</b><span class="tag mvp">MVP</span></div><p>A photo at each flag, plus a snapshot every 30 s.</p><span class="how">presigned upload to MinIO</span></li>
+        <li><div class="f-top"><b>Identity check</b><span class="tag mvp">MVP</span></div><p>Selfie and ID photo approved by the proctor before the start.</p></li>
+        <li><div class="f-top"><b>Automatic face match</b><span class="tag road">Roadmap</span></div><p>Compare the selfie with the ID photo; a human confirms.</p></li>
+        <li><div class="f-top"><b>Room scan by phone</b><span class="tag road">Roadmap</span></div><p>A QR code opens a phone page to photograph the room, then the phone is put away.</p></li>
+        <li><div class="f-top"><b>Voice activity</b><span class="tag road">Roadmap</span></div><p>Flags sustained talking during the exam.</p></li>
+      </ul>
+    </article>
+
+    <article class="module">
+      <header><h3>Live proctor dashboard</h3><span class="letter">D</span></header>
+      <ul>
+        <li><div class="f-top"><b>Seating plan</b><span class="tag mvp">MVP</span></div><p>Every candidate as a tile, coloured by risk level, updated live.</p><span class="how">STOMP push · server risk engine</span></li>
+        <li><div class="f-top"><b>Alert feed with evidence</b><span class="tag mvp">MVP</span></div><p>Newest flags first, each with its photo and timeline.</p></li>
+        <li><div class="f-top"><b>Proctor actions</b><span class="tag mvp">MVP</span></div><p>Message, warn, pause or terminate a candidate; every action is logged.</p><span class="how">audit_log</span></li>
+        <li><div class="f-top"><b>Live video on demand</b><span class="tag road">Roadmap</span></div><p>Open one candidate's camera stream when a flag needs context.</p><span class="how">WebRTC SFU</span></li>
+      </ul>
+    </article>
+
+    <article class="module">
+      <header><h3>Coding environments</h3><span class="letter">E</span></header>
+      <ul>
+        <li><div class="f-top"><b>Ready templates</b><span class="tag mvp">MVP</span></div><p>Java + Maven, Python, C++ and Node images maintained by ProctorLab.</p></li>
+        <li><div class="f-top"><b>Custom Dockerfile</b><span class="tag mvp">MVP</span></div><p>The teacher brings any toolchain; the build is smoke-tested.</p><span class="how">Runner Node image build</span></li>
+        <li><div class="f-top"><b>Offline by construction</b><span class="tag mvp">MVP</span></div><p>No network in the workspace; dependencies installed at build time.</p><span class="how">network = none</span></li>
+        <li><div class="f-top"><b>Personal IDE</b><span class="tag mvp">MVP</span></div><p>VS Code in the browser for every candidate, identical for all.</p><span class="how">code-server per container</span></li>
+        <li><div class="f-top"><b>Pre-warming</b><span class="tag mvp">MVP</span></div><p>IDEs are ready within seconds at the start time.</p><span class="how">warm pool · admission control</span></li>
+        <li><div class="f-top"><b>Autosave</b><span class="tag mvp">MVP</span></div><p>Work survives a crash or a reconnect.</p><span class="how">archive every 5 min</span></li>
+        <li><div class="f-top"><b>Code replay and paste detection</b><span class="tag road">Roadmap</span></div><p>Replay how the code was written; flag large pastes.</p><span class="how">VS Code extension</span></li>
+      </ul>
+    </article>
+
+    <article class="module">
+      <header><h3>Automatic grading</h3><span class="letter">F</span></header>
+      <ul>
+        <li><div class="f-top"><b>Hidden tests</b><span class="tag mvp">MVP</span></div><p>Scores against tests the candidates never see.</p><span class="how">grading sandbox · JUnit XML</span></li>
+        <li><div class="f-top"><b>Instant MCQ marking</b><span class="tag mvp">MVP</span></div><p>Scores as soon as the exam closes.</p></li>
+        <li><div class="f-top"><b>Reference-solution check</b><span class="tag mvp">MVP</span></div><p>The teacher proves the tests are right before the exam.</p></li>
+        <li><div class="f-top"><b>Rejudge</b><span class="tag mvp">MVP</span></div><p>Fix a test, then regrade every archived workspace.</p></li>
+        <li><div class="f-top"><b>Plagiarism detection</b><span class="tag road">Roadmap</span></div><p>Pairs of similar submissions, with matching lines highlighted.</p><span class="how">winnowing fingerprints</span></li>
+      </ul>
+    </article>
+
+    <article class="module">
+      <header><h3>Review and results</h3><span class="letter">G</span></header>
+      <ul>
+        <li><div class="f-top"><b>Flag timeline</b><span class="tag mvp">MVP</span></div><p>Every flag with time, type and photo, per candidate.</p></li>
+        <li><div class="f-top"><b>Confirm or dismiss</b><span class="tag mvp">MVP</span></div><p>A human decision with a reason, kept in the audit log.</p></li>
+        <li><div class="f-top"><b>Gradebook and export</b><span class="tag mvp">MVP</span></div><p>Scores per candidate as JSON or CSV.</p><span class="how">content negotiation</span></li>
+        <li><div class="f-top"><b>Integrity report</b><span class="tag road">Roadmap</span></div><p>A PDF per candidate for appeals and exam boards.</p></li>
+      </ul>
+    </article>
+
+    <article class="module">
+      <header><h3>Privacy and compliance</h3><span class="letter">H</span></header>
+      <ul>
+        <li><div class="f-top"><b>Consent screen</b><span class="tag mvp">MVP</span></div><p>The candidate sees exactly what is checked and kept before starting.</p></li>
+        <li><div class="f-top"><b>On-device AI</b><span class="tag mvp">MVP</span></div><p>Video never leaves the laptop; only flagged photos do.</p></li>
+        <li><div class="f-top"><b>Retention</b><span class="tag mvp">MVP</span></div><p>Evidence deleted after 30 days by default.</p><span class="how">MinIO lifecycle · purge job</span></li>
+        <li><div class="f-top"><b>Access and deletion requests</b><span class="tag road">Roadmap</span></div><p>Export or erase a candidate's data on request.</p></li>
+        <li><div class="f-top"><b>In-country hosting</b><span class="tag road">Roadmap</span></div><p>Tenant data stored in Tunisia or on-premise.</p></li>
+      </ul>
+    </article>
+
+    <article class="module">
+      <header><h3>SaaS administration</h3><span class="letter">I</span></header>
+      <ul>
+        <li><div class="f-top"><b>Institutions and roles</b><span class="tag mvp">MVP</span></div><p>Admin, teacher, proctor and candidate, isolated per institution.</p><span class="how">Keycloak · @TenantId</span></li>
+        <li><div class="f-top"><b>Plans and quotas</b><span class="tag mvp">MVP</span></div><p>Limits per plan and a usage page.</p></li>
+        <li><div class="f-top"><b>University SSO</b><span class="tag road">Roadmap</span></div><p>Sign in with existing university accounts.</p></li>
+        <li><div class="f-top"><b>Billing</b><span class="tag road">Roadmap</span></div><p>Invoices and online payment.</p></li>
+      </ul>
+    </article>
+
+    <article class="module">
+      <header><h3>Integrations</h3><span class="letter">J</span></header>
+      <ul>
+        <li><div class="f-top"><b>REST API with OpenAPI</b><span class="tag mvp">MVP</span></div><p>Everything the web app does can be scripted.</p><span class="how">springdoc-openapi</span></li>
+        <li><div class="f-top"><b>Moodle (LTI 1.3)</b><span class="tag road">Roadmap</span></div><p>Launch from the course page and send grades back.</p></li>
+        <li><div class="f-top"><b>Webhooks</b><span class="tag road">Roadmap</span></div><p>Notify other systems when results are ready.</p></li>
+      </ul>
+    </article>
+
+  </div>
+</section>
+
+<!-- ═══════════════ 4 DASHBOARD ═══════════════ -->
+<section id="dashboard">
+  <div class="sec-head"><span class="sec-no">04</span><h2>Live proctor dashboard</h2>
+    <p>One proctor watches a whole session. The screen is organised like an exam-hall seating plan, so the one candidate who needs attention stands out without reading anything.</p>
+  </div>
+  <figure data-export="proctor-dashboard">
+    <div class="dash" role="img" aria-label="Mock-up of the proctor dashboard: 32 seats, 28 normal, 3 to review, 1 high risk at seat B07 with a phone detected, and a side panel with the evidence photo, the event timeline and actions.">
+      <div class="dash-top">
+        <div><span class="k">Live session</span><b>Web Services · final exam</b></div>
+        <div class="dash-stats">
+          <span><b>32</b> candidates</span>
+          <span><i class="d" style="background:var(--ok)"></i>28 normal</span>
+          <span><i class="d" style="background:var(--warn)"></i>3 to review</span>
+          <span><i class="d" style="background:var(--risk)"></i>1 high risk</span>
+        </div>
+        <span class="timer">01:12:44 left</span>
+      </div>
+      <div class="dash-body">
+        <div class="seats">
+          <div class="seat"><span class="id">A01<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">A02<i></i></span><span class="st">normal</span></div>
+          <div class="seat warn"><span class="id">A03<i></i></span><span class="st">GAZE 6 s</span></div>
+          <div class="seat"><span class="id">A04<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">A05<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">A06<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">A07<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">A08<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">B01<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">B02<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">B03<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">B04<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">B05<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">B06<i></i></span><span class="st">normal</span></div>
+          <div class="seat risk"><span class="id">B07<i></i></span><span class="st">PHONE</span></div>
+          <div class="seat"><span class="id">B08<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">C01<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">C02<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">C03<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">C04<i></i></span><span class="st">normal</span></div>
+          <div class="seat warn"><span class="id">C05<i></i></span><span class="st">NO FACE 4 s</span></div>
+          <div class="seat"><span class="id">C06<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">C07<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">C08<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">D01<i></i></span><span class="st">normal</span></div>
+          <div class="seat warn"><span class="id">D02<i></i></span><span class="st">APP Discord</span></div>
+          <div class="seat"><span class="id">D03<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">D04<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">D05<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">D06<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">D07<i></i></span><span class="st">normal</span></div>
+          <div class="seat"><span class="id">D08<i></i></span><span class="st">normal</span></div>
+        </div>
+        <aside class="alert">
+          <div class="alert-h"><b>Seat B07</b><span class="tag risk">High risk · 71</span></div>
+          <div class="cam">
+            <svg viewBox="0 0 320 196" aria-hidden="true">
+              <rect class="bg" x="0" y="0" width="320" height="196"/>
+              <circle class="body" cx="140" cy="82" r="32"/>
+              <path class="body" d="M70,196 C74,140 206,140 210,196 Z"/>
+              <rect class="fbox" x="100" y="40" width="80" height="88" rx="3"/>
+              <text class="ft" x="100" y="34">face 1 · gaze down</text>
+              <rect class="phone" x="206" y="104" width="34" height="58" rx="5" transform="rotate(-8 223 133)"/>
+              <rect class="box" x="194" y="92" width="58" height="82" rx="2"/>
+              <rect class="lbl" x="194" y="76" width="108" height="16"/>
+              <text class="lt" x="199" y="88">cell phone 0.81</text>
+              <text class="ts" x="10" y="186">09:31:05 · B07</text>
+            </svg>
+          </div>
+          <ol class="tl">
+            <li><time>09:30:52</time><span><span class="ev">GAZE_AWAY</span> down, 6.2 s</span></li>
+            <li><time>09:31:05</time><span><span class="ev">PHONE_DETECTED</span> confidence 0.81</span></li>
+            <li><time>09:31:07</time><span>Risk raised to high by the server</span></li>
+          </ol>
+          <div class="acts"><span class="primary">Warn candidate</span><span>Message</span><span class="danger">Terminate</span></div>
+        </aside>
+      </div>
+    </div>
+    <figcaption><b>Figure 2</b>Proctor dashboard mock-up with example data. Seats needing review turn amber; a high-risk seat turns red and opens its evidence on the right. The proctor, not the AI, decides what happens next.</figcaption>
+  </figure>
+</section>
+
+<!-- ═══════════════ 5 MATRIX ═══════════════ -->
+<section id="matrix">
+  <div class="sec-head"><span class="sec-no">05</span><h2>Cheat test matrix</h2>
+    <p>Each row is a test case the semester build must pass: perform the attempt, and the listed signal must appear on the proctor dashboard.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Attempt</th><th>Detected by</th><th>Signal</th><th>Response</th></tr></thead>
+      <tbody>
+        <tr><th>Second monitor before the exam</th><td>Display count at system check</td><td><span class="mark no">start blocked</span></td><td>Unplug and retry.</td></tr>
+        <tr><th>Monitor plugged in mid-exam</th><td>Display-added event</td><td><span class="ev">DISPLAY_ADDED</span></td><td>Exam paused until removed; proctor alerted.</td></tr>
+        <tr><th>Messaging or remote-control app</th><td>Process scan every 3–5 s</td><td><span class="ev">PROHIBITED_PROCESS</span></td><td>Automatic warning; repeat goes to the proctor.</td></tr>
+        <tr><th>Screen sharing or recording</th><td>Process scan and capture protection</td><td><span class="ev">PROHIBITED_PROCESS</span></td><td>Window shows black in the capture (Windows, macOS).</td></tr>
+        <tr><th>Exam inside a virtual machine</th><td>Virtualisation flags</td><td><span class="ev">VM_DETECTED</span></td><td>Start blocked.</td></tr>
+        <tr><th>Pre-recorded video as camera</th><td>Camera device labels</td><td><span class="ev">VIRTUAL_CAMERA</span></td><td>Start blocked.</td></tr>
+        <tr><th>Phone in view</th><td>Object detector</td><td><span class="ev">PHONE_DETECTED</span></td><td>Photo kept; risk high; proctor alerted.</td></tr>
+        <tr><th>Reading notes off-screen</th><td>Gaze and head pose over 5 s</td><td><span class="ev">GAZE_AWAY</span></td><td>Photo kept; human review.</td></tr>
+        <tr><th>Leaving the seat</th><td>No face for 3 s</td><td><span class="ev">FACE_MISSING</span></td><td>Risk raised.</td></tr>
+        <tr><th>Someone else helps</th><td>More than one face</td><td><span class="ev">MULTIPLE_FACES</span></td><td>Photo kept; risk high.</td></tr>
+        <tr><th>Impersonation</th><td>Selfie and ID at check-in</td><td><span class="mark no">check-in refused</span></td><td>Proctor does not approve the start.</td></tr>
+        <tr><th>AI assistant or web search in the IDE</th><td>Workspace has no network</td><td><span class="mark yes">blocked by design</span></td><td>Nothing to reach.</td></tr>
+        <tr><th>Killing or modifying the client</th><td>Heartbeat, signature and sequence checks on the server</td><td><span class="ev">HEARTBEAT_MISSED</span></td><td>Risk high; proctor contacts the candidate.</td></tr>
+        <tr><th>Changing the computer clock</th><td>Deadline held by the server</td><td><span class="mark yes">no effect</span></td><td>Workspace freezes on time.</td></tr>
+        <tr><th>Attacking the workspace</th><td>Process, memory and disk limits; no capabilities</td><td><span class="mark yes">contained</span></td><td>Only that workspace is affected.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note"><span class="tag warn">Limits</span><div class="stack">
+    <p>No proctoring system catches everything, and the report should say so plainly:</p>
+    <ul class="clean">
+      <li>A second device fully outside the camera's view, or a splitter that mirrors the screen, cannot be detected reliably.</li>
+      <li>Ctrl+Alt+Del on Windows and some system shortcuts cannot be blocked by any normal application.</li>
+      <li>A modified client can lie about local checks; server-side heartbeats, signatures and version checks reduce this but do not remove it.</li>
+      <li>Camera AI can misread glasses, poor light or a glance at the keyboard, which is why every flag goes to a human.</li>
+    </ul>
+  </div></div>
+</section>
+
+<!-- ═══════════════ 6 DIFFERENTIATORS ═══════════════ -->
+<section id="differentiators">
+  <div class="sec-head"><span class="sec-no">06</span><h2>Differentiators</h2>
+    <p>Compared by category rather than by product, because individual products and plans vary.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Capability</th><th>ProctorLab</th><th>Academic proctoring</th><th>Coding assessment</th><th>Lockdown browser</th></tr></thead>
+      <tbody>
+        <tr><th>Blocks extra displays and forbidden apps</th><td><span class="mark pl">Yes</span></td><td><span class="mark part">Partial</span></td><td><span class="mark part">Tab tracking</span></td><td><span class="mark yes">Yes</span></td></tr>
+        <tr><th>Camera AI: face, gaze, phone</th><td><span class="mark pl">Yes, on device</span></td><td><span class="mark yes">Yes</span></td><td><span class="mark part">Partial</span></td><td><span class="mark no">No</span></td></tr>
+        <tr><th>Teacher ships any development environment</th><td><span class="mark pl">Yes</span></td><td><span class="mark no">No</span></td><td><span class="mark part">Preset stacks</span></td><td><span class="mark no">No</span></td></tr>
+        <tr><th>Workspace with no internet by construction</th><td><span class="mark pl">Yes</span></td><td><span class="mark no">No workspace</span></td><td><span class="mark part">Varies</span></td><td><span class="mark no">No workspace</span></td></tr>
+        <tr><th>Automatic grading of real projects</th><td><span class="mark pl">Yes</span></td><td><span class="mark no">No</span></td><td><span class="mark yes">Yes</span></td><td><span class="mark no">No</span></td></tr>
+        <tr><th>Evidence timeline with human decision</th><td><span class="mark pl">Yes</span></td><td><span class="mark yes">Yes</span></td><td><span class="mark part">Partial</span></td><td><span class="mark no">No</span></td></tr>
+        <tr><th>Priced in dinars, local hosting</th><td><span class="mark pl">Yes</span></td><td><span class="mark no">USD, abroad</span></td><td><span class="mark no">USD, abroad</span></td><td><span class="mark yes">Free, self-hosted</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="prose" style="font-size:14px;color:var(--ink-2)">Generalised from public product information as of September 2026. Examples per category are listed in Paper 2, section 6.</p>
+</section>
+
+<!-- ═══════════════ 7 DELIVERY ═══════════════ -->
+<section id="delivery">
+  <div class="sec-head"><span class="sec-no">07</span><h2>Delivery plan</h2>
+    <p>One developer, one semester. The riskiest parts come early, and every phase ends in a demo that can be shown and explained.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th class="num">Weeks</th><th>Phase</th><th>Demo at the end of the phase</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><th>Foundations</th><td>Maven multi-module and web workspaces, Docker Compose infrastructure, CI. The web app logs in through Keycloak.</td></tr>
+        <tr><td class="num">2–3</td><th>Exams without proctoring</th><td>Exam builder, sessions, invitations, server timer, autosave, MCQ marking, results page.</td></tr>
+        <tr><td class="num">4–5</td><th>Secure Client</th><td>Deep-link launch, system check, kiosk, continuous display and process checks, signed events and heartbeats.</td></tr>
+        <tr><td class="num">6–7</td><th>AI proctoring</th><td>Face, gaze with calibration, phone detection, evidence uploads, identity check-in, consent screen.</td></tr>
+        <tr><td class="num">8</td><th>Proctor dashboard</th><td>Risk engine, live seating plan, alerts with evidence, warn and terminate, review timeline.</td></tr>
+        <tr><td class="num">9–10</td><th>Coding environments</th><td>Template and Dockerfile builds, offline workspaces, pre-warming, gateway routing, autosave, freeze.</td></tr>
+        <tr><td class="num">11</td><th>Automatic grading</th><td>Hidden tests, teacher review of code and scores, gradebook and CSV.</td></tr>
+        <tr><td class="num">12</td><th>Security and scale</th><td>Cheat test matrix, workspace escape suite, load test with 30 workspaces, retention job, metrics.</td></tr>
+        <tr><td class="num">13</td><th>Delivery</th><td>Polish, one-command setup, documentation, defence rehearsal.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note"><span class="tag road">Next</span><p>After the semester: Kubernetes orchestration and an on-premise edition, code replay and paste detection, live video on demand, automatic face match, room scan by phone, Moodle integration, university SSO and billing.</p></div>
+</section>
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<footer class="doc-foot">
+  <div class="papers">
+    <div><span>Paper 1</span><b>System Architecture</b>Containers, flows, decisions</div>
+    <div><span>Paper 2</span><b>Business Model</b>Market, pricing, go-to-market</div>
+    <div class="here"><span>Paper 3</span><b>Features</b>This document</div>
+  </div>
+  <div class="stack">
+    <h4>References</h4>
+    <ol class="sources">
+      <li>Pearson VUE, “Testing requirements for OnVUE online exams”: <a href="https://www.pearsonvue.com/us/en/onvue/requirements.html">pearsonvue.com/us/en/onvue/requirements.html</a></li>
+      <li>MDN Web Docs, Window Management API: <a href="https://developer.mozilla.org/en-US/docs/Web/API/Window_Management_API">developer.mozilla.org/en-US/docs/Web/API/Window_Management_API</a></li>
+      <li>Google AI Edge, MediaPipe Object Detector: <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/object_detector">ai.google.dev/edge/mediapipe/solutions/vision/object_detector</a></li>
+      <li>Safe Exam Browser: <a href="https://safeexambrowser.org">safeexambrowser.org</a></li>
+    </ol>
+  </div>
+  <p>ProctorLab · Web Services course project · 2026–27 · Document FTR-03 v1.0. Dashboard content is illustrative example data.</p>
+</footer>
+
+</main>
+
+</html>

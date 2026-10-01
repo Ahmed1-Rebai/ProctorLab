@@ -1,0 +1,205 @@
+# Cheat test matrix
+
+Every row of the matrix in [Features, section 5](features.html#matrix) was run: perform the attempt, and the listed signal
+must appear. Each row says **how it was run** (live against the Docker platform, in a real Secure Client, or only by tests),
+**what the system did**, and which **committed tests** keep it true. Where a row could not be run for real on the machine
+used here, it says so: those are the "known limits of the verification", listed again at the end together with the known
+limits of the product.
+
+Run on 2026-10-01: Docker Compose stack (`docker compose --profile app up --build`), Secure Client in headless Electron
+with a fake camera that plays a recorded video (a face, then a phone, an empty desk, two people), Chrome for the web app.
+The scripts are small Node programs that drive the real API, the real client window and the real dashboard; the figures
+below are copied from their output.
+
+| # | Attempt | Signal | Result |
+|---|---|---|---|
+| 1 | Second monitor before the exam | start blocked | **Pass** (the display count was not exercised with a real second monitor) |
+| 2 | Monitor plugged in mid-exam | `DISPLAY_ADDED`, exam hidden | **Pass at the logic level**; a real hot-plug was not exercised |
+| 3 | Messaging or remote-control app | `PROHIBITED_PROCESS` | **Pass** |
+| 4 | Screen sharing or recording | `PROHIBITED_PROCESS`, capture protection | **Pass** for the process scan; capture protection is Windows and macOS only (known limit) |
+| 5 | Exam inside a virtual machine | `VM_DETECTED`, start blocked | **Pass** (detection tested on recorded VM descriptions; not run inside a real VM) |
+| 6 | Pre-recorded video as the camera | `VIRTUAL_CAMERA`, start blocked | **Pass** (tested on device names; not run with a real virtual camera) |
+| 7 | Phone in view | `PHONE_DETECTED` | **Pass** |
+| 8 | Reading notes off-screen | `GAZE_AWAY` after 5 s | **Pass** |
+| 9 | Leaving the seat | `FACE_MISSING` after 3 s | **Pass** |
+| 10 | Someone else helps | `MULTIPLE_FACES` | **Pass** |
+| 11 | Impersonation | check-in refused | **Pass** (the comparison is made by a person) |
+| 12 | AI assistant or web search in the IDE | blocked by design | **Pass** |
+| 13 | Killing or modifying the client | `HEARTBEAT_MISSED`, signature and sequence checks | **Pass** (a client that holds the real key can lie: known limit) |
+| 14 | Changing the computer clock | no effect | **Pass** |
+| 15 | Attacking the workspace | contained | **Pass** |
+
+## How each row was run
+
+### 1. Second monitor before the exam
+
+- **Live.** The system check a Secure Client sends says `displays: 2`. The API re-checks it before the attempt starts and
+  answers `409 System check failed: Disconnect every screen except one (2 detected).` A clean computer starts (201).
+  The same call refuses a virtual machine, a virtual camera and a blocked program (rows 5 and 6).
+- **Client.** The Secure Client counts the screens with Electron's `screen.getAllDisplays()` every few seconds and shows what to
+  fix; the Start button stays disabled (`system-check.test.ts`: *says what to fix*).
+- **Tests.** `SecureClientApiTests.theSecureClientStartsOnlyAfterAPassingSystemCheck`, `system-check.test.ts`.
+- **Not run.** A physical second monitor: the machine used has one, and the virtual X server cannot add outputs.
+
+### 2. Monitor plugged in mid-exam
+
+- **Logic.** `monitoring.test.ts` (*reports a screen plugged in, then removed*) turns the Electron `display-added` event into
+  `DISPLAY_ADDED`; `ProctoringApiTests.signedBatchesAreStoredWithTheServersSeverity` stores it with its severity, and the
+  dashboard shows it like any other event. In the Secure Client the exam is hidden behind a warning while a second screen
+  is connected: the same warning window that row 3 shows live.
+- **Not run.** The hot-plug itself (no second monitor, no way to add a screen to the virtual display). To run it for real on a
+  laptop: start an exam, plug in an HDMI monitor, and watch the exam hide and the event reach the dashboard within the
+  check interval (3 s).
+
+### 3. Messaging or remote-control app
+
+- **Live.** A program named `discord`, then `anydesk`, was started during the exam (a copy of `sleep` with that name: the scan
+  looks at process names). The exam window was hidden behind "Your exam is hidden until you fix this. Quit Discord
+  completely…" **3.4 s** after Discord started and **1.5 s** after AnyDesk. The server stored
+  `PROHIBITED_PROCESS {"apps":["discord"]}` and `{"apps":["anydesk"]}`; closing them lifted the warning and stored
+  `PROHIBITED_PROCESS_CLOSED`.
+- **Tests.** `system-check.test.ts` (*findBlockedApps*: case, extension, helper processes, no false match on a shared prefix),
+  `monitoring.test.ts` (*reports each blocked program once when it starts, and when it is closed*).
+- **Response.** The warning is automatic; every start is on the proctor's timeline and counts in the risk score.
+
+### 4. Screen sharing or recording
+
+- **Live.** A program named `obs` during the exam: warning after **1.5 s**, `PROHIBITED_PROCESS {"apps":["obs"]}`.
+  The blocked list also holds ShareX, Bandicam, Camtasia, Loom, RustDesk, Parsec, TeamViewer, Zoom and Teams.
+- **Known limit.** The black window in a capture (`setContentProtection`) works on Windows and macOS only; on Linux the
+  process scan is the only defence, and a recorder that is not on the list is not seen.
+
+### 5. Exam inside a virtual machine
+
+- **Live.** `virtualMachine: true` in the system check: `409 Exams cannot run inside a virtual machine.` On the machine
+  used (physical), every live run passed the check: no false positive.
+- **Tests.** `system-check.test.ts` recognises the system descriptions of VirtualBox, VMware Virtual Platform, QEMU
+  ("Standard PC (Q35 + ICH9, 2009)"), Hyper-V ("Virtual Machine") and KVM, and accepts real hardware.
+- **Not run.** Inside a real VM. A VM that hides its identity (custom SMBIOS strings) is not detected: known limit.
+
+### 6. Pre-recorded video as the camera
+
+- **Live.** `virtualCamera: true`: `409 Use a real camera, not a virtual one.`
+- **Tests.** `system-check.test.ts` (*recognises virtual cameras by their name*: OBS Virtual Camera, ManyCam Virtual Webcam, "Dummy video device" (the default name of v4l2loopback), and
+  *uses a real camera when there is one, even with OBS installed*).
+- **Not run.** With a real virtual camera device (a v4l2loopback module needs root).
+
+### 7. Phone in view
+
+- **Live.** The fake camera shows a face holding a phone: `PHONE_DETECTED {"confidence":0.74}`, severity HIGH, **with a
+  photo**. On the dashboard the seat turned red **0.62 s after the client detected it**, and the alert shows the photo
+  (the full flow: check-in, approval, red seat, warning, confirm, end of attempt: 40 s, no error on either side).
+- **Tests.** `rules.test.ts` (*phones*: two frames in a row, repeated every 30 s while it stays, at once when it comes back),
+  `recorded.test.ts` (rules replayed on recorded detections, in a clear and a dark, noisy image).
+
+### 8. Reading notes off-screen
+
+- **Live.** A recording that looks at the camera for 22 s then down at a book: `GAZE_AWAY {"seconds":5,"direction":"down-right"}`
+  recorded 5 s after the look away began, with a photo, relative to the candidate's calibration.
+- **Tests.** `gaze.test.ts` (head pose and eyes from the landmarks, the screen area from the calibration, glances shorter than
+  5 s ignored, a new report only after looking back), `recorded.test.ts` (*recorded gaze*).
+- **Known limit.** Gaze needs WebGL; a computer without it cannot calibrate (the check-in says so).
+
+### 9. Leaving the seat
+
+- **Live.** The recording with an empty desk: `FACE_MISSING` (severity HIGH, with a photo), and `FACE_RETURNED` when the face is back.
+- **Tests.** `rules.test.ts` (*reports a missing face after 3 s, once, and its return*; a short absence is ignored).
+
+### 10. Someone else helps
+
+- **Live.** The recording with two people: `MULTIPLE_FACES {"faces":2}` (severity HIGH, with a photo).
+- **Tests.** `rules.test.ts` (*needs a second face for 1 s*, *reports another person again only after they have been gone for 3 s*).
+
+### 11. Impersonation
+
+- **Live.** The proctor reviews the selfie and the student ID and rejects them ("The face on the ID does not match the
+  selfie."). The attempt stays in `CHECKING_IN`, the exam clock has not started, an answer sent anyway is refused
+  (`409`), and the Secure Client shows the reason and asks for new photos. The photos are retaken (the calibration is kept) and
+  the exam only starts when the proctor approves. Both decisions are in the audit log (`CHECKIN_REJECTED`, `CHECKIN_APPROVED`).
+- **Tests.** `CheckInApiTests` (*aRejectedCheckInIsDoneAgain*, *theExamWaitsForTheCheckInAndItsTimeStartsAtApproval*).
+- **Known limit.** The comparison is made by a person; an automatic face match against the ID is on the roadmap.
+
+### 12. AI assistant or web search in the IDE
+
+- **Live (escape suite).** From a workspace's terminal: `curl https://google.com` and `curl http://1.1.1.1` fail, DNS fails, there
+  is no default route, every address of every other container of the machine and every Docker gateway (the host): 13 to 16 addresses depending on what
+  runs, 19 usual ports each, are unreachable, and another workspace cannot be resolved or reached. The code run by the Run and Test buttons has no
+  network at all. The editor's AI chat is switched off in the image and extensions cannot be installed (no marketplace to reach).
+- **Tests.** `WorkspaceEscapeDockerTest.aWorkspaceCannotReachAnythingButItself`, `codeRunInTheSandboxPoolIsContainedToo`,
+  and the image check "code-server answers without network".
+- **Known limit.** A second device (a phone, a laptop beside the screen) is not seen by the software unless the camera sees it
+  (rows 7 and 8).
+
+### 13. Killing or modifying the client
+
+- **Live, killed.** The client was killed with SIGKILL: the server stored `HEARTBEAT_MISSED` (severity HIGH) **28 s** later (the
+  client sends a heartbeat every 10 s; the server tolerates 30 s of silence). Starting the client again resumed the attempt, with `CLIENT_RESTARTED` (a new epoch, so a new
+  signing key) and `HEARTBEAT_RESUMED`; the old window is turned away.
+- **Live, forged batches** (against the API, with a real client token and key):
+
+  | Sent | Answer |
+  |---|---|
+  | valid batch | 202 |
+  | signed with another key | 403 |
+  | no signature | 403 |
+  | events changed after signing | 403 |
+  | the same batch again (a retry) | 202, stored once |
+  | a jump from batch 1 to 9 | 202, and `SEQUENCE_GAP {"missingFrom":2,"missingTo":8}` is stored |
+  | batch 2 after 9 | 409 |
+
+- **Tests.** `ProctoringApiTests` (*aRetriedBatchIsStoredOnceAndAReplayIsRefused*, *refusesBatchesThatAreNotSignedWithTheAttemptsKey*,
+  *missingBatchesAreRecorded*, *aSilentClientIsFlaggedOnceThenResumes*, *aSecureClientThatNeverStartsMonitoringIsFlagged*,
+  *restartingTheClientIsRecordedAndTheOldWindowIsTurnedAway*), `monitoring.test.ts` (*EventOutbox*).
+- **Known limit.** The signing key lives on the candidate's machine for the length of the epoch: a modified client can send
+  honest-looking batches that leave things out. The server cannot know; this is why the camera analysis and the human
+  review exist (deterrence and evidence, not proof).
+
+### 14. Changing the computer clock
+
+- **Live.** An exam of one minute; one browser whose clock (every `Date`) was set 3 h back, one 3 h forward. Both timers showed
+  the real time left (00:57 and 00:55 for 57 s and 54 s left). The server then refused an answer after the real deadline
+  (`409 Already submitted`), as it did a late submit; the attempt was submitted by the server (`autoSubmitted`), scored 1/1 with the
+  answer sent before the deadline. Both pages showed "Exam submitted" at the real deadline.
+- **Why.** The deadline is stored by the server and every decision uses the server's clock; the page only shows `deadline − (now +
+  offset)` where the offset is measured against the server's time at every fetch.
+- **Tests.** `AttemptApiTests` (*afterTheDeadlineChangesAreRejectedAndSavedAnswersSubmitted*, *aLateSubmitIsRejectedButTheSavedAnswersCount*,
+  *theDeadlineNeverPassesTheEndOfTheSession*); the workspace is frozen by the server's clock (`WorkspaceApiTests`).
+
+### 15. Attacking the workspace
+
+The workspace escape suite (`WorkspaceEscapeDockerTest`, 7 tests, real containers). It runs the attacks from inside a real
+workspace and from a pool sandbox, and asserts what must hold:
+
+| Attack | What happened |
+|---|---|
+| Privileges | user 1000; no capabilities (`CapEff` 0), `no-new-privileges`, seccomp; `sudo`, `mount`, `unshare`, `chroot`, writing the cgroup limits: all refused; no Docker socket, no host path mounted, no device nodes |
+| Network | no internet, no DNS, no route; every other container and gateway of the machine (13 to 16 addresses) × 19 ports unreachable; another workspace cannot be resolved |
+| Disk fill | the root file system is read-only; `dd` stops at the RAM disks: project 511 MB, editor data 511 MB, `/tmp` 256 MB (`No space left on device`); **host disk used: 0–4 KB**, the container's writable layer: 0 KB |
+| Fork bomb | stopped at the process limit (512 of 512); about 460 processes visible on the host while it ran, all gone when the workspace was removed |
+| Memory bomb | killed by the kernel at the workspace's 1536 MB ceiling (`oom_kill 1`), inside its own cgroup |
+| CPU burn | six busy loops for 10 s used 10.4 CPU-seconds: 1.01 CPU on average (6 without the limit) |
+| Run sandboxes (pool) | no network, no host files, project RAM disk full at 255 MB, `/tmp` at 128 MB, a 3 GB allocation ends `OUT_OF_MEMORY`, an infinite loop stops after the time limit, an output flood is cut at 64 KB, a fork bomb ends; no sandbox and no process left behind |
+
+Beyond the matrix: a workspace whose container is killed (what the memory guard of the load test did to 30 of them, and
+what a crash would do) is **brought back by itself from its latest autosave** (see [measurements](measurements.md)).
+
+## Known limits
+
+Of the verification (not run for real on the machine used): a physical second monitor and its hot-plug (rows 1, 2), a real VM
+(5), a real virtual camera (6), capture protection (4, needs Windows or macOS).
+
+Of the product, as in [Features](features.html) and chosen on purpose: a determined cheater with a **hidden second device or a
+video splitter** cannot be seen by software; **Ctrl+Alt+Del and the Windows key** cannot be blocked on Windows; **a modified
+client** that holds the signing key can lie; the camera AI **can misread** (dark rooms, glasses, a reflection), which is why
+every flag is reviewed by a person and nothing is punished automatically; **gaze needs WebGL**; the Secure Client costs about a
+quarter of one CPU core while the camera is analysed (measured 26 % of one core over 30 s, see measurements).
+
+## Re-running
+
+```bash
+./mvnw verify                      # API, runner, gateway tests (Docker needed; PROCTORLAB_TEST_IMAGES adds the escape suite)
+npm run test:client                # camera rules on recorded detections, system check, monitoring, shortcuts
+```
+
+The live runs are driven by the scripts of the load-test folder and small Node programs that start the packaged client with
+`--use-file-for-fake-video-capture`; see [infra/k6/README.md](../infra/k6/README.md) for the load tests.

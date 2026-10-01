@@ -9,7 +9,8 @@
 
 Proctored exams in real development environments. Web Services course project, 2026–27.
 
-- Design: [Architecture](docs/architecture.html) · [Business model](docs/business-model.html)
+- Design: [Architecture](docs/architecture.html) · [Business model](docs/business-model.html) · [Features](docs/features.html)
+- Evidence: [Cheat test matrix](docs/cheat-test-matrix.md) · [Measurements under a full class](docs/measurements.md)
 - Brand assets: [branding/](branding/)
 
 ## Repository
@@ -19,9 +20,9 @@ Proctored exams in real development environments. Web Services course project, 2
 | `pom.xml` | Maven parent: Java 25, Spring Boot 4.1, module list | Eclipse + Maven |
 | `platform-contracts/` | JSON message records shared by the API and the Runner Node | Eclipse + Maven |
 | `platform-api/` | Core REST API (port 8080) | Eclipse + Maven |
-| `runner-node/` | Builds environment images (and later runs workspaces and grading), driven over RabbitMQ (port 8082) | Eclipse + Maven |
+| `runner-node/` | The only service with the Docker socket: builds environment images, runs the workspaces, the shared run pool and the grading, driven over RabbitMQ (port 8082) | Eclipse + Maven |
 | `environments/` | Templates of the coding environments: Dockerfile, starter project, offline check | Docker |
-| `edge-gateway/` | Single entry point, routes to the API (port 8000) | Eclipse + Maven |
+| `edge-gateway/` | Single entry point (port 8000): routes `/api` and `/ws` to the API and hands `/workspaces/**` to a second instance of itself, the workspace gateway (see below) | Eclipse + Maven |
 | `apps/web/` | Web app for teachers, proctors and students (port 5173) | VS Code + npm |
 | `apps/exam-client/` | Secure Client: Electron desktop app that checks the candidate's computer and runs the exam | VS Code + npm |
 | `packages/ui/` | Shared theme, [shadcn/ui](https://ui.shadcn.com) components and exam-taking screen | VS Code + npm |
@@ -30,6 +31,9 @@ Proctored exams in real development environments. Web Services course project, 2
 | `docker-compose.yml` | Infrastructure (PostgreSQL, Keycloak, RabbitMQ, object storage, registry, Mailpit), plus the ProctorLab services under the `app` profile | Docker |
 | `Dockerfile`, `apps/web/Dockerfile` | Container images: one per Java module (`MODULE` build argument), and the web app served by nginx | Docker |
 | `infra/keycloak/` | Keycloak realm imported at startup | |
+| `infra/prometheus/`, `infra/grafana/` | Metrics scraping and the **ProctorLab** dashboard, started by the `monitoring` profile | |
+| `infra/k6/` | Load tests and the scripts around them ([README](infra/k6/README.md)) | k6, Node |
+| `docs/` | Design papers, the [cheat test matrix](docs/cheat-test-matrix.md) and the [measurements](docs/measurements.md) | |
 | `branding/` | Logo set: SVG sources and PNG exports | |
 
 ## Run it locally
@@ -226,8 +230,9 @@ in short bursts, so a dedicated "1 CPU, 2 GB" container per candidate would sit 
 | Lives for | the whole attempt | one run (a few seconds) |
 | CPU | no reservation, low weight (`cpu-shares 128`), at most 1 CPU | 1 CPU, taken from a pool of **N slots** (default 4) shared by everyone |
 | Memory | 1.5 GB ceiling, 384 MB soft reservation, grows only if used | 1 GB, plus a 256 MB RAM disk |
+| Disk | **read-only root file system**; three RAM disks only: the project (512 MB), the editor's data (512 MB), `/tmp` (256 MB) | read-only root; the project (256 MB) and `/tmp` (128 MB) in RAM |
 | Network | a private Docker network with no route out and no DNS; only the gateway is attached | none |
-| Also | no capabilities, `no-new-privileges`, 512 processes | read-only root, no capabilities, 512 processes, 60 s limit, output cut at 64 KB |
+| Also | no capabilities, `no-new-privileges`, 512 processes | no capabilities, 512 processes, 60 s limit, output cut at 64 KB |
 
 **Run.** The button asks the API (`POST /api/attempts/{id}/runs`), which records the run and sends it to RabbitMQ
 (through the outbox). The runner has one consumer per pool slot, so at most N sandboxes run at once; the other runs
@@ -245,7 +250,7 @@ API answers 503 instead of letting the queue grow.
    (`proctorlab.workspaces.capacity`, default 30, `PROCTORLAB_WORKSPACES_CAPACITY`).
 2. **Open**: `POST /api/attempts/{id}/workspace` gives the workspace, `…/workspace/token` a short token (it expires at the
    attempt's deadline). The page opens `/workspaces/{id}/` in a frame.
-3. **Gateway**: `edge-gateway` checks the token itself (HMAC-SHA256, shared secret, issuer, type, the workspace id
+3. **Gateway**: the edge gateway hands the request to the workspace gateway (below), which checks the token itself (HMAC-SHA256, shared secret, issuer, type, the workspace id
    in the URL, expiry) and proxies HTTP and WebSocket to the container `ws-{id}` on its private network. The web app
    keeps the token in an HttpOnly cookie for that workspace; the Secure Client's main process adds it to the editor's
    requests itself, and cancels every other request of the window, so the page and the editor never see it.
@@ -268,10 +273,29 @@ API answers 503 instead of letting the queue grow.
 The Java language server is by far the biggest memory user of an editor (about 0.65 GB of the 0.9 GB, with its heap
 limited to 320 MB). Plan the capacity with that figure: `capacity ≈ (RAM − pool slots × 1 GB − 4 GB) / 1 GB`.
 
-Known limits: workspaces have no disk quota yet (a candidate can fill the host's Docker disk from the terminal; the
-runs cannot), and an editor can reach the gateway's HTTP port on its private network (it needs a token for anything
-useful there). Both belong to the security week. Software WebGL is not enabled in the Secure Client: on a computer
-with no WebGL at all, the gaze calibration cannot start.
+**Two gateways.** The workspace networks must not be able to reach the API, so the edge gateway runs twice from the same image:
+the public one forwards `/api` and `/ws` to the API and hands `/workspaces/**` to the **workspace gateway**, which has no API route, no published port,
+and is the only container attached to the workspaces' private networks (the runner attaches it, and every 10 s puts it back on any
+network it fell off, for instance after the gateway was replaced). A workspace can reach nothing but itself: no other workspace, no
+other container of the machine, not the host (the escape suite checks every other container's address and every Docker gateway, on 19 ports).
+
+**Networks.** One network per workspace, each a `/29` taken at random from `proctorlab.runner.workspace.network-pool` (default `10.213.0.0/16`):
+Docker's own address pools only hold about 30 networks, which limited a host to about 20 workspaces. Pick a range your machine or VPN does not use.
+
+**Lost workspaces come back.** The runner watches the Docker Engine's events. When a workspace container stops or disappears without the
+runner having asked (the kernel's OOM killer, a crash, someone's `docker rm`), it reports it, and the API starts the **same workspace again from its latest
+autosave**: the editor shows "your workspace stopped unexpectedly" and comes back in about a second, with the files of the last autosave (a candidate loses at most
+5 minutes of typing). A workspace nobody had yet is dropped (the pre-warm replaces it); one that dies three times is given up on and the candidate
+can start a new one. The files are put in the project's RAM disk by the runner, then the image's `start-ide.sh` lets the editor start (the marker file
+`.proctorlab-restored`). Leftover networks and volumes of workspaces that are gone for good are removed after 5 minutes.
+
+**Measured** with the load tests of [`infra/k6/`](infra/k6/README.md), 30 workspaces on a 12-core, 46 GB machine
+([full figures](docs/measurements.md)): 30 warm in 7.7 s (77 MB each idle); Start to the editor served **p95 1.8 s**; one real IDE with its language server uses
+**930 MB (Java), 856 MB (Node), 605 MB (C++), 491 MB (Python)** of the 1.5 GB ceiling; 30 simultaneous "Run tests" on 4 slots wait 19 s on average
+(8 slots: 9 s); a crashed workspace is back in 1 s. Plan the capacity with the IDE figure of your template: `capacity ≈ (RAM − pool slots × 1 GB − 6 GB) / memory of one IDE`.
+
+Known limits: the project, the editor's data and `/tmp` live in RAM (that is what makes a disk-filling program harmless), so after a **host** reboot only the
+latest autosave exists; Software WebGL is not enabled in the Secure Client: on a computer with no WebGL at all, the gaze calibration cannot start.
 
 ## Automatic grading
 
@@ -306,6 +330,23 @@ stops every process the candidate's code started before it prints the reports, w
 output of the candidate's code cannot pass for a report. A candidate who changes the report files from inside their own
 code is not prevented (the review screen shows their code against the starter, and the teacher decides).
 
+## Security, scale and monitoring
+
+- **Cheat test matrix**: every attempt of [Features, section 5](docs/features.html#matrix) was run, live or by tests, with the result and the
+  known limits: [docs/cheat-test-matrix.md](docs/cheat-test-matrix.md).
+- **Workspace escape suite**: `WorkspaceEscapeDockerTest` runs real attacks from a workspace's terminal and from a pool sandbox (network, fork bomb, memory bomb, CPU burn,
+  disk fill, privileges, host files) and asserts what must hold. It needs Docker and the template images, so it only runs when
+  `PROCTORLAB_TEST_IMAGES` names them: `environments/build.sh java-maven` (and `python`, ...) builds the images with the
+  shared `start-ide.sh`, then
+  `PROCTORLAB_TEST_IMAGES=java-maven=plt-test/java-maven:dev,python=plt-test/python:dev ./mvnw -pl runner-node -am test`.
+- **Load tests**: k6 scripts for a full class (30 workspaces), the alert latency and a 300-candidate deadline rush: [infra/k6/](infra/k6/README.md); results in
+  [docs/measurements.md](docs/measurements.md).
+- **Monitoring**: `docker compose --profile app --profile monitoring up -d` adds Prometheus (http://localhost:9091), cAdvisor and Grafana
+  (http://localhost:3000, admin / admin, dashboard **ProctorLab**: candidates, workspaces, pool, alert latency, gradings, memory and CPU per workspace, API and
+  database). The services expose `/actuator/prometheus` on their management ports (API 8090, edge gateway 8001, runner 8082), which are not published.
+- **Retention**: event photos, selfies and ID photos are deleted after **30 days** (`proctorlab.storage.evidence-retention`), workspace archives after 180
+  (`archive-retention`): a lifecycle rule on the bucket and an hourly purge job (`purge-interval`) that also clears the database rows' link to the photo.
+
 ## Web app notes
 
 - The theme and UI components are shared with the Secure Client in `packages/ui`. Add a [shadcn/ui](https://ui.shadcn.com)
@@ -328,3 +369,5 @@ code is not prevented (the review screen shows their code against the starter, a
 | RabbitMQ (proctorlab / proctorlab) | http://localhost:15672 |
 | Object storage console (proctorlab / proctorlab-secret) | http://localhost:9001 |
 | Mailpit | http://localhost:8025 |
+| Prometheus, with the `monitoring` profile | http://localhost:9091 |
+| Grafana, with the `monitoring` profile (admin / admin) | http://localhost:3000 |
