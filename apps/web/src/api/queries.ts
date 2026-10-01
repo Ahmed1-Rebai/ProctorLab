@@ -203,7 +203,12 @@ export {
 } from '@proctorlab/api-client'
 
 export function useMySessions() {
-  return useQuery({ queryKey: attemptKeys.mine, queryFn: async () => unwrap(await api.GET('/api/my/sessions')) })
+  return useQuery({
+    queryKey: attemptKeys.mine,
+    queryFn: async () => unwrap(await api.GET('/api/my/sessions')),
+    // A coding task is graded after the deadline: look again until the score is there.
+    refetchInterval: (query) => (query.state.data?.some((session) => session.gradingPending) ? 5000 : false),
+  })
 }
 
 export function useStartAttempt() {
@@ -417,5 +422,84 @@ export function usePrewarm(sessionId: string) {
   return useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/sessions/{id}/prewarm', { params: { path: { id: sessionId } } })),
     onSettled: () => queryClient.invalidateQueries({ queryKey: workspaceKeys.session(sessionId) }),
+  })
+}
+
+// ── Grading (teacher) ────────────────────────────────────────────────────
+
+export type ReferenceCheckView = Schemas['ReferenceCheckView']
+export type GradingView = Schemas['GradingView']
+export type TestView = Schemas['TestView']
+export type Gradebook = Schemas['Gradebook']
+export type GradebookRow = Schemas['GradebookRow']
+export type Review = Schemas['Review']
+export type ReviewFile = Schemas['ReviewFile']
+
+const gradingKeys = {
+  check: (examId: string, itemId: string) => ['exams', examId, 'items', itemId, 'reference-check'] as const,
+  gradebook: (sessionId: string) => ['sessions', sessionId, 'gradebook'] as const,
+  review: (attemptId: string) => ['attempts', attemptId, 'review'] as const,
+}
+
+/** The latest check of a coding task's hidden tests against its reference solution; refreshed while it runs. */
+export function useReferenceCheck(examId: string, itemId: string) {
+  return useQuery({
+    queryKey: gradingKeys.check(examId, itemId),
+    queryFn: async () => unwrap(await api.GET('/api/exams/{examId}/items/{itemId}/reference-check', { params: { path: { examId, itemId } } })),
+    refetchInterval: (query) => (query.state.data?.grading?.status === 'QUEUED' ? 2000 : false),
+  })
+}
+
+export function useCheckReference(examId: string, itemId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/exams/{examId}/items/{itemId}/reference-check', { params: { path: { examId, itemId } } })),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: gradingKeys.check(examId, itemId) }),
+  })
+}
+
+/** Every candidate of the session with their tests and score; refreshed while the session is open or something is being graded. */
+export function useGradebook(sessionId: string, live: boolean) {
+  return useQuery({
+    queryKey: gradingKeys.gradebook(sessionId),
+    queryFn: async () => unwrap(await api.GET('/api/sessions/{id}/gradebook', { params: { path: { id: sessionId } } })) as Gradebook,
+    refetchInterval: (query) => (live || (query.state.data?.pending ?? 0) > 0 ? 5000 : false),
+  })
+}
+
+/** Downloads the gradebook as a CSV file (the API answers text/csv when asked for it). */
+export async function downloadGradebookCsv(sessionId: string, fileName: string) {
+  const { data, response } = await api.GET('/api/sessions/{id}/gradebook', {
+    params: { path: { id: sessionId } },
+    headers: { Accept: 'text/csv' },
+    parseAs: 'blob',
+  })
+  if (!response.ok || !data) throw new Error(`The download failed (${response.status}).`)
+  const url = URL.createObjectURL(data as Blob)
+  const link = Object.assign(document.createElement('a'), { href: url, download: fileName })
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+/** A candidate's grading and final files, to review; refreshed while the grading waits for the pool. */
+export function useReview(attemptId: string) {
+  return useQuery({
+    queryKey: gradingKeys.review(attemptId),
+    queryFn: async () => unwrap(await api.GET('/api/attempts/{id}/review', { params: { path: { id: attemptId } } })),
+    refetchInterval: (query) => (query.state.data?.grading?.status === 'QUEUED' ? 3000 : false),
+  })
+}
+
+/** Grades again with the hidden tests the exam has now (all candidates), or this candidate's work only. */
+export function useRejudge(sessionId: string, attemptId?: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => attemptId
+      ? unwrap(await api.POST('/api/attempts/{id}/rejudge', { params: { path: { id: attemptId } } }))
+      : unwrap(await api.POST('/api/sessions/{id}/rejudge', { params: { path: { id: sessionId } } })),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: gradingKeys.gradebook(sessionId) })
+      if (attemptId) queryClient.invalidateQueries({ queryKey: gradingKeys.review(attemptId) })
+    },
   })
 }

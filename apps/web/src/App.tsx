@@ -10,6 +10,7 @@ import { NewExamPage } from '@/pages/NewExamPage'
 import { EnvironmentPage } from '@/pages/EnvironmentPage'
 import { EnvironmentsPage } from '@/pages/EnvironmentsPage'
 import { MonitorPage } from '@/pages/MonitorPage'
+import { ReviewPage } from '@/pages/ReviewPage'
 import { SessionPage } from '@/pages/SessionPage'
 import { SignInPage } from '@/pages/SignInPage'
 
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="environments" element={<RequireStaff><EnvironmentsPage /></RequireStaff>} />
           <Route path="environments/:environmentId" element={<RequireStaff><EnvironmentPage /></RequireStaff>} />
           <Route path="sessions/:sessionId" element={<RequireStaff><SessionPage /></RequireStaff>} />
+          <Route path="sessions/:sessionId/attempts/:attemptId" element={<RequireStaff><ReviewPage /></RequireStaff>} />
           <Route path="sessions/:sessionId/monitor" element={<RequireProctor><MonitorPage /></RequireProctor>} />
           <Route path="attempts/:attemptId" element={<AttemptPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

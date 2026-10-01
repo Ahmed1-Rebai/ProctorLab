@@ -10,14 +10,17 @@ import { OpenInSecureClient } from './OpenInSecureClient'
 import { StartExamDialog } from './StartExamDialog'
 
 function Action({ session }: { session: MySession }) {
+  const score = session.gradingPending || session.score === null
+    ? 'being graded…'
+    : `${Number(session.score)} / ${formatPoints(session.maxScore)}`
   if (session.attemptStatus === 'TERMINATED') {
-    return <Badge variant="outline">Ended by the proctor · {Number(session.score)} / {formatPoints(session.maxScore)}</Badge>
+    return <Badge variant="outline">Ended by the proctor · {score}</Badge>
   }
   if (session.attemptStatus === 'SUBMITTED') {
     return (
       <div className="flex items-center gap-2 text-sm">
         <CheckCircle2Icon className="size-4 text-success" />
-        Submitted · <span className="font-medium tabular-nums">{Number(session.score)} / {formatPoints(session.maxScore)}</span>
+        Submitted · <span className="font-medium tabular-nums">{score}</span>
       </div>
     )
   }

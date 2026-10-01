@@ -20,7 +20,7 @@ import { QuestionField, type SaveState } from '@proctorlab/ui/exam/QuestionField
 import { formatCountdown, formatDateTime, formatPoints, plural } from '@proctorlab/ui/lib/format'
 import { cn } from '@proctorlab/ui/lib/utils'
 import { useQueryClient } from '@tanstack/react-query'
-import { BanIcon, CheckCircle2Icon, ClockIcon, SendIcon } from 'lucide-react'
+import { BanIcon, CheckCircle2Icon, ClockIcon, LoaderIcon, SendIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
@@ -159,6 +159,8 @@ function InProgress({ attempt, clockOffset, headerExtra, ideUrl }: { attempt: At
 function Submitted({ attempt, exitAction }: { attempt: AttemptView; exitAction: ReactNode }) {
   const score = Number(attempt.score ?? 0)
   const percent = attempt.maxScore > 0 ? Math.round((score / attempt.maxScore) * 100) : 0
+  // The hidden tests grade a coding task right after the deadline: the score comes a few seconds later.
+  const pending = attempt.gradingPending
   return (
     <Card className="mx-auto max-w-lg">
       <CardContent className="flex flex-col items-center gap-4 py-8 text-center">
@@ -169,10 +171,18 @@ function Submitted({ attempt, exitAction }: { attempt: AttemptView; exitAction: 
           <h1 className="text-xl font-semibold">{attempt.status === 'TERMINATED' ? 'Your exam was ended by the proctor' : 'Exam submitted'}</h1>
           <p className="text-sm text-muted-foreground">{attempt.title}</p>
         </div>
-        <p className="text-4xl font-semibold tabular-nums">
-          {score} <span className="text-xl font-normal text-muted-foreground">/ {formatPoints(attempt.maxScore)}</span>
-        </p>
-        <p className="text-sm text-muted-foreground">{percent} % · submitted {attempt.submittedAt ? formatDateTime(attempt.submittedAt) : ''}</p>
+        {pending ? (
+          <p className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm" role="status" data-testid="grading-pending">
+            <LoaderIcon className="size-4 animate-spin" /> Your coding task is being graded. Your score appears here in a moment.
+          </p>
+        ) : (
+          <>
+            <p className="text-4xl font-semibold tabular-nums" data-testid="final-score">
+              {score} <span className="text-xl font-normal text-muted-foreground">/ {formatPoints(attempt.maxScore)}</span>
+            </p>
+            <p className="text-sm text-muted-foreground">{percent} % · submitted {attempt.submittedAt ? formatDateTime(attempt.submittedAt) : ''}</p>
+          </>
+        )}
         {attempt.autoSubmitted && (
           <p className="rounded-md bg-muted px-3 py-2 text-sm">Time ran out: the answers you had saved were submitted automatically.</p>
         )}

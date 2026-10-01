@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { useEnvironments, type Coding, type ItemRequest } from '@/api/queries'
+import { useEnvironments, useTemplates, type Coding, type ItemRequest } from '@/api/queries'
+import { FileSetEditor } from '@/components/exam/FileSetEditor'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { BuildStatus } from '@/components/environment/BuildStatus'
 import { Button } from '@proctorlab/ui/components/button'
@@ -21,16 +22,27 @@ type Props = {
 /** Writes or edits the exam's coding task: what to do, and the environment candidates work in. */
 export function CodingEditor({ initial, number, pending, error, onSave, onCancel }: Props) {
   const environments = useEnvironments()
+  const templates = useTemplates()
   const start = initial?.content.type === 'CODING' ? initial.content : undefined
   const [points, setPoints] = useState(initial?.points ?? 10)
   const [prompt, setPrompt] = useState(start?.prompt ?? '')
   const [environmentId, setEnvironmentId] = useState(start?.environmentId ?? '')
+  const [hidden, setHidden] = useState<[string, string][]>(Object.entries(start?.hiddenTests ?? {}))
+  const [solution, setSolution] = useState<[string, string][]>(Object.entries(start?.solution ?? {}))
   const ready = (environments.data ?? []).filter((environment) => environment.latestBuild?.status === 'SUCCEEDED')
   const chosen = (environments.data ?? []).find((environment) => environment.id === environmentId)
 
+  const example = templates.data?.find((template) => template.template === chosen?.template)
+  const paths = [...hidden, ...solution].map(([path]) => path)
+  const duplicate = new Set(hidden.map(([path]) => path)).size !== hidden.length || new Set(solution.map(([path]) => path)).size !== solution.length
+  const incomplete = hidden.length === 0 || paths.some((path) => path === '')
+
   function submit(event: FormEvent) {
     event.preventDefault()
-    const content: Coding = { type: 'CODING', prompt: prompt.trim(), environmentId, image: null }
+    const content: Coding = {
+      type: 'CODING', prompt: prompt.trim(), environmentId, image: null,
+      hiddenTests: Object.fromEntries(hidden), solution: Object.fromEntries(solution),
+    }
     onSave({ points, content })
   }
 
@@ -75,9 +87,35 @@ export function CodingEditor({ initial, number, pending, error, onSave, onCancel
         {chosen && <BuildStatus build={chosen.latestBuild} />}
       </div>
 
+      <fieldset className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <legend className="text-sm font-medium">Hidden tests</legend>
+          {example && (
+            <Button type="button" variant="outline" size="sm"
+              onClick={() => { setHidden(Object.entries(example.exampleHiddenTests)); setSolution(Object.entries(example.exampleSolution)) }}>
+              Use the example
+            </Button>
+          )}
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Files copied into the project when the exam is over; they run against each candidate's work and never leave the server.
+          The share of tests that pass is the share of the points. Candidates cannot see or change them.
+        </p>
+        <FileSetEditor label="Hidden test" files={hidden} placeholderPath="src/test/java/exam/HiddenTest.java" onChange={setHidden} />
+      </fieldset>
+
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-medium">Reference solution</legend>
+        <p className="text-sm text-muted-foreground">
+          Your own solution. Before a session can be scheduled, the hidden tests must all pass against it (you run that check on the question).
+        </p>
+        <FileSetEditor label="Solution file" files={solution} placeholderPath="src/main/java/exam/Calculator.java" onChange={setSolution} />
+      </fieldset>
+
+      {duplicate && <p className="text-sm text-destructive">Two files have the same path.</p>}
       <ProblemMessage error={error} />
       <div className="flex gap-2">
-        <Button type="submit" disabled={pending || environmentId === '' || prompt.trim() === ''}>{pending ? 'Saving…' : 'Save coding task'}</Button>
+        <Button type="submit" disabled={pending || environmentId === '' || prompt.trim() === '' || incomplete || duplicate}>{pending ? 'Saving…' : 'Save coding task'}</Button>
         <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
       </div>
     </form>

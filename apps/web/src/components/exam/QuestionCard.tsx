@@ -4,11 +4,12 @@ import { formatPoints } from '@/components/format'
 import { Badge } from '@proctorlab/ui/components/badge'
 import { Button } from '@proctorlab/ui/components/button'
 import { ConfirmDelete } from './ConfirmDelete'
+import { ReferenceCheck } from './ReferenceCheck'
 import { cn } from '@proctorlab/ui/lib/utils'
 
-type Props = { item: ItemView; onEdit: () => void; onDelete: () => void; deleting: boolean }
+type Props = { examId: string; item: ItemView; onEdit: () => void; onDelete: () => void; deleting: boolean }
 
-export function QuestionCard({ item, onEdit, onDelete, deleting }: Props) {
+export function QuestionCard({ examId, item, onEdit, onDelete, deleting }: Props) {
   const environments = useEnvironments()
   const content = item.content
   const options = content.type === 'MCQ' ? content.options : []
@@ -29,6 +30,7 @@ export function QuestionCard({ item, onEdit, onDelete, deleting }: Props) {
           · graded automatically once the exam is over
         </p>
       )}
+      {content.type === 'CODING' && <ReferenceCheck examId={examId} item={item} />}
       <ul className="grid gap-2 pl-11 sm:grid-cols-2">
         {options.map((option) => (
           <li key={option.id}

@@ -109,7 +109,7 @@ export function ExamEditorPage() {
                 })} />
             )
           ) : (
-            <QuestionCard key={item.id} item={item} deleting={items.remove.isPending}
+            <QuestionCard key={item.id} examId={exam.id} item={item} deleting={items.remove.isPending}
               onEdit={() => setEditing({ kind: 'question', id: item.id })}
               onDelete={() => items.remove.mutate(item.id, {
                 onSuccess: () => toast.success('Question deleted'),

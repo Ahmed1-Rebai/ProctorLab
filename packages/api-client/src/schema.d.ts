@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{id}/rejudge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["rejudgeSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{id}/prewarm": {
         parameters: {
             query?: never;
@@ -206,6 +222,22 @@ export interface paths {
         get: operations["listForExam"];
         put?: never;
         post: operations["schedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exams/{examId}/items/{itemId}/reference-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["referenceCheck"];
+        put?: never;
+        post: operations["checkReference"];
         delete?: never;
         options?: never;
         head?: never;
@@ -350,6 +382,22 @@ export interface paths {
         get: operations["runs"];
         put?: never;
         post: operations["run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attempts/{id}/rejudge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["rejudgeAttempt"];
         delete?: never;
         options?: never;
         head?: never;
@@ -548,6 +596,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{id}/gradebook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["gradebook"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{id}/checkins": {
         parameters: {
             query?: never;
@@ -676,6 +740,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attempts/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["review_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{id}/candidates/{email}": {
         parameters: {
             query?: never;
@@ -709,6 +789,12 @@ export interface components {
             /** Format: uuid */
             environmentId: string;
             image?: string | null;
+            hiddenTests: {
+                [key: string]: string;
+            };
+            solution: {
+                [key: string]: string;
+            };
         } & {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -862,6 +948,7 @@ export interface components {
             };
             score: number | null;
             maxScore: number;
+            gradingPending: boolean;
         };
         Choice: {
             id: string;
@@ -878,6 +965,10 @@ export interface components {
             prompt: string;
             multipleAnswers: boolean;
             options: components["schemas"]["Choice"][];
+        };
+        RejudgeView: {
+            /** Format: int32 */
+            queued: number;
         };
         Capacity: {
             /** Format: int32 */
@@ -940,6 +1031,36 @@ export interface components {
             questionCount: number;
             maxScore: number;
             candidates: components["schemas"]["CandidateView"][];
+        };
+        GradingView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "ATTEMPT" | "REFERENCE";
+            /** @enum {string} */
+            status: "QUEUED" | "GRADED" | "ERROR";
+            /** Format: int32 */
+            passed: number | null;
+            /** Format: int32 */
+            total: number | null;
+            points: number | null;
+            maxPoints: number | null;
+            error: string | null;
+            log: string;
+            /** Format: date-time */
+            queuedAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+            tests: components["schemas"]["TestView"][];
+        };
+        TestView: {
+            name: string;
+            suite: string | null;
+            /** @enum {string} */
+            status: "PASSED" | "FAILED" | "ERROR" | "SKIPPED";
+            message: string | null;
+            /** Format: double */
+            seconds: number | null;
         };
         TokenRequest: {
             ticket: string;
@@ -1137,6 +1258,8 @@ export interface components {
             autoSubmitted: boolean;
             score: number | null;
             maxScore: number;
+            codingPoints: number | null;
+            gradingPending: boolean;
         };
         MonitorSnapshot: {
             /** Format: uuid */
@@ -1165,6 +1288,36 @@ export interface components {
             lastFlag: components["schemas"]["Alert"];
             /** Format: int32 */
             flags: number;
+        };
+        Gradebook: {
+            coding: boolean;
+            rows: components["schemas"]["GradebookRow"][];
+            average: number | null;
+            /** Format: int32 */
+            graded: number;
+            /** Format: int32 */
+            pending: number;
+        };
+        GradebookRow: {
+            /** Format: uuid */
+            attemptId: string | null;
+            email: string;
+            name: string | null;
+            /** @enum {string} */
+            status: "NOT_STARTED" | "CHECKING_IN" | "IN_PROGRESS" | "SUBMITTED" | "TERMINATED";
+            /** Format: date-time */
+            submittedAt: string | null;
+            autoSubmitted: boolean;
+            choicePoints: number | null;
+            codingPoints: number | null;
+            score: number | null;
+            maxScore: number;
+            /** Format: int32 */
+            testsPassed: number | null;
+            /** Format: int32 */
+            testsTotal: number | null;
+            /** @enum {string|null} */
+            grading: "QUEUED" | "GRADED" | "ERROR" | null;
         };
         CheckInReview: {
             /** Format: uuid */
@@ -1207,6 +1360,7 @@ export interface components {
             deadline: string | null;
             score: number | null;
             maxScore: number;
+            gradingPending: boolean;
         };
         Me: {
             id: string;
@@ -1244,6 +1398,10 @@ export interface components {
             /** Format: int32 */
             candidateCount: number;
         };
+        ReferenceCheckView: {
+            current: boolean;
+            grading: components["schemas"]["GradingView"];
+        };
         EnvironmentSummary: {
             /** Format: uuid */
             id: string;
@@ -1266,6 +1424,12 @@ export interface components {
             editableFiles: {
                 [key: string]: string;
             };
+            exampleHiddenTests: {
+                [key: string]: string;
+            };
+            exampleSolution: {
+                [key: string]: string;
+            };
         };
         ClientSession: {
             session: components["schemas"]["MySession"];
@@ -1276,6 +1440,28 @@ export interface components {
         RunDetails: {
             run: components["schemas"]["RunView"];
             output: string;
+        };
+        Review: {
+            /** Format: uuid */
+            attemptId: string;
+            email: string;
+            name: string | null;
+            /** @enum {string} */
+            status: "NOT_STARTED" | "CHECKING_IN" | "IN_PROGRESS" | "SUBMITTED" | "TERMINATED";
+            /** Format: date-time */
+            submittedAt: string | null;
+            score: number | null;
+            maxScore: number;
+            grading: components["schemas"]["GradingView"];
+            filesAvailable: boolean;
+            files: components["schemas"]["ReviewFile"][];
+        };
+        ReviewFile: {
+            path: string;
+            /** @enum {string} */
+            change: "ADDED" | "MODIFIED" | "UNCHANGED" | "DELETED";
+            content: string;
+            starter: string | null;
         };
         EventView: {
             /** Format: uuid */
@@ -1594,6 +1780,28 @@ export interface operations {
             };
         };
     };
+    rejudgeSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RejudgeView"];
+                };
+            };
+        };
+    };
     prewarm: {
         parameters: {
             query?: never;
@@ -1807,6 +2015,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SessionDetails"];
+                };
+            };
+        };
+    };
+    referenceCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                examId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReferenceCheckView"];
+                };
+            };
+        };
+    };
+    checkReference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                examId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GradingView"];
                 };
             };
         };
@@ -2083,6 +2337,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RunView"];
+                };
+            };
+        };
+    };
+    rejudgeAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RejudgeView"];
                 };
             };
         };
@@ -2434,6 +2710,31 @@ export interface operations {
             };
         };
     };
+    gradebook: {
+        parameters: {
+            query?: never;
+            header?: {
+                Accept?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Gradebook"];
+                    "text/csv": unknown;
+                };
+            };
+        };
+    };
     forSession_1: {
         parameters: {
             query?: never;
@@ -2600,6 +2901,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RunDetails"];
+                };
+            };
+        };
+    };
+    review_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Review"];
                 };
             };
         };

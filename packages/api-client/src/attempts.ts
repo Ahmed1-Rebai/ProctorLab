@@ -19,6 +19,8 @@ export function useAttempt(id: string) {
     queryKey: attemptKeys.attempt(id),
     queryFn: async () => unwrap(await api.GET('/api/attempts/{id}', { params: { path: { id } } })),
     refetchOnWindowFocus: false,
+    // A coding task is graded after the deadline: look again until the score is there.
+    refetchInterval: (query) => (query.state.data?.gradingPending ? 3000 : false),
   })
 }
 
