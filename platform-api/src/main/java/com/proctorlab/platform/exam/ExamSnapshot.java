@@ -22,6 +22,15 @@ public record ExamSnapshot(String title, String description, int durationMinutes
 					.toList());
 	}
 
+	/** This snapshot with each coding task tied to the image to start (see {@link Coding}). */
+	ExamSnapshot pinned(java.util.function.Function<Coding, String> imageOf) {
+		return new ExamSnapshot(title, description, durationMinutes, securityLevel, items.stream()
+			.map(item -> item.content() instanceof Coding coding
+					? new Item(item.id(), item.position(), item.points(), new Coding(coding.prompt(), coding.environmentId(), imageOf.apply(coding)))
+					: item)
+			.toList());
+	}
+
 	public BigDecimal maxScore() {
 		return items.stream().map(Item::points).reduce(BigDecimal.ZERO, BigDecimal::add);
 	}

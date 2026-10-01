@@ -1,4 +1,4 @@
-package com.proctorlab.platform.environment;
+package com.proctorlab.platform.common;
 
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
@@ -21,7 +21,7 @@ import com.proctorlab.contracts.Messaging;
 import com.proctorlab.contracts.RunnerCommand;
 
 /**
- * RabbitMQ between the API and the Runner Node. Commands for the runner are published as events
+ * RabbitMQ between the API and the Runner Node (builds, workspaces and runs). Commands for the runner are published as events
  * and externalized by Spring Modulith: stored with the transaction (the outbox), sent after it
  * commits, and sent again after a restart if that failed.
  */
@@ -32,7 +32,7 @@ class RunnerMessaging {
 	EventExternalizationConfiguration runnerCommands() {
 		return EventExternalizationConfiguration.externalizing()
 			.select(event -> event instanceof RunnerCommand)
-			.routeAll(event -> RoutingTarget.forTarget(Messaging.COMMANDS).andKey(Messaging.BUILD))
+			.routeAll(event -> RoutingTarget.forTarget(Messaging.COMMANDS).andKey(((RunnerCommand) event).route()))
 			.build();
 	}
 

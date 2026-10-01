@@ -29,8 +29,9 @@ import com.jayway.jsonpath.JsonPath;
  * mail server. All API test classes share one application context and one database.
  */
 // The mail server is mocked, so there is nothing for the mail health check to check. The heartbeat
-// watch does not run on its own: tests call it after moving the clock.
-@SpringBootTest(properties = { "management.health.mail.enabled=false", "proctorlab.proctoring.heartbeat-watch=false" })
+// watch and the workspace jobs do not run on their own: tests call them after moving the clock.
+@SpringBootTest(properties = { "management.health.mail.enabled=false", "proctorlab.proctoring.heartbeat-watch=false",
+		"proctorlab.workspaces.jobs=false" })
 @AutoConfigureMockMvc
 @Import({ TestcontainersConfiguration.class, ApiTestSupport.ClockOverride.class })
 public abstract class ApiTestSupport {

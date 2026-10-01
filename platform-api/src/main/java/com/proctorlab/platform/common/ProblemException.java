@@ -27,6 +27,14 @@ public class ProblemException extends RuntimeException {
 		return new ProblemException(HttpStatus.BAD_REQUEST, title, detail);
 	}
 
+	public static ProblemException tooManyRequests(String title, String detail) {
+		return new ProblemException(HttpStatus.TOO_MANY_REQUESTS, title, detail);
+	}
+
+	public static ProblemException unavailable(String title, String detail) {
+		return new ProblemException(HttpStatus.SERVICE_UNAVAILABLE, title, detail);
+	}
+
 	public HttpStatus getStatus() {
 		return status;
 	}

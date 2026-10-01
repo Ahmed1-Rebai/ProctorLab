@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.proctorlab.platform.common.NotFoundException;
+import com.proctorlab.platform.environment.EnvironmentCatalog;
 import com.proctorlab.platform.common.ProblemException;
 import com.proctorlab.platform.exam.ExamApi.ExamDetails;
 import com.proctorlab.platform.exam.ExamApi.ExamRequest;
@@ -28,10 +29,13 @@ public class ExamService {
 
 	private final Clock clock;
 
-	ExamService(ExamRepository exams, ExamSessionRepository sessions, Clock clock) {
+	private final EnvironmentCatalog environments;
+
+	ExamService(ExamRepository exams, ExamSessionRepository sessions, Clock clock, EnvironmentCatalog environments) {
 		this.exams = exams;
 		this.sessions = sessions;
 		this.clock = clock;
+		this.environments = environments;
 	}
 
 	@Transactional(readOnly = true)
@@ -67,7 +71,8 @@ public class ExamService {
 
 	public ItemView addItem(UUID examId, ItemRequest request) {
 		Exam exam = find(examId);
-		ExamItem item = exam.addItem(request.points(), request.content(), now());
+		ItemContent content = checked(exam, null, request.content());
+		ExamItem item = exam.addItem(request.points(), content, now());
 		exams.flush();
 		return ItemView.of(item);
 	}
@@ -75,7 +80,7 @@ public class ExamService {
 	public ItemView updateItem(UUID examId, UUID itemId, ItemRequest request) {
 		Exam exam = find(examId);
 		ExamItem item = findItem(exam, itemId);
-		item.update(request.points(), request.content(), now());
+		item.update(request.points(), checked(exam, item, request.content()), now());
 		exam.touch(now());
 		return ItemView.of(item);
 	}
@@ -88,6 +93,23 @@ public class ExamService {
 	private Exam find(UUID id) {
 		return exams.findById(id)
 			.orElseThrow(() -> new NotFoundException("Exam not found", "No exam with id " + id + " in your institution."));
+	}
+
+	/**
+	 * A coding task needs an environment of this institution that was built successfully, and an exam
+	 * has one coding task: its candidates each get one workspace.
+	 */
+	private ItemContent checked(Exam exam, ExamItem editing, ItemContent content) {
+		if (!(content instanceof Coding coding)) {
+			return content;
+		}
+		if (exam.getItems().stream().anyMatch(other -> other != editing && other.getContent() instanceof Coding)) {
+			throw ProblemException.conflict("One coding task per exam", "Each candidate gets one workspace, so an exam has one coding task.");
+		}
+		environments.latestBuilt(coding.environmentId()).orElseThrow(() -> ProblemException.conflict("Environment not ready",
+				"Choose an environment that exists in your institution and has a successful build."));
+		// The image is pinned when a session is scheduled, never taken from the request.
+		return new Coding(coding.prompt(), coding.environmentId(), null);
 	}
 
 	private static ExamItem findItem(Exam exam, UUID itemId) {

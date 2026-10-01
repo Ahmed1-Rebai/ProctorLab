@@ -15,6 +15,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ import com.proctorlab.platform.attempt.AttemptApi.Question;
 import com.proctorlab.platform.attempt.AttemptApi.ResultRow;
 import com.proctorlab.platform.common.NotFoundException;
 import com.proctorlab.platform.common.ProblemException;
+import com.proctorlab.platform.exam.Coding;
 import com.proctorlab.platform.exam.ExamSessionService;
 import com.proctorlab.platform.exam.ExamSnapshot;
 import com.proctorlab.platform.exam.MultipleChoice;
@@ -189,6 +191,8 @@ public class AttemptService {
 					throw ProblemException.badRequest("One answer only", "This question accepts a single answer.");
 				}
 			}
+			case Coding coding -> throw ProblemException.badRequest("No answer to save",
+					"Your work on a coding task is your workspace; it is saved automatically.");
 		}
 		attempt.answer(itemId, chosen.stream().sorted().toList(), clock.instant());
 	}
@@ -248,18 +252,18 @@ public class AttemptService {
 		Attempt attempt = attempts.findById(attemptId)
 			.filter(a -> a.getCandidateId().equals(CurrentUser.id()))
 			.orElseThrow(() -> new NotFoundException("Attempt not found", "No attempt with id " + attemptId + " is yours."));
-		return new AttemptInfo(attempt.getId(), attempt.getSessionId(), attempt.getCandidateId(), attempt.getStatus());
+		return new AttemptInfo(attempt.getId(), attempt.getSessionId(), attempt.getCandidateId(), attempt.getStatus(), attempt.getDeadline());
 	}
 
 	/** For proctors: whose attempt this is, in which session. */
-	public record AttemptInfo(UUID id, UUID sessionId, String candidateId, AttemptStatus status) {
+	public record AttemptInfo(UUID id, UUID sessionId, String candidateId, AttemptStatus status, @Nullable Instant deadline) {
 	}
 
 	/** For proctors: an attempt of the current institution. */
 	public AttemptInfo info(UUID attemptId) {
 		Attempt attempt = attempts.findById(attemptId)
 			.orElseThrow(() -> new NotFoundException("Attempt not found", "No attempt with id " + attemptId + "."));
-		return new AttemptInfo(attempt.getId(), attempt.getSessionId(), attempt.getCandidateId(), attempt.getStatus());
+		return new AttemptInfo(attempt.getId(), attempt.getSessionId(), attempt.getCandidateId(), attempt.getStatus(), attempt.getDeadline());
 	}
 
 	/** For proctors: ends a running attempt (or a check-in), grading the answers saved so far. */
@@ -273,7 +277,7 @@ public class AttemptService {
 		}
 		attempt.terminate(Grader.grade(exam, attempt.getAnswers()), clock.instant(), CurrentUser.id());
 		changed(attempt);
-		return new AttemptInfo(attempt.getId(), attempt.getSessionId(), attempt.getCandidateId(), attempt.getStatus());
+		return new AttemptInfo(attempt.getId(), attempt.getSessionId(), attempt.getCandidateId(), attempt.getStatus(), attempt.getDeadline());
 	}
 
 	/** Whether the attempt exists in the current institution. */

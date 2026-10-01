@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.proctorlab.platform.common.NotFoundException;
+import com.proctorlab.platform.environment.EnvironmentCatalog;
 import com.proctorlab.platform.common.ProblemException;
 import com.proctorlab.platform.exam.SessionApi.CandidateSession;
 import com.proctorlab.platform.exam.SessionApi.InviteResult;
@@ -36,12 +37,15 @@ public class ExamSessionService {
 
 	private final Clock clock;
 
+	private final EnvironmentCatalog environments;
+
 	ExamSessionService(ExamRepository exams, ExamSessionRepository sessions, ApplicationEventPublisher events,
-			Clock clock) {
+			Clock clock, EnvironmentCatalog environments) {
 		this.exams = exams;
 		this.sessions = sessions;
 		this.events = events;
 		this.clock = clock;
+		this.environments = environments;
 	}
 
 	// ── Teacher side ─────────────────────────────────────────────────────
@@ -56,8 +60,13 @@ public class ExamSessionService {
 			throw ProblemException.badRequest("Invalid window", "The session must end in the future.");
 		}
 		String title = request.title() == null || request.title().isBlank() ? exam.getTitle() : request.title().strip();
+		// A coding task keeps the image built now, whatever is rebuilt later.
+		ExamSnapshot snapshot = ExamSnapshot.of(exam).pinned(coding -> environments.latestBuilt(coding.environmentId())
+			.orElseThrow(() -> ProblemException.conflict("Environment not ready",
+					"The environment of the coding task no longer has a successful build. Build it again before scheduling."))
+			.image());
 		ExamSession session = new ExamSession(examId, title, request.startsAt(), request.endsAt(), newAccessCode(),
-				ExamSnapshot.of(exam), CurrentUser.id(), now);
+				snapshot, CurrentUser.id(), now);
 		return SessionDetails.of(sessions.save(session), now);
 	}
 

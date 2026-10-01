@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import com.proctorlab.platform.exam.Coding;
 import com.proctorlab.platform.exam.ExamSnapshot;
 import com.proctorlab.platform.exam.MultipleChoice;
 
@@ -26,6 +27,8 @@ final class Grader {
 			Set<String> selected = new HashSet<>(answers.getOrDefault(item.id(), List.of()));
 			boolean right = switch (item.content()) {
 				case MultipleChoice question -> !selected.isEmpty() && selected.equals(correctOptions(question));
+				// Graded by the teacher's hidden tests once the exam is over (automatic grading, a later phase).
+				case Coding coding -> false;
 			};
 			points.put(item.id(), right ? item.points() : BigDecimal.ZERO);
 		}

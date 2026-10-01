@@ -20,6 +20,10 @@ spring:
     url: jdbc:postgresql://localhost:5432/proctorlab
     username: proctorlab
     password: proctorlab
+    hikari:
+      # A request that publishes an event needs a second connection while it holds the first (see
+      # ConcurrencyLimitFilter): the pool must be more than twice the number of concurrent requests.
+      maximum-pool-size: 50
   jpa:
     open-in-view: false
     hibernate:
@@ -53,6 +57,9 @@ springdoc:
     path: /swagger-ui.html
 
 proctorlab:
+  api:
+    # API requests running at once; the others wait. Keep it below a third of the database pool.
+    max-concurrent-requests: 20
   # Link used in invitation emails.
   web-url: http://localhost:5173
   # Address of the Edge Gateway, handed to the Secure Client in its launch link.
@@ -85,3 +92,13 @@ proctorlab:
     bucket: proctorlab
     # Evidence photos are deleted by the storage after this long.
     evidence-retention: 30d
+  workspaces:
+    # Signs the tokens that open a workspace through the gateway (HMAC-SHA256, at least 32 bytes, Base64); the
+    # gateway uses the same secret. Override in production.
+    token-secret: ${PROCTORLAB_WORKSPACE_TOKEN_SECRET:ZGV2ZWxvcG1lbnQtb25seS13b3Jrc3BhY2Utc2VjcmV0LWNoYW5nZS1tZS1pbi1wcm9kdWN0aW9u}
+    # How many workspaces (light IDE containers) may exist at once. Running code is limited by the
+    # runner's pool of sandboxes, not by this.
+    capacity: ${PROCTORLAB_WORKSPACES_CAPACITY:30}
+    autosave-interval: 5m
+    run-timeout: 60s
+    prewarm-lead: 15m

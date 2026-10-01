@@ -108,7 +108,17 @@ public class EnvironmentService {
 	}
 
 	public void delete(UUID id) {
-		environments.delete(find(id));
+		Environment environment = find(id);
+		// An exam's coding task, or a workspace, still needs it.
+		Integer inUse = jdbc.sql("""
+				select (select count(*) from exam_items where content ->> 'environmentId' = :id)
+				     + (select count(*) from workspaces where environment_id = :uuid)
+				""")
+			.param("id", id.toString()).param("uuid", id).query(Integer.class).single();
+		if (inUse > 0) {
+			throw ProblemException.conflict("Environment in use", "A coding task or a workspace uses this environment: remove the task from its exam first.");
+		}
+		environments.delete(environment);
 	}
 
 	/**
