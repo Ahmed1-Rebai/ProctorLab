@@ -14,6 +14,8 @@ COPY platform-contracts platform-contracts
 COPY platform-api platform-api
 COPY runner-node runner-node
 COPY edge-gateway edge-gateway
+# Environment templates, packed into the runner (and their starter files into the API).
+COPY environments environments
 # The Maven repository is kept in a BuildKit cache between builds. Tests run in CI and in Eclipse,
 # not here (they need Docker for Testcontainers).
 RUN --mount=type=cache,target=/root/.m2 \

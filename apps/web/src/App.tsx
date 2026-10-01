@@ -7,6 +7,8 @@ import { ExamEditorPage } from '@/pages/ExamEditorPage'
 import { ExamsPage } from '@/pages/ExamsPage'
 import { HomePage } from '@/pages/HomePage'
 import { NewExamPage } from '@/pages/NewExamPage'
+import { EnvironmentPage } from '@/pages/EnvironmentPage'
+import { EnvironmentsPage } from '@/pages/EnvironmentsPage'
 import { MonitorPage } from '@/pages/MonitorPage'
 import { SessionPage } from '@/pages/SessionPage'
 import { SignInPage } from '@/pages/SignInPage'
@@ -29,6 +31,8 @@ export default function App() {
           <Route path="exams" element={<RequireStaff><ExamsPage /></RequireStaff>} />
           <Route path="exams/new" element={<RequireStaff><NewExamPage /></RequireStaff>} />
           <Route path="exams/:examId" element={<RequireStaff><ExamEditorPage /></RequireStaff>} />
+          <Route path="environments" element={<RequireStaff><EnvironmentsPage /></RequireStaff>} />
+          <Route path="environments/:environmentId" element={<RequireStaff><EnvironmentPage /></RequireStaff>} />
           <Route path="sessions/:sessionId" element={<RequireStaff><SessionPage /></RequireStaff>} />
           <Route path="sessions/:sessionId/monitor" element={<RequireProctor><MonitorPage /></RequireProctor>} />
           <Route path="attempts/:attemptId" element={<AttemptPage />} />

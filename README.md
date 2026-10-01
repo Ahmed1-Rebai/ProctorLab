@@ -19,7 +19,8 @@ Proctored exams in real development environments. Web Services course project, 2
 | `pom.xml` | Maven parent: Java 25, Spring Boot 4.1, module list | Eclipse + Maven |
 | `platform-contracts/` | JSON message records shared by the API and the Runner Node | Eclipse + Maven |
 | `platform-api/` | Core REST API (port 8080) | Eclipse + Maven |
-| `runner-node/` | Builds images, runs workspaces and grading (port 8082) | Eclipse + Maven |
+| `runner-node/` | Builds environment images (and later runs workspaces and grading), driven over RabbitMQ (port 8082) | Eclipse + Maven |
+| `environments/` | Templates of the coding environments: Dockerfile, starter project, offline check | Docker |
 | `edge-gateway/` | Single entry point, routes to the API (port 8000) | Eclipse + Maven |
 | `apps/web/` | Web app for teachers, proctors and students (port 5173) | VS Code + npm |
 | `apps/exam-client/` | Secure Client: Electron desktop app that checks the candidate's computer and runs the exam | VS Code + npm |
@@ -77,7 +78,8 @@ The [Secure Client](#secure-client) (the desktop exam app) is not a container: i
    ```
 2. **Import the Java modules into Eclipse:** File → Import → Maven → Existing Maven Projects → select the repository root → Finish.
 3. **Run the services from Eclipse:** right-click and choose **Run As → Java Application** on
-   `PlatformApiApplication` (platform-api) and `EdgeGatewayApplication` (edge-gateway).
+   `PlatformApiApplication` (platform-api) and `EdgeGatewayApplication` (edge-gateway), and `RunnerNodeApplication`
+   (runner-node) to build environments (it uses your Docker, like Testcontainers).
 4. **Start the web app** in a terminal:
    ```bash
    npm install
@@ -191,6 +193,24 @@ through the gateway; the token is checked when connecting, and only the session'
   them at once in the Secure Client.
 
 Every decision (check-ins, reviews, warnings, ended attempts) is written to the `audit_log` table with who and when.
+
+## Coding environments
+
+Under **Environments**, a teacher creates the environment candidates will code in: a template (`java-maven`,
+`python`, `node`, `cpp`, in [`environments/`](environments/)), with its project file (`pom.xml`, `requirements.txt`,
+`package.json`) edited in the page. **Build** queues the image:
+
+1. The API stores the build and its `BuildEnvironment` command in one transaction (Spring Modulith's event publication
+   registry, the outbox); the command is sent to RabbitMQ after the commit, and again after a restart if that failed.
+2. The **Runner Node** (the only service with the Docker socket) builds the image with the template's Dockerfile:
+   code-server (VS Code in the browser), the toolchain, and every dependency of the project file, downloaded now.
+3. It pushes the image to the local registry (`localhost:5000`), then checks it the way exams run it, **without
+   network**, with 1 CPU, 2 GB, a process limit and no Linux capabilities: code-server must answer, and the starter
+   project must build and pass its tests offline.
+4. Its output and result come back over RabbitMQ; the page shows the log live, the image and its digest.
+
+A command the runner cannot read is retried, then moved to the `runner.commands.dead` queue (RabbitMQ console).
+The first build of a template downloads its base images (a few minutes); later builds reuse them.
 
 ## Web app notes
 

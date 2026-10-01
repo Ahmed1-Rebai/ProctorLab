@@ -83,6 +83,7 @@ services:
       # The API reaches the object storage inside the network; presigned links are for localhost:9000.
       PROCTORLAB_STORAGE_ENDPOINT: http://object-storage:9000
       PROCTORLAB_STORAGE_PUBLICENDPOINT: http://localhost:9000
+      SPRING_RABBITMQ_HOST: rabbitmq
     depends_on:
       postgres:
         condition: service_healthy
@@ -121,6 +122,17 @@ services:
       args:
         MODULE: runner-node
     image: proctorlab/runner-node
+    # The only service with the Docker socket: it builds environment images and runs workspaces.
+    # Access to the socket is root access to the host anyway, so the runner runs as root.
+    user: "0"
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      # Images are pushed by the host's Docker Engine, which reaches the registry at localhost:5000.
+      PROCTORLAB_RUNNER_REGISTRY: localhost:5000
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - rabbitmq
 
   web:
     profiles: [app]

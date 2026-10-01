@@ -1,0 +1,21 @@
+# syntax=docker/dockerfile:1
+# Node.js 24 in code-server, with the packages of package.json installed at build time.
+FROM node:24-bookworm-slim AS node
+
+FROM codercom/code-server:4.139.1
+USER root
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+ && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+COPY check.sh /opt/proctorlab/check.sh
+RUN chmod 755 /opt/proctorlab/check.sh
+
+USER coder
+COPY --chown=coder:coder workspace/ /home/coder/workspace/
+WORKDIR /home/coder/workspace
+RUN npm install --no-audit --no-fund && npm config set offline true
+RUN mkdir -p /home/coder/.local/share/code-server/User \
+ && printf '{"workbench.startupEditor": "none", "security.workspace.trust.enabled": false, "telemetry.telemetryLevel": "off", "extensions.autoCheckUpdates": false, "extensions.autoUpdate": false}\n' \
+    > /home/coder/.local/share/code-server/User/settings.json
+ENTRYPOINT ["/usr/bin/entrypoint.sh", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-telemetry", "--disable-update-check", "--disable-workspace-trust", "/home/coder/workspace"]

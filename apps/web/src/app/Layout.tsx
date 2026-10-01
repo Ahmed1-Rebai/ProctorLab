@@ -34,17 +34,18 @@ export function Layout() {
             <Logo />
           </NavLink>
           <nav className="flex gap-1 text-sm">
-            {me && isStaff(me) && (
+            {me && isStaff(me) && [['/exams', 'Exams'], ['/environments', 'Environments']].map(([to, label]) => (
               <NavLink
-                to="/exams"
+                key={to}
+                to={to}
                 className={({ isActive }) =>
                   cn('rounded-md px-3 py-2 font-medium text-muted-foreground hover:text-foreground',
                     isActive && 'bg-accent text-foreground')
                 }
               >
-                Exams
+                {label}
               </NavLink>
-            )}
+            ))}
           </nav>
           <div className="ml-auto">
             <DropdownMenu>

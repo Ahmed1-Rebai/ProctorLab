@@ -7,6 +7,15 @@ spring:
   mail:
     host: localhost
     port: 1025
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: proctorlab
+    password: proctorlab
+  modulith:
+    events:
+      # Events whose delivery failed (e.g. RabbitMQ was down) are sent again at startup.
+      republish-outstanding-events-on-restart: true
   datasource:
     url: jdbc:postgresql://localhost:5432/proctorlab
     username: proctorlab

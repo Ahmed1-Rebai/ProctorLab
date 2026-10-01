@@ -319,3 +319,75 @@ export function useProctorActions(sessionId: string, attemptId: string | undefin
     }),
   }
 }
+
+// ── Coding environments (teacher) ────────────────────────────────────────
+
+export type TemplateView = Schemas['TemplateView']
+export type Template = TemplateView['template']
+export type EnvironmentSummary = Schemas['EnvironmentSummary']
+export type EnvironmentDetails = Schemas['EnvironmentDetails']
+export type EnvironmentRequest = Schemas['EnvironmentRequest']
+export type BuildView = Schemas['BuildView']
+
+const environmentKeys = {
+  templates: ['environment-templates'] as const,
+  all: ['environments'] as const,
+  one: (id: string) => ['environments', id] as const,
+  build: (id: string, buildId: string) => ['environments', id, 'builds', buildId] as const,
+}
+
+export function useTemplates() {
+  return useQuery({ queryKey: environmentKeys.templates, queryFn: async () => unwrap(await api.GET('/api/environments/templates')), staleTime: Infinity })
+}
+
+export function useEnvironments() {
+  return useQuery({ queryKey: environmentKeys.all, queryFn: async () => unwrap(await api.GET('/api/environments')) })
+}
+
+export function useEnvironment(id: string) {
+  return useQuery({
+    queryKey: environmentKeys.one(id),
+    queryFn: async () => unwrap(await api.GET('/api/environments/{id}', { params: { path: { id } } })),
+    // While a build runs, its status changes.
+    refetchInterval: (query) => (query.state.data?.builds.some((b) => b.status === 'QUEUED' || b.status === 'RUNNING') ? 3000 : false),
+  })
+}
+
+/** A build's status and log, refreshed every 2 s until it finishes. */
+export function useBuild(environmentId: string, buildId: string | undefined) {
+  return useQuery({
+    queryKey: environmentKeys.build(environmentId, buildId ?? ''),
+    queryFn: async () => unwrap(await api.GET('/api/environments/{id}/builds/{buildId}', { params: { path: { id: environmentId, buildId: buildId! } } })),
+    enabled: buildId !== undefined,
+    refetchInterval: (query) => (query.state.data && ['QUEUED', 'RUNNING'].includes(query.state.data.build.status) ? 2000 : false),
+  })
+}
+
+export function useEnvironmentMutations(id?: string) {
+  const queryClient = useQueryClient()
+  const refresh = (environment?: EnvironmentDetails) => {
+    if (environment) queryClient.setQueryData(environmentKeys.one(environment.id), environment)
+    queryClient.invalidateQueries({ queryKey: environmentKeys.all })
+  }
+  return {
+    create: useMutation({
+      mutationFn: async (body: EnvironmentRequest) => unwrap(await api.POST('/api/environments', { body })),
+      onSuccess: refresh,
+    }),
+    update: useMutation({
+      mutationFn: async (body: EnvironmentRequest) => unwrap(await api.PUT('/api/environments/{id}', { params: { path: { id: id! } }, body })),
+      onSuccess: refresh,
+    }),
+    remove: useMutation({
+      mutationFn: async () => unwrap(await api.DELETE('/api/environments/{id}', { params: { path: { id: id! } } })),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: environmentKeys.all }),
+    }),
+    build: useMutation({
+      mutationFn: async () => unwrap(await api.POST('/api/environments/{id}/builds', { params: { path: { id: id! } } })),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: environmentKeys.one(id!) })
+        queryClient.invalidateQueries({ queryKey: environmentKeys.all })
+      },
+    }),
+  }
+}

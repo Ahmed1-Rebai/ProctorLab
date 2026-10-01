@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1
+# C and C++ with GCC, CMake and clangd (code completion) in code-server.
+FROM codercom/code-server:4.139.1
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake gdb clangd \
+ && rm -rf /var/lib/apt/lists/*
+COPY check.sh /opt/proctorlab/check.sh
+RUN chmod 755 /opt/proctorlab/check.sh
+
+USER coder
+COPY --chown=coder:coder workspace/ /home/coder/workspace/
+WORKDIR /home/coder/workspace
+RUN code-server --install-extension llvm-vs-code-extensions.vscode-clangd \
+ && mkdir -p /home/coder/.local/share/code-server/User \
+ && printf '{"workbench.startupEditor": "none", "security.workspace.trust.enabled": false, "telemetry.telemetryLevel": "off", "extensions.autoCheckUpdates": false, "extensions.autoUpdate": false, "clangd.path": "/usr/bin/clangd"}\n' \
+    > /home/coder/.local/share/code-server/User/settings.json
+ENTRYPOINT ["/usr/bin/entrypoint.sh", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-telemetry", "--disable-update-check", "--disable-workspace-trust", "/home/coder/workspace"]

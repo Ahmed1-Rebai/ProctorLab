@@ -1,0 +1,19 @@
+# syntax=docker/dockerfile:1
+# Python 3 in code-server, with the packages of requirements.txt installed at build time.
+FROM codercom/code-server:4.139.1
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv \
+ && rm -rf /var/lib/apt/lists/*
+COPY check.sh /opt/proctorlab/check.sh
+RUN chmod 755 /opt/proctorlab/check.sh
+
+USER coder
+COPY --chown=coder:coder workspace/ /home/coder/workspace/
+WORKDIR /home/coder/workspace
+RUN python3 -m venv /home/coder/.venv && /home/coder/.venv/bin/pip install --no-cache-dir -r requirements.txt
+ENV PATH=/home/coder/.venv/bin:$PATH
+RUN code-server --install-extension ms-python.python \
+ && mkdir -p /home/coder/.local/share/code-server/User \
+ && printf '{"workbench.startupEditor": "none", "security.workspace.trust.enabled": false, "telemetry.telemetryLevel": "off", "extensions.autoCheckUpdates": false, "extensions.autoUpdate": false, "python.defaultInterpreterPath": "/home/coder/.venv/bin/python"}\n' \
+    > /home/coder/.local/share/code-server/User/settings.json
+ENTRYPOINT ["/usr/bin/entrypoint.sh", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-telemetry", "--disable-update-check", "--disable-workspace-trust", "/home/coder/workspace"]

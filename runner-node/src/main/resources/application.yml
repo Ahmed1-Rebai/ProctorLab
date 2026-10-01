@@ -1,6 +1,20 @@
 spring:
   application:
     name: runner-node
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: proctorlab
+    password: proctorlab
+    listener:
+      simple:
+        # A command that fails three times goes to the dead-letter queue instead of looping.
+        retry:
+          enabled: true
+          max-attempts: 3
+        default-requeue-rejected: false
+        # A build can take many minutes: fetch one command at a time.
+        prefetch: 1
 
 server:
   port: 8082
@@ -10,3 +24,11 @@ management:
     web:
       exposure:
         include: health,info
+
+proctorlab:
+  runner:
+    # The Docker Engine, and the registry as the Docker Engine reaches it.
+    docker-host: unix:///var/run/docker.sock
+    registry: localhost:5000
+    build-timeout: 30m
+    smoke-test-timeout: 3m
