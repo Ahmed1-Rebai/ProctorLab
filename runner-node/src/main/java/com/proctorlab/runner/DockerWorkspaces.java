@@ -78,6 +78,38 @@ class DockerWorkspaces {
 		return "rw,nosuid,nodev,exec,size=" + size.toMegabytes() + "m,uid=1000,gid=1000,mode=0755";
 	}
 
+	/**
+	 * Makes sure the image is in the Docker Engine, pulling it from the registry when it is not (an image removed by
+	 * a cleanup, or built by another runner). Concurrent callers for the same image wait for one pull.
+	 */
+	void ensureImage(String image) throws InterruptedException {
+		try {
+			docker.inspectImageCmd(image).exec();
+			return;
+		}
+		catch (NotFoundException missing) {
+			// pulled below
+		}
+		synchronized (pulls.computeIfAbsent(image, key -> new Object())) {
+			try {
+				docker.inspectImageCmd(image).exec();
+				return;
+			}
+			catch (NotFoundException missing) {
+				log.info("Image {} is not on this machine: pulling it from the registry", image);
+			}
+			try {
+				docker.pullImageCmd(image).start().awaitCompletion(properties.buildTimeout().toSeconds(), TimeUnit.SECONDS);
+				docker.inspectImageCmd(image).exec();
+			}
+			catch (NotFoundException | DockerClientException e) {
+				throw new DockerClientException("The image " + image + " is not on this machine and could not be pulled from the registry: " + e.getMessage(), e);
+			}
+		}
+	}
+
+	private final java.util.concurrent.ConcurrentHashMap<String, Object> pulls = new java.util.concurrent.ConcurrentHashMap<>();
+
 	/** The runner is about to remove this workspace (or to replace its container): that is not a loss to report. */
 	void expectRemoval(UUID workspaceId) {
 		removals.put(workspaceId, Instant.now().plusSeconds(30));
@@ -111,6 +143,7 @@ class DockerWorkspaces {
 			expectRemoval(workspaceId);
 			removeContainer(workspaceId);
 		}
+		ensureImage(image);
 		createNetwork(network, labels);
 		String id;
 		try {

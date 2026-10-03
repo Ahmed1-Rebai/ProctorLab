@@ -119,6 +119,7 @@ class SandboxRunner {
 				+ " && exec " + spec.script() + " 2>&1";
 		List<String> env = new java.util.ArrayList<>(List.of("HOME=/home/coder", "CI=true", "PYTHONDONTWRITEBYTECODE=1", "TERM=dumb"));
 		spec.env().forEach((name, value) -> env.add(name + "=" + value));
+		workspaces.ensureImage(spec.image());
 		String sandbox = docker.createContainerCmd(spec.image())
 			.withName(spec.name())
 			.withLabels(Map.of("proctorlab.role", "sandbox"))
