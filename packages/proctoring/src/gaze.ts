@@ -52,12 +52,14 @@ export const GAZE_THRESHOLDS = {
   /** The screen is at least this wide and tall around the centre, in degrees (for a small or distant screen). */
   minHalfWidth: 10,
   minHalfHeight: 8,
-  /** Looking this far beyond the calibrated screen counts as away. */
-  margin: 6,
+  /** Looking this far beyond the calibrated screen counts as away (the calibration corners already include a natural spread). */
+  margin: 3,
   /** Away for this long: GAZE_AWAY. */
   awayMs: 5000,
-  /** Back on the screen for this long before it can be reported again. */
+  /** Back on the screen for this long before it can be reported again, and before a look away stops counting. */
   backMs: 1000,
+  /** No face for up to this long (the head turned so far that it is lost) does not interrupt a look away. */
+  faceGapMs: 2000,
 }
 
 export type GazeThresholds = typeof GAZE_THRESHOLDS
@@ -91,6 +93,7 @@ export class GazeRules {
   readonly #area: ReturnType<typeof screenArea>
   readonly #t: GazeThresholds
   #awaySince: number | undefined
+  #lastAwayAt = 0
   #backSince: number | undefined
   #reported = false
 
@@ -101,27 +104,29 @@ export class GazeRules {
 
   /** One face frame: the gaze of the candidate's face, or undefined when no face is seen. */
   frame(at: number, sample: GazeSample | undefined): GazeEvent[] {
-    // Without a face, FACE_MISSING applies instead.
+    // Without a face, FACE_MISSING applies instead; a short gap (the head turned so far that the face is lost)
+    // does not interrupt a look away, a long one does.
     if (!sample) {
-      this.#awaySince = undefined
+      if (this.#awaySince !== undefined && at - this.#lastAwayAt > this.#t.faceGapMs) this.#awaySince = undefined
       return []
     }
     const direction = offScreen(sample, this.#area)
     if (!direction) {
-      this.#awaySince = undefined
-      if (this.#reported) {
-        this.#backSince ??= at
-        if (at - this.#backSince >= this.#t.backMs) {
-          this.#reported = false
-          this.#backSince = undefined
-        }
+      // One frame back on the screen (a noisy detection, a glance at the screen) does not end a look away: it must last.
+      this.#backSince ??= at
+      if (at - this.#backSince >= this.#t.backMs) {
+        this.#awaySince = undefined
+        this.#reported = false
+        this.#backSince = undefined
       }
       return []
     }
     this.#backSince = undefined
+    this.#lastAwayAt = at
     this.#awaySince ??= at
     if (this.#reported || at - this.#awaySince < this.#t.awayMs) return []
     this.#reported = true
     return [{ type: 'GAZE_AWAY', at, data: { direction, seconds: Math.round((at - this.#awaySince) / 1000) }, photo: true }]
   }
+
 }

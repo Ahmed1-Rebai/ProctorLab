@@ -38,18 +38,18 @@ describe('gazeSample', () => {
 
 describe('screen area', () => {
   it('spans the calibration points, with a margin', () => {
-    expect(screenArea(calibration)).toEqual({ minX: -18, maxX: 18, minY: -9, maxY: 19 })
+    expect(screenArea(calibration)).toEqual({ minX: -15, maxX: 15, minY: -6, maxY: 16 })
   })
 
   it('is never smaller than a small screen, even if the candidate did not move', () => {
     const still: Calibration = { points: calibration.points.map((p) => ({ ...p, ...looking(0, 5) })) }
-    expect(screenArea(still)).toEqual({ minX: -16, maxX: 16, minY: -9, maxY: 19 })
+    expect(screenArea(still)).toEqual({ minX: -13, maxX: 13, minY: -6, maxY: 16 })
   })
 
   it('names where the gaze went', () => {
     const area = screenArea(calibration)
     expect(offScreen(looking(0, 5), area)).toBeNull()
-    expect(offScreen(looking(-15, 18), area)).toBeNull() // bottom-right corner of the screen
+    expect(offScreen(looking(-13, 15), area)).toBeNull() // bottom-right corner of the screen
     expect(offScreen(looking(0, 30), area)).toBe('down')
     expect(offScreen(looking(0, 5, 0, 1), area)).toBe('down') // eyes only
     expect(offScreen(looking(30, 5), area)).toBe('left')
@@ -83,6 +83,19 @@ describe('GazeRules', () => {
       ...hold(rules, looking(-40, 5), 6, T0 + 8000),
     ]
     expect(events.map((e) => e.data.direction)).toEqual(['left', 'right'])
+  })
+
+  it('is not reset by a noisy frame or two back on the screen', () => {
+    const rules = new GazeRules(calibration)
+    const away = looking(0, 35)
+    const events = [...hold(rules, away, 2, T0), ...hold(rules, looking(0, 5), 0.4, T0 + 2000), ...hold(rules, away, 4, T0 + 2400)]
+    expect(events).toHaveLength(1)
+  })
+
+  it('counts a look away through a short loss of the face', () => {
+    const rules = new GazeRules(calibration)
+    const events = [...hold(rules, looking(60, 5), 3, T0), ...hold(rules, undefined, 1, T0 + 3000), ...hold(rules, looking(60, 5), 3, T0 + 4000)]
+    expect(events).toHaveLength(1)
   })
 
   it('leaves a missing face to FACE_MISSING', () => {

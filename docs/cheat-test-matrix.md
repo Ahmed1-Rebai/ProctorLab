@@ -89,7 +89,7 @@ below are copied from their output.
 - **Live.** The fake camera shows a face holding a phone: `PHONE_DETECTED {"confidence":0.74}`, severity HIGH, **with a
   photo**. On the dashboard the seat turned red **0.62 s after the client detected it**, and the alert shows the photo
   (the full flow: check-in, approval, red seat, warning, confirm, end of attempt: 40 s, no error on either side).
-- **Tests.** `rules.test.ts` (*phones*: two frames in a row, repeated every 30 s while it stays, at once when it comes back),
+- **Tests.** `rules.test.ts` (*phones*: two of three frames at a score of 0.35, repeated every 30 s while it stays, at once when it comes back),
   `recorded.test.ts` (rules replayed on recorded detections, in a clear and a dark, noisy image).
 
 ### 8. Reading notes off-screen

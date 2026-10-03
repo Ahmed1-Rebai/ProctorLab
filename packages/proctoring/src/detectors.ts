@@ -38,7 +38,7 @@ export async function loadDetectors(assets: ModelAssets, delegate: 'CPU' | 'GPU'
       baseOptions: { modelAssetPath: assets.objectDetector, delegate },
       runningMode: 'VIDEO',
       categoryAllowlist: ['cell phone'],
-      scoreThreshold: 0.3,
+      scoreThreshold: 0.25,
       maxResults: 3,
     }),
   ])

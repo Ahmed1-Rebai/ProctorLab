@@ -27,9 +27,9 @@ export const DEFAULT_THRESHOLDS = {
   multipleFacesMs: 1000,
   /** After MULTIPLE_FACES, one face for this long before it can be reported again. */
   multipleFacesRearmMs: 3000,
-  /** A phone counts from this detector score… */
-  phoneMinScore: 0.5,
-  /** …in this many object frames in a row (about 1.3 s). */
+  /** A phone counts from this detector score (a phone in a hand, at an angle, often scores 0.35–0.5)… */
+  phoneMinScore: 0.35,
+  /** …in this many of the last 3 object frames (about 2 s): a phone that is picked up for a moment is still seen. */
   phoneFramesInARow: 2,
   /** While a phone stays visible, it is reported again at most this often… */
   phoneRepeatMs: 30_000,
@@ -47,7 +47,7 @@ export class CameraRules {
   #multipleMax = 0
   #multipleReported = false
   #singleSince: number | undefined
-  #phoneStreak = 0
+  #phoneRecent: boolean[] = []
   #phoneBest = 0
   #phoneReportedAt: number | undefined
   #phoneGoneSince: number | undefined
@@ -97,18 +97,18 @@ export class CameraRules {
 
   objects({ at, phones }: ObjectFrame): CameraEvent[] {
     const best = Math.max(0, ...phones.filter((score) => score >= this.#t.phoneMinScore))
+    this.#phoneRecent = [...this.#phoneRecent.slice(-2), best > 0]
     if (best === 0) {
-      this.#phoneStreak = 0
-      this.#phoneBest = 0
+      if (this.#phoneRecent.every((seen) => !seen)) this.#phoneBest = 0
       this.#phoneGoneSince ??= at
       if (at - this.#phoneGoneSince >= this.#t.phoneGoneMs) this.#phoneReportedAt = undefined
       return []
     }
     this.#phoneGoneSince = undefined
-    this.#phoneStreak++
     this.#phoneBest = Math.max(this.#phoneBest, best)
+    const seen = this.#phoneRecent.filter(Boolean).length
     const due = this.#phoneReportedAt === undefined || at - this.#phoneReportedAt >= this.#t.phoneRepeatMs
-    if (this.#phoneStreak >= this.#t.phoneFramesInARow && due) {
+    if (seen >= this.#t.phoneFramesInARow && due) {
       this.#phoneReportedAt = at
       const confidence = Math.round(this.#phoneBest * 100) / 100
       return [{ type: 'PHONE_DETECTED', at, data: { confidence }, photo: true }]

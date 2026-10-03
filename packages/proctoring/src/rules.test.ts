@@ -47,8 +47,9 @@ describe('faces', () => {
 })
 
 describe('phones', () => {
-  it('needs two frames in a row above the threshold', () => {
-    expect(objectRun(new CameraRules(), [[0.9], [], [0.8], [0.3], [0.4, 0.45]])).toEqual([])
+  it('needs two of three frames above the threshold, and a score of 0.35', () => {
+    expect(objectRun(new CameraRules(), [[0.9], [], [], [0.8], [], [], [0.3], [0.2, 0.34]])).toEqual([])
+    expect(objectRun(new CameraRules(), [[0.4], [], [0.4]]).map((e) => e.type)).toEqual(['PHONE_DETECTED'])
     const events = objectRun(new CameraRules(), [[], [0.62], [0.74, 0.2]])
     expect(events).toEqual([{ type: 'PHONE_DETECTED', at: T0 + 2 * 666, data: { confidence: 0.74 }, photo: true }])
   })
