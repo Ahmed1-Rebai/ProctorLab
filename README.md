@@ -12,6 +12,7 @@ Proctored exams in real development environments. Web Services course project, 2
 - Design: [Architecture](docs/architecture.html) · [Business model](docs/business-model.html) · [Features](docs/features.html)
 - Evidence: [Cheat test matrix](docs/cheat-test-matrix.md) · [Measurements under a full class](docs/measurements.md)
 - Brand assets: [branding/](branding/)
+- For the jury: [Final report](docs/final-report.md) · [Defence rehearsal](docs/defence.md)
 
 ## Repository
 
@@ -36,6 +37,17 @@ Proctored exams in real development environments. Web Services course project, 2
 | `docs/` | Design papers, the [cheat test matrix](docs/cheat-test-matrix.md) and the [measurements](docs/measurements.md) | |
 | `branding/` | Logo set: SVG sources and PNG exports | |
 
+## Requirements
+
+| To | You need |
+|---|---|
+| Run the demo (everything in Docker) | Linux, macOS or Windows with WSL2; **Docker Engine 25+** with Compose v2 (the user must be allowed to use Docker); 8 GB of free RAM for the platform and a few candidates (about 16 GB with the monitoring profile and a class of 30); 15 GB of free disk for images; ports 5173, 8000, 8081, 5000, 5672, 15672, 9000, 9001, 8025 free |
+| Open the Secure Client | **Node.js 24** (`.nvmrc`) and a camera. The installers (`npm run dist -w apps/exam-client`) are built per operating system; the demo runs it from source |
+| Work on the Java modules | **JDK 25**, Eclipse (Maven import, below) or `./mvnw` |
+| Work on the web app and the client | Node.js 24, `npm install` at the repository root |
+
+On a clean clone nothing else is needed: no accounts, no secrets (the development keys in the configuration are for local use only).
+
 ## Run it locally
 
 There are two ways to run ProctorLab:
@@ -50,7 +62,8 @@ docker compose --profile app up -d --build --wait
 ```
 
 Open http://localhost:5173 and sign in with a [demo account](#demo-accounts-keycloak-realm-proctorlab).
-The first build downloads the Maven and npm dependencies and takes a few minutes; later builds reuse them.
+The first build downloads the Maven and npm dependencies and takes a few minutes; later builds reuse them. `--wait` returns when
+every service is healthy. (Plain `docker compose up -d` starts only the infrastructure, for [development mode](#development-mode-one-time-setup).)
 Stop with `docker compose --profile app down` (the data stays in Docker volumes).
 
 In this mode, the web app's nginx forwards `/api` to the Edge Gateway, which forwards it to the Platform API.
@@ -109,6 +122,37 @@ saved so far are submitted automatically.
 
 To try the Secure Client instead, choose the **Secure Client** security level when creating the exam: the student
 then gets **Open in Secure Client** instead of **Start** (see [Secure Client](#secure-client)).
+
+## Demo script
+
+A 15-minute walk through everything, with a teacher window and a candidate. Prepare once, before the demo: `docker compose --profile app up -d --build --wait`
+(measured from a clean clone with the Docker cache warm: 20 s; on a machine that has never built it, a few minutes of downloads), then `npm install`, and
+**build the Java environment first** (step 1): its first build took **9 minutes** on a clean stack (the base images, the JDK, Maven's dependencies and the
+offline check), and is instant to reuse afterwards. A demo from a fresh clone is therefore working in about 15 minutes of waiting, with the walk-through
+itself done in 15 more; to rehearse, build the environment once and keep the volumes.
+
+1. **The teacher builds the environment** (9 min the first time, start it before anything else). Sign in as `teacher1`, **Environments → New**, template *Java + Maven*, **Build**. Watch the log:
+   code-server, the toolchain and every dependency are installed now, then the image is checked **without network** (the starter project must
+   build and pass its tests offline). The first build of a template takes a few minutes; later ones seconds.
+2. **The exam** (2 min). **Exams → New** (security level *Secure Client*, 20 minutes), add a multiple-choice question and a **coding task** on that
+   environment; **Use the example** fills the hidden tests and the reference solution; **Check the hidden tests** runs them against the solution
+   (a session cannot be scheduled before they pass). **Schedule session**, invite `student1@proctorlab.test`, and **Start workspaces now** (pre-warm).
+3. **The candidate starts** (2 min). Sign in as `student1` in a private window, **Open in Secure Client** (or `npm run dev:client` and open the link): the
+   system check passes only with one screen, no blocked program, no virtual machine and a real camera. Enter the access code, accept the consent, take the
+   selfie and ID photos, do the gaze calibration.
+4. **The proctor approves** (1 min). As `teacher1` open the session's **Live dashboard**: the seat shows *Check-in to review* with both photos; **Approve**.
+   The exam clock starts at the approval.
+5. **Cheating attempts, live** (3 min). In the candidate's exam: start a program named `discord` (`cp /usr/bin/sleep /tmp/discord && /tmp/discord 600`):
+   the exam hides behind a warning within 3 s and a flag reaches the dashboard. Hold a phone (front or back) in front of the camera, put headphones on,
+   look down for 5 s: the seat turns orange or red with a photo. **Warn** the candidate from the dashboard: the message appears at once.
+   Try `curl https://google.com` in the editor's terminal: it fails (no network).
+6. **Code and run** (2 min). In the editor fix the failing calculator methods; **Run tests** runs them in a sandbox of the shared pool (the output returns in seconds).
+7. **The deadline and the grade** (2 min). **Submit** (or let the time run out): the workspace is frozen and archived, the hidden tests run in a fresh
+   sandbox, and the score appears. As the teacher open the **gradebook**, **Review** the candidate's code against the starter project, **Confirm** or
+   **Dismiss** the flags on the timeline, **Download CSV**.
+8. **Evidence for the jury** (optional). `docker compose --profile app --profile monitoring up -d`, Grafana at http://localhost:3000 (admin / admin):
+   the dashboard shows the workspaces, the pool, the alert latency and the memory per workspace; [measurements](docs/measurements.md) and the
+   [cheat test matrix](docs/cheat-test-matrix.md) hold the results.
 
 ## Demo accounts (Keycloak realm `proctorlab`)
 
