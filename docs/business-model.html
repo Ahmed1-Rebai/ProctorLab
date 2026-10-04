@@ -408,8 +408,8 @@ td.formula{font-family:var(--f-mono);font-size:12.5px;color:var(--ink-2)}
     </div>
     <div class="tile">
       <span class="big">≈ € 0.11</span>
-      <p>Estimated cost to run one two-hour proctored coding exam for one candidate, infrastructure included.</p>
-      <span class="tag hyp">Estimate · section 9</span>
+      <p>Cost to run one two-hour proctored coding exam for one candidate, infrastructure included, from the week 12 load tests.</p>
+      <span class="tag src">Measured · section 9</span>
     </div>
   </div>
 </section>
@@ -663,18 +663,18 @@ td.formula{font-family:var(--f-mono);font-size:12.5px;color:var(--ink-2)}
 <!-- ═══════════════ 9 ECONOMICS ═══════════════ -->
 <section id="economics">
   <div class="sec-head"><span class="sec-no">09</span><h2>Unit economics</h2>
-    <p>The cost of one candidate sitting one two-hour coding exam. The server price is published; the density and overhead figures are assumptions that the semester load test will replace with measurements.</p>
+    <p>The cost of one candidate sitting one two-hour coding exam. The server price is published; the density, the memory per candidate and the pool figures were measured in the week 12 load tests (30 workspaces, 300 submissions, 12-core machine); two lines remain assumptions, marked as such.</p>
   </div>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Line</th><th>Assumption</th><th>Formula</th><th class="num">€ per candidate</th></tr></thead>
+      <thead><tr><th>Line</th><th>Basis</th><th>Formula</th><th class="num">€ per candidate</th></tr></thead>
       <tbody>
         <tr><th>Server</th><td>Hetzner CCX43: 16 dedicated vCPU, 64 GB RAM, € 0.4423 per hour <span class="tag src">Source 4</span></td><td class="formula">—</td><td class="num">—</td></tr>
-        <tr><th>Density</th><td>28 workspaces of 1 vCPU / 2 GB per server (56 GB usable, bursty CPU) <span class="tag hyp">Assumption</span></td><td class="formula">—</td><td class="num">—</td></tr>
-        <tr><th>Workspace compute</th><td>2 h exam + 15 min pre-warm + 15 min grading and teardown</td><td class="formula">0.4423 × 2.5 h ÷ 28</td><td class="num">0.040</td></tr>
-        <tr><th>Peak inefficiency</th><td>Idle capacity equal to used capacity: servers start early and are not always full <span class="tag hyp">Assumption</span></td><td class="formula">+ 100 % of the line above</td><td class="num">0.040</td></tr>
-        <tr><th>Evidence storage</th><td>About 10 MB of photos, kept 30 days</td><td class="formula">object storage</td><td class="num">&lt; 0.001</td></tr>
-        <tr><th>Grading run</th><td>One sandbox, 1–2 CPU-minutes</td><td class="formula">sandbox time</td><td class="num">0.001</td></tr>
+        <tr><th>Density</th><td>30 candidates per server: the load-tested class, 30 workspaces up on a 12-core machine, each an editor only (77 MB idle, 0.93 GB with the Java language server, 0.49 GB for Python), code run in a shared pool of 4 sandboxes. Memory alone would allow about 58 Java candidates (64 GB − 6 GB platform − 4 GB pool); 30 is kept because 24 Java language servers starting together saturated the 12 cores <span class="tag ok">Measured</span></td><td class="formula">—</td><td class="num">—</td></tr>
+        <tr><th>Workspace compute</th><td>2 h exam + 15 min pre-warm + 15 min grading and teardown</td><td class="formula">0.4423 × 2.5 h ÷ 30</td><td class="num">0.037</td></tr>
+        <tr><th>Peak inefficiency</th><td>Idle capacity equal to used capacity: servers start early and are not always full <span class="tag hyp">Assumption</span></td><td class="formula">+ 100 % of the line above</td><td class="num">0.037</td></tr>
+        <tr><th>Evidence storage</th><td>A few tens of photos at 40–80 kB, kept 30 days (purge job tested) <span class="tag ok">Measured</span></td><td class="formula">object storage</td><td class="num">&lt; 0.001</td></tr>
+        <tr><th>Runs and grading</th><td>About 20 runs of 7 s and one grading of 8 s, 1 vCPU each, on the pool <span class="tag ok">Measured</span></td><td class="formula">150 vCPU-s × € 0.0276 per vCPU-h</td><td class="num">0.001</td></tr>
         <tr><th>Platform overhead</th><td>API, database, queue, monitoring: € 150 a month over 5,000 candidate-exams <span class="tag hyp">Assumption</span></td><td class="formula">150 ÷ 5,000</td><td class="num">0.030</td></tr>
         <tr class="total"><th>Total</th><td colspan="2">Cost of goods per candidate-exam</td><td class="num">≈ 0.11</td></tr>
       </tbody>
@@ -683,7 +683,7 @@ td.formula{font-family:var(--f-mono);font-size:12.5px;color:var(--ink-2)}
   <div class="grid-3">
     <div class="card"><span class="k">Pay per exam</span><h3>≈ 75 % gross margin</h3><p>Price ≈ € 0.44 against a cost of ≈ € 0.11 per candidate-exam.</p></div>
     <div class="card"><span class="k">Campus</span><h3>≈ 81 % gross margin</h3><p>≈ € 3.53 per student per year against six proctored exams at ≈ € 0.11 each.</p></div>
-    <div class="card"><span class="k">What moves it most</span><h3>Workspace density</h3><p>Doubling density to 56 per server lowers the compute line by half. The load test measures it directly.</p></div>
+    <div class="card"><span class="k">What moves it most</span><h3>Workspace density</h3><p>Measured: 30 per server is the tested class, memory allows about 58 for Java and far more for Python. At 58 the compute lines halve and the total falls to ≈ € 0.07; the limit is CPU while many language servers start at once.</p></div>
   </div>
 </section>
 
@@ -724,7 +724,7 @@ td.formula{font-family:var(--f-mono);font-size:12.5px;color:var(--ink-2)}
         <tr><th>Flag precision</th><td>Share of flags that reviewers confirm. Low precision destroys trust.</td><td class="nowrap">≥ 70 % in pilot</td></tr>
         <tr><th>Exam-day incident rate</th><td>Sessions disturbed by a platform failure.</td><td class="nowrap">&lt; 1 % of sessions</td></tr>
         <tr><th>Grading time saved</th><td>The teacher's main reason to come back.</td><td class="nowrap">Days → &lt; 1 h of review</td></tr>
-        <tr><th>Cost per candidate-exam</th><td>Keeps prices affordable in dinars.</td><td class="nowrap">≤ € 0.15</td></tr>
+        <tr><th>Cost per candidate-exam</th><td>Keeps prices affordable in dinars.</td><td class="nowrap">≤ € 0.15 (≈ 0.11 measured)</td></tr>
         <tr><th>Pilot → paid conversion</th><td>Proves institutions will pay after a free trial.</td><td class="nowrap">1 in 3 pilots</td></tr>
         <tr><th>Net revenue retention</th><td>Institutions add students and programmes over time.</td><td class="nowrap">≥ 100 % by year 3</td></tr>
       </tbody>
