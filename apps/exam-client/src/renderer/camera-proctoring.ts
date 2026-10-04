@@ -103,6 +103,7 @@ export function useCameraProctoring(active: boolean, calibration: Calibration | 
         video,
         detectors: loaded,
         calibration,
+        scanAccessories: async (images) => window.proctorlab.scanAccessories(await Promise.all(images.map(async (image) => new Uint8Array(await image.arrayBuffer())))),
         onEvent: (event, photo) => void (async () => {
           const bytes = photo ? new Uint8Array(await photo.arrayBuffer()) : undefined
           await report(event.type, event.at, event.data, bytes)

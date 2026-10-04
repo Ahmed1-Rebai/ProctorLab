@@ -11,6 +11,15 @@ files:
   - dist/**
   - dist-electron/**
   - package.json
+# The accessory detector's model (about 150 MB) is read from disk by a worker thread, next to the app's archive;
+# the native libraries of its runtime cannot be loaded from inside the archive.
+extraResources:
+  - from: models
+    to: models
+asarUnpack:
+  - node_modules/onnxruntime-node/**
+  - node_modules/sharp/**
+  - node_modules/@img/**
 # Hardening of the installed app (Electron fuses): it cannot be run as plain Node.js, take Node
 # options or debugger flags, or load its code from anywhere but its own checked archive.
 electronFuses:

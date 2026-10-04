@@ -1,12 +1,15 @@
 import { FaceLandmarker, FilesetResolver, ObjectDetector, type NormalizedLandmark } from '@mediapipe/tasks-vision'
 import { gazeSample, type GazeSample } from './gaze'
 
+/** The largest face in the frame, as fractions of the image (x, y of the top left corner, width, height). */
+export type FaceBox = { x: number; y: number; width: number; height: number }
+
 /** Where the MediaPipe runtime (WebAssembly) and the two models are served from. */
 export type ModelAssets = { wasmBase: string; faceLandmarker: string; objectDetector: string }
 
 export type Detectors = {
   /** Faces in the frame (up to 4), and where the largest one (the candidate) looks. */
-  faces(video: HTMLVideoElement, timestamp: number): { count: number; gaze: GazeSample | undefined }
+  faces(video: HTMLVideoElement, timestamp: number): { count: number; gaze: GazeSample | undefined; box?: FaceBox }
   /** Scores of the phones in the frame. */
   phoneScores(video: HTMLVideoElement, timestamp: number): number[]
   close(): void
@@ -50,7 +53,7 @@ export async function loadDetectors(assets: ModelAssets, delegate: 'CPU' | 'GPU'
       const largest = result.faceLandmarks.reduce((best, landmarks, i) => (width(landmarks) > width(result.faceLandmarks[best]) ? i : best), 0)
       const blendshapes = Object.fromEntries(result.faceBlendshapes[largest]?.categories.map((c) => [c.categoryName, c.score]) ?? [])
       const matrix = result.facialTransformationMatrixes[largest]?.data
-      return { count, gaze: matrix ? gazeSample(blendshapes, matrix) : undefined }
+      return { count, gaze: matrix ? gazeSample(blendshapes, matrix) : undefined, box: boxOf(result.faceLandmarks[largest]) }
     },
     phoneScores: (video, timestamp) =>
       objects.detectForVideo(video, timestamp).detections.map((detection) => detection.categories[0]?.score ?? 0),
@@ -59,6 +62,15 @@ export async function loadDetectors(assets: ModelAssets, delegate: 'CPU' | 'GPU'
       objects.close()
     },
   }
+}
+
+/** The box around a face's landmarks. */
+function boxOf(landmarks: NormalizedLandmark[]): FaceBox {
+  const xs = landmarks.map((l) => l.x)
+  const ys = landmarks.map((l) => l.y)
+  const x = Math.min(...xs)
+  const y = Math.min(...ys)
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
 }
 
 /** Width of a face in the image, from its landmarks (0…1). */

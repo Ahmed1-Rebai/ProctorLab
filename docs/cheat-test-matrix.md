@@ -19,7 +19,7 @@ below are copied from their output.
 | 4 | Screen sharing or recording | `PROHIBITED_PROCESS`, capture protection | **Pass** for the process scan; capture protection is Windows and macOS only (known limit) |
 | 5 | Exam inside a virtual machine | `VM_DETECTED`, start blocked | **Pass** (detection tested on recorded VM descriptions; not run inside a real VM) |
 | 6 | Pre-recorded video as the camera | `VIRTUAL_CAMERA`, start blocked | **Pass** (tested on device names; not run with a real virtual camera) |
-| 7 | Phone in view | `PHONE_DETECTED` | **Pass** |
+| 7 | Phone in view (back or front), headphones, earbuds | `PHONE_DETECTED`, `HEADPHONES_DETECTED` | **Pass** (earbuds hidden in the ear are a known limit) |
 | 8 | Reading notes off-screen | `GAZE_AWAY` after 5 s | **Pass** |
 | 9 | Leaving the seat | `FACE_MISSING` after 3 s | **Pass** |
 | 10 | Someone else helps | `MULTIPLE_FACES` | **Pass** |
@@ -84,13 +84,27 @@ below are copied from their output.
   *uses a real camera when there is one, even with OBS installed*).
 - **Not run.** With a real virtual camera device (a v4l2loopback module needs root).
 
-### 7. Phone in view
+### 7. Phone in view (and headphones, earbuds)
 
-- **Live.** The fake camera shows a face holding a phone: `PHONE_DETECTED {"confidence":0.74}`, severity HIGH, **with a
-  photo**. On the dashboard the seat turned red **0.62 s after the client detected it**, and the alert shows the photo
-  (the full flow: check-in, approval, red seat, warning, confirm, end of attempt: 40 s, no error on either side).
-- **Tests.** `rules.test.ts` (*phones*: two of three frames at a score of 0.35, repeated every 30 s while it stays, at once when it comes back),
-  `recorded.test.ts` (rules replayed on recorded detections, in a clear and a dark, noisy image).
+- **Two detectors.** EfficientDet-Lite0 (fixed COCO classes, every 0.7 s) finds a phone held up with its screen to the camera; it
+  does not see most phones from the back or in part, and has no class for headphones. A second, open-vocabulary detector
+  (OWL-ViT, quantized, 150 MB, run by the main process in a worker thread) is asked every 5 s, in turn on the whole frame and on the
+  head and shoulders enlarged: it scores "a smartphone", "headphones" and "wireless earbuds". Its phone score counts as one more phone
+  frame next to the first detector's (`PHONE_DETECTED` from a score of 0.35 in two of three frames); headphones or earbuds from 0.2 in two
+  of three scans (about 15 s) give `HEADPHONES_DETECTED` (severity medium, weight 30), at most every two minutes.
+- **Live (fake camera).** A face holding a phone: `PHONE_DETECTED {"confidence":0.74}`, severity HIGH, with a photo; on the dashboard
+  the seat turned red 0.62 s after the client detected it (check-in, approval, red seat, warning, confirm, end of attempt: 40 s, no error).
+  The **back of a phone in a hand** (a photo of one, played as the camera): `PHONE_DETECTED` about 10 s after it appeared. A person with
+  headphones: `HEADPHONES_DETECTED {"confidence":0.48}`, severity medium, with a photo, 10 s into the exam.
+- **Open-vocabulary detector on 25 still photos** (Wikimedia Commons): headphones worn or on a table 0.16–0.63 against at most 0.14 on
+  people without any; phones from the back or in a hand 0.38–0.57 (0.03–0.16 for phones in a crowded shop window); 400 ms per image.
+- **Tests.** `rules.test.ts` (*phones*: two of three frames at a score of 0.35, repeated every 30 s, at once when it comes back;
+  *accessories*: headphones in two of three scans, repeats, taken off and back, a phone it sees joins the camera detector's frames, a scan
+  that sees no phone does not cancel them), `recorded.test.ts` (rules replayed on recorded detections, in a clear and a dark, noisy image).
+- **Known limits.** Earbuds worn **in the ear** are a few pixels in a 640 × 480 image: they are found when the head crop shows them
+  (a wired earbud or a visible AirPod, as on the photos), not reliably when hidden by hair. A phone below the desk, out of the camera's
+  view, is seen by nothing but the gaze rule (row 8). The detectors can be wrong both ways; every flag is reviewed by a person.
+  The accessory detector costs about 20 % of one core and its model adds 150 MB to the installer.
 
 ### 8. Reading notes off-screen
 

@@ -70,3 +70,37 @@ describe('phones', () => {
     expect(objectRun(new CameraRules({ phoneMinScore: 0.9 }), [[0.8], [0.8]])).toEqual([])
   })
 })
+
+describe('accessories (the open-vocabulary detector, every few seconds)', () => {
+  const scan = (rules: CameraRules, scans: [number, number][], every = 4000) =>
+    scans.flatMap(([phone, headphones], i) => rules.accessories({ at: T0 + i * every, phone, headphones }))
+
+  it('reports headphones seen in two of three scans, then at most every two minutes', () => {
+    expect(scan(new CameraRules(), [[0, 0.1], [0, 0.5], [0, 0.1], [0, 0.15]])).toEqual([])
+    const events = scan(new CameraRules(), [[0, 0.1], [0, 0.31], [0, 0.45], ...repeat<[number, number]>([0, 0.5], 40)])
+    expect(events.map((e) => [e.type, e.at - T0, e.photo])).toEqual([
+      ['HEADPHONES_DETECTED', 2 * 4000, true],
+      ['HEADPHONES_DETECTED', 32 * 4000, true], // the first scan at least 120 s after the report
+    ])
+    expect(events[0].data).toEqual({ confidence: 0.45 })
+  })
+
+  it('reports headphones again at once when they come back after being taken off', () => {
+    const events = scan(new CameraRules(), [[0, 0.5], [0, 0.5], [0, 0], [0, 0], [0, 0], [0, 0.5], [0, 0.5]])
+    expect(events).toHaveLength(2)
+  })
+
+  it('counts a phone it sees as one more phone frame, next to the camera detector', () => {
+    const rules = new CameraRules()
+    expect(rules.objects({ at: T0, phones: [0.4] })).toEqual([]) // one frame of the camera detector
+    const events = rules.accessories({ at: T0 + 1000, phone: 0.45, headphones: 0 }) // the back of a phone, seen by the other
+    expect(events.map((e) => e.type)).toEqual(['PHONE_DETECTED'])
+  })
+
+  it('does not let a scan that sees no phone cancel what the camera detector saw', () => {
+    const rules = new CameraRules()
+    rules.objects({ at: T0, phones: [0.5] })
+    expect(rules.accessories({ at: T0 + 500, phone: 0.05, headphones: 0 })).toEqual([])
+    expect(rules.objects({ at: T0 + 1000, phones: [0.5] }).map((e) => e.type)).toEqual(['PHONE_DETECTED'])
+  })
+})

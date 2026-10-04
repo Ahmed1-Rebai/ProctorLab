@@ -1,4 +1,4 @@
-import type { Detectors } from './detectors'
+import type { Detectors, FaceBox } from './detectors'
 import { GazeRules, type Calibration } from './gaze'
 import { CameraRules, type CameraEvent, type FaceFrame, type ObjectFrame } from './rules'
 
@@ -12,6 +12,13 @@ export type CameraProctorOptions = {
   /** Every detection, e.g. to record test data. */
   onFrame?: (frame: { kind: 'face'; frame: FaceFrame } | { kind: 'objects'; frame: ObjectFrame }) => void
   rules?: CameraRules
+  /**
+   * Scans a JPEG image (the whole frame, and in turn the head and shoulders, enlarged) for headphones, earbuds and phones the
+   * detector's fixed classes miss. Slow (about a second), so it is asked only every few seconds. Without it, those
+   * are not checked.
+   */
+  scanAccessories?: (images: Blob[]) => Promise<{ phone: number; headphones: number }>
+  accessoryIntervalMs?: number
   /** The candidate's calibration; without it, gaze is not checked. */
   calibration?: Calibration
   faceIntervalMs?: number
@@ -28,16 +35,19 @@ const PHOTO_WIDTH = 640
  * and hands each detection to the rules. Events that call for a photo get a JPEG of that frame.
  */
 export class CameraProctor {
-  readonly #o: Required<Omit<CameraProctorOptions, 'onCameraChange' | 'onFrame' | 'calibration'>> & Pick<CameraProctorOptions, 'onCameraChange' | 'onFrame'>
+  readonly #o: Required<Omit<CameraProctorOptions, 'onCameraChange' | 'onFrame' | 'calibration' | 'scanAccessories'>> & Pick<CameraProctorOptions, 'onCameraChange' | 'onFrame' | 'scanAccessories'>
   readonly #gaze: GazeRules | undefined
   #timers: ReturnType<typeof setInterval>[] = []
   #lastVideoTime = -1
   #lastNewFrameAt = Date.now()
   #available = true
   #timestamp = 0
+  #lastBox: FaceBox | undefined
+  #scanning = false
+  #headTurn = false
 
   constructor(options: CameraProctorOptions) {
-    this.#o = { rules: new CameraRules(), faceIntervalMs: 200, objectIntervalMs: 666, ...options }
+    this.#o = { rules: new CameraRules(), faceIntervalMs: 200, objectIntervalMs: 666, accessoryIntervalMs: 5000, ...options }
     this.#gaze = options.calibration ? new GazeRules(options.calibration) : undefined
   }
 
@@ -46,6 +56,7 @@ export class CameraProctor {
     this.#lastNewFrameAt = Date.now()
     this.#timers.push(setInterval(() => this.#face(), this.#o.faceIntervalMs))
     this.#timers.push(setInterval(() => this.#objects(), this.#o.objectIntervalMs))
+    if (this.#o.scanAccessories) this.#timers.push(setInterval(() => void this.#accessories(), this.#o.accessoryIntervalMs))
   }
 
   stop() {
@@ -81,7 +92,8 @@ export class CameraProctor {
   #face() {
     const at = Date.now()
     if (!this.#ready(at) || !this.#available) return
-    const { count, gaze } = this.#o.detectors.faces(this.#o.video, this.#nextTimestamp())
+    const { count, gaze, box } = this.#o.detectors.faces(this.#o.video, this.#nextTimestamp())
+    this.#lastBox = count > 0 ? box : undefined
     const frame: FaceFrame = { at, faces: count, gaze }
     this.#o.onFrame?.({ kind: 'face', frame })
     this.#o.rules.face(frame).forEach((event) => void this.#emit(event))
@@ -97,8 +109,42 @@ export class CameraProctor {
     this.#o.rules.objects(frame).forEach((event) => void this.#emit(event))
   }
 
+  async #accessories() {
+    if (this.#scanning || !this.#o.scanAccessories || !this.#ready(Date.now()) || !this.#available) return
+    this.#scanning = true
+    try {
+      // The whole frame and the head and shoulders, enlarged (earbuds are a few pixels in the whole frame), in turn:
+      // each scan costs about 0.4 s of CPU per image.
+      const head = this.#lastBox && headRegion(this.#lastBox)
+      const images = [await this.#jpeg(head && this.#headTurn ? head : undefined)]
+      this.#headTurn = !this.#headTurn
+      const { phone, headphones } = await this.#o.scanAccessories(images)
+      const at = Date.now()
+      this.#o.rules.accessories({ at, phone, headphones }).forEach((event) => void this.#emit(event))
+    } catch {
+      // The detector was busy or not available (its model missing): the next interval tries again.
+    } finally {
+      this.#scanning = false
+    }
+  }
+
   async #emit(event: CameraEvent) {
     this.#o.onEvent(event, event.photo ? await this.#photo() : undefined)
+  }
+
+  /** A JPEG of the frame, or of a region of it (fractions), at most 768 px wide (the detector's input is 768). */
+  #jpeg(region: FaceBox | undefined): Promise<Blob> {
+    const { video } = this.#o
+    const sx = region ? region.x * video.videoWidth : 0
+    const sy = region ? region.y * video.videoHeight : 0
+    const sw = region ? region.width * video.videoWidth : video.videoWidth
+    const sh = region ? region.height * video.videoHeight : video.videoHeight
+    const scale = Math.min(768 / sw, region ? 3 : 1)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(sw * scale))
+    canvas.height = Math.max(1, Math.round(sh * scale))
+    canvas.getContext('2d')?.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
+    return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('no image'))), 'image/jpeg', 0.9))
   }
 
   #photo(): Promise<Blob | undefined> {
@@ -110,4 +156,13 @@ export class CameraProctor {
     canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height)
     return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob ?? undefined), 'image/jpeg', 0.8))
   }
+}
+
+/** The head with its ears and the shoulders around it: the face box, 2.2 times wider and 2.4 times higher, kept in the frame. */
+export function headRegion(face: FaceBox): FaceBox {
+  const width = Math.min(1, face.width * 2.2)
+  const height = Math.min(1, face.height * 2.4)
+  const x = Math.max(0, Math.min(1 - width, face.x + face.width / 2 - width / 2))
+  const y = Math.max(0, Math.min(1 - height, face.y + face.height / 2 - height * 0.42))
+  return { x, y, width, height }
 }

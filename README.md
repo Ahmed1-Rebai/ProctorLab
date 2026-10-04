@@ -289,6 +289,10 @@ autosave**: the editor shows "your workspace stopped unexpectedly" and comes bac
 can start a new one. The files are put in the project's RAM disk by the runner, then the image's `start-ide.sh` lets the editor start (the marker file
 `.proctorlab-restored`). Leftover networks and volumes of workspaces that are gone for good are removed after 5 minutes.
 
+**Camera detectors.** Faces and gaze (MediaPipe Face Landmarker), phones (EfficientDet-Lite0) and, in the main process, an open-vocabulary
+detector (OWL-ViT) for **headphones, earbuds and phones seen from the back**: `npm run prepare-assets -w apps/exam-client` downloads the models (about
+160 MB, checked against their SHA-256) and the installers carry them. See the cheat matrix, row 7, for what each one finds and its limits.
+
 **Measured** with the load tests of [`infra/k6/`](infra/k6/README.md), 30 workspaces on a 12-core, 46 GB machine
 ([full figures](docs/measurements.md)): 30 warm in 7.7 s (77 MB each idle); Start to the editor served **p95 1.8 s**; one real IDE with its language server uses
 **930 MB (Java), 856 MB (Node), 605 MB (C++), 491 MB (Python)** of the 1.5 GB ceiling; 30 simultaneous "Run tests" on 4 slots wait 19 s on average

@@ -26,6 +26,8 @@ public enum ProctoringEventType {
 	MULTIPLE_FACES(Severity.HIGH, EventSource.CLIENT),
 	/** A phone in front of the camera (data: confidence). */
 	PHONE_DETECTED(Severity.HIGH, EventSource.CLIENT),
+	/** Headphones or earbuds on or near the candidate's head (data: confidence); the detector can be wrong, a person decides. */
+	HEADPHONES_DETECTED(Severity.MEDIUM, EventSource.CLIENT),
 	/** The candidate looked away from the screen for 5 s or more (data: direction, seconds). */
 	GAZE_AWAY(Severity.MEDIUM, EventSource.CLIENT),
 	/** The camera stopped delivering images (unplugged, or taken by another program). */

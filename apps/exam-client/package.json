@@ -18,6 +18,7 @@
     "prepare-assets": "node scripts/prepare-assets.mjs"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.0",
     "@stomp/stompjs": "^7.3.0",
     "systeminformation": "^5.33.15",
     "ws": "^8.22.0"

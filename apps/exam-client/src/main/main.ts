@@ -5,6 +5,7 @@ import type { CameraReport, Channel, LaunchState } from '../shared/ipc.js'
 import { IdeAccess } from '../shared/ide-access.js'
 import { findLaunchArgument, parseLaunchLink } from '../shared/launch.js'
 import { blockedShortcut, CAMERA_EVENT_TYPES, isJpeg, MAX_PHOTO_BYTES } from '../shared/monitoring.js'
+import { Accessories } from './accessories.js'
 import { ApiSession, LaunchError } from './api-session.js'
 import { APP_ORIGIN, registerAppScheme, serveApp } from './app-protocol.js'
 import { lockDown, refuseUnsafeSwitches, release } from './lockdown.js'
@@ -13,6 +14,9 @@ import { ProctorChannel } from './proctor-channel.js'
 import { collectSystemFacts } from './system-facts.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
+
+/** Detects headphones, earbuds and phones the camera detector misses (see accessory-worker.ts); its model ships in models/. */
+const accessories = new Accessories(app.isPackaged ? path.join(process.resourcesPath, 'models') : path.join(here, '../../models'))
 /** Set by scripts/dev.mjs: the window then loads from Vite's dev server. */
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
 
@@ -199,6 +203,12 @@ if (!app.requestSingleInstanceLock()) {
       if (!(photo instanceof Uint8Array) || photo.length > MAX_PHOTO_BYTES || !isJpeg(photo)) throw new Error('Not a JPEG photo.')
       return monitor.uploadCheckInPhoto(purpose, photo)
     })
+    handle('proctoring:accessories', (_event, images: Uint8Array[]) => {
+      if (!Array.isArray(images) || images.length === 0 || images.length > 3 || !images.every((i) => i instanceof Uint8Array && isJpeg(i) && i.length <= MAX_PHOTO_BYTES)) {
+        throw new Error('Refused: not JPEG images.')
+      }
+      return accessories.scan(images)
+    })
     handle('proctoring:camera', (_event, report: CameraReport, photo?: Uint8Array) => {
       if (!examRunning() || !CAMERA_EVENT_TYPES.includes(report?.type)) return
       const validPhoto = photo instanceof Uint8Array && photo.length <= MAX_PHOTO_BYTES && isJpeg(photo) ? photo : undefined
@@ -227,6 +237,7 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.on('before-quit', () => {
+    accessories.close()
     quitting = true
     if (examRunning()) monitor.record('EXIT_ATTEMPT', { reason: 'quit' })
   })

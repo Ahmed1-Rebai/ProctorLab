@@ -38,6 +38,7 @@ export const EVENT_LABELS: Record<string, string> = {
   FACE_RETURNED: 'Face back',
   MULTIPLE_FACES: 'Another person',
   PHONE_DETECTED: 'Phone',
+  HEADPHONES_DETECTED: 'Headphones or earbuds',
   GAZE_AWAY: 'Looking away',
   CAMERA_UNAVAILABLE: 'Camera stopped',
   CAMERA_RESTORED: 'Camera back',

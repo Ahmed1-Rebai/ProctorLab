@@ -1,6 +1,7 @@
 // The bridge between the window and the main process (see preload.cts). The window never sees the
 // launch ticket or the client token: API requests go through the main process, which adds the token.
 
+import type { AccessoryScores } from './accessories.js'
 import type { CameraEventType } from './monitoring.js'
 import type { SystemFacts } from './system-check.js'
 
@@ -58,6 +59,8 @@ export type SecureClientBridge = {
   onCloseRefused(listener: () => void): () => void
   /** Something the camera saw, with a JPEG when the event calls for a photo. */
   cameraEvent(event: CameraReport, photo?: Uint8Array): Promise<void>
+  /** Scans JPEG images (the whole frame, the head) for headphones, earbuds and phones; the main process runs the detector. */
+  scanAccessories(images: Uint8Array[]): Promise<AccessoryScores>
   /** A message from the proctor (each one once). */
   onProctorMessage(listener: (message: ProctorMessage) => void): () => void
   /** Uploads a check-in photo; resolves with its evidence id. */
@@ -75,4 +78,4 @@ export type SecureClientBridge = {
 export type Channel =
   | 'launch:state' | 'launch:changed' | 'api:request' | 'system:facts' | 'system:displays-changed' | 'app:quit'
   | 'exam:start' | 'exam:finish' | 'exam:close-refused' | 'monitor:state' | 'proctoring:camera' | 'checkin:photo'
-  | 'proctor:message' | 'ide:authorize'
+  | 'proctor:message' | 'ide:authorize' | 'proctoring:accessories'
