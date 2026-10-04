@@ -86,7 +86,7 @@ public class ExamSessionService {
 					}
 					return exam.item(item.id()).map(ExamItem::getContent).filter(Coding.class::isInstance).map(Coding.class::cast)
 						.map(fresh -> new ExamSnapshot.Item(item.id(), item.position(), item.points(),
-								new Coding(coding.prompt(), coding.environmentId(), coding.image(), fresh.hiddenTests(), fresh.solution())))
+								new Coding(coding.prompt(), coding.environmentId(), coding.image(), fresh.hiddenTests(), fresh.solution(), coding.imageId())))
 						.orElse(item);
 				}).toList());
 		session.replaceExam(refreshed);

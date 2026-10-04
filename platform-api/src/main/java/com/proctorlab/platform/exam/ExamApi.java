@@ -35,7 +35,23 @@ public final class ExamApi {
 	}
 
 	public record ExamSummary(UUID id, String title, int durationMinutes, SecurityLevel securityLevel,
-			long itemCount, BigDecimal totalPoints, Instant updatedAt) {
+			long itemCount, BigDecimal totalPoints, Instant updatedAt, long sessionCount) {
+	}
+
+	/** What removing an exam did: DELETED with its unused sessions, or ARCHIVED because candidates' results depend on it. */
+	public enum RemovalOutcome {
+		DELETED, ARCHIVED
+	}
+
+	public record Removal(RemovalOutcome outcome) {
+	}
+
+	/** A picture uploaded for the questions of an exam. */
+	public record ImageView(UUID id, String contentType, long size) {
+	}
+
+	/** A picture's bytes, in Base64 (small, and readable by the Secure Client, which only exchanges text with the API). */
+	public record ImageData(UUID id, String contentType, String data) {
 	}
 
 	public record ItemView(UUID id, int position, BigDecimal points, ItemContent content) {
@@ -48,12 +64,12 @@ public final class ExamApi {
 
 	public record ExamDetails(UUID id, String title, @Nullable String description, int durationMinutes,
 			SecurityLevel securityLevel, BigDecimal totalPoints, List<ItemView> items, Instant createdAt,
-			Instant updatedAt) {
+			Instant updatedAt, boolean archived) {
 
 		static ExamDetails of(Exam exam) {
 			return new ExamDetails(exam.getId(), exam.getTitle(), exam.getDescription(), exam.getDurationMinutes(),
 					exam.getSecurityLevel(), exam.totalPoints(), exam.getItems().stream().map(ItemView::of).toList(),
-					exam.getCreatedAt(), exam.getUpdatedAt());
+					exam.getCreatedAt(), exam.getUpdatedAt(), exam.isArchived());
 		}
 
 	}

@@ -51,6 +51,10 @@ public class Exam {
 	@Column(name = "updated_at")
 	private Instant updatedAt;
 
+	/** When the exam was removed while candidates' results depended on it: it leaves the list, the results stay. */
+	@Column(name = "archived_at")
+	private Instant archivedAt;
+
 	@Version
 	private Long version;
 
@@ -98,6 +102,20 @@ public class Exam {
 
 	BigDecimal totalPoints() {
 		return items.stream().map(ExamItem::getPoints).reduce(BigDecimal.ZERO, BigDecimal::add);
+	}
+
+	void archive(Instant now) {
+		archivedAt = now;
+		updatedAt = now;
+	}
+
+	void restore(Instant now) {
+		archivedAt = null;
+		updatedAt = now;
+	}
+
+	public boolean isArchived() {
+		return archivedAt != null;
 	}
 
 	void touch(Instant now) {

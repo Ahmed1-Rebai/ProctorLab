@@ -50,15 +50,16 @@ public final class AttemptApi {
 
 	}
 
+	/** {@code hasImage}: the question shows a picture, read from {@code /api/attempts/{id}/questions/{itemId}/image}. */
 	public record Question(UUID id, int position, BigDecimal points, QuestionKind kind, String prompt, boolean multipleAnswers,
-			List<Choice> options) {
+			List<Choice> options, boolean hasImage) {
 
 		static Question of(ExamSnapshot.Item item) {
 			return switch (item.content()) {
 				case MultipleChoice mcq -> new Question(item.id(), item.position(), item.points(), QuestionKind.MCQ, mcq.prompt(),
-						mcq.multipleAnswers(), mcq.options().stream().map(o -> new Choice(o.id(), o.text())).toList());
+						mcq.multipleAnswers(), mcq.options().stream().map(o -> new Choice(o.id(), o.text())).toList(), mcq.imageId() != null);
 				case Coding coding -> new Question(item.id(), item.position(), item.points(), QuestionKind.CODING, coding.prompt(),
-						false, List.of());
+						false, List.of(), coding.imageId() != null);
 			};
 		}
 

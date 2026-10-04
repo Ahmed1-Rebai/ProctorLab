@@ -60,6 +60,17 @@ public class ObjectStorage {
 				Map.of("Content-Type", contentType, "Content-Length", Long.toString(size)), clock.instant().plus(lifetime));
 	}
 
+	/** Where a question's picture is stored: exam-images/{institution}/{exam}/{image} */
+	public static String examImageKey(String institutionId, UUID examId, UUID imageId) {
+		return "exam-images/" + institutionId + "/" + examId + "/" + imageId;
+	}
+
+	/** Stores small content directly (a question's picture), replacing what was there. */
+	public void put(String key, byte[] bytes, String contentType) {
+		s3.putObject(PutObjectRequest.builder().bucket(bucket).key(key).contentType(contentType).contentLength((long) bytes.length).build(),
+				software.amazon.awssdk.core.sync.RequestBody.fromBytes(bytes));
+	}
+
 	/** Deletes the object; nothing happens when it is not there. */
 	public void delete(String key) {
 		s3.deleteObject(request -> request.bucket(bucket).key(key));

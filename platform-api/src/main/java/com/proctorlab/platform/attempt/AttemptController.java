@@ -53,6 +53,12 @@ class AttemptController {
 		return attempts.view(id);
 	}
 
+	/** The picture of a question (Base64, so that the Secure Client, which only exchanges text with the API, can show it). */
+	@GetMapping("/api/attempts/{id}/questions/{itemId}/image")
+	com.proctorlab.platform.exam.ExamApi.ImageData questionImage(@PathVariable UUID id, @PathVariable UUID itemId) {
+		return attempts.questionImage(id, itemId);
+	}
+
 	@PutMapping("/api/attempts/{id}/answers/{itemId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void answer(@PathVariable UUID id, @PathVariable UUID itemId, @Valid @RequestBody AnswerRequest request) {

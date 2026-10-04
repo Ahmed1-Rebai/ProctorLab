@@ -29,6 +29,8 @@ import com.proctorlab.platform.attempt.AttemptApi.ResultRow;
 import com.proctorlab.platform.common.NotFoundException;
 import com.proctorlab.platform.common.ProblemException;
 import com.proctorlab.platform.exam.Coding;
+import com.proctorlab.platform.exam.ExamApi;
+import com.proctorlab.platform.exam.ExamImages;
 import com.proctorlab.platform.exam.ExamSessionService;
 import com.proctorlab.platform.exam.ExamSnapshot;
 import com.proctorlab.platform.exam.MultipleChoice;
@@ -67,8 +69,11 @@ public class AttemptService {
 
 	private final ApplicationEventPublisher events;
 
+	private final ExamImages images;
+
 	AttemptService(AttemptRepository attempts, ExamSessionService sessions, UserDirectory users, Clock clock,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, ExamImages images) {
+		this.images = images;
 		this.attempts = attempts;
 		this.sessions = sessions;
 		this.users = users;
@@ -173,6 +178,23 @@ public class AttemptService {
 		CandidateSession session = sessionOf(attempt);
 		finishIfExpired(attempt, session.exam());
 		return view(attempt, session);
+	}
+
+	/** The picture of one question of the candidate's own attempt. */
+	@Transactional(readOnly = true)
+	public ExamApi.ImageData questionImage(UUID attemptId, UUID itemId) {
+		Attempt attempt = attempts.findById(attemptId)
+			.filter(a -> a.getCandidateId().equals(CurrentUser.id()))
+			.orElseThrow(() -> new NotFoundException("Attempt not found", "No attempt with id " + attemptId + " is yours."));
+		CandidateSession session = sessionOf(attempt);
+		UUID imageId = session.exam().item(itemId).map(item -> switch (item.content()) {
+			case MultipleChoice mcq -> mcq.imageId();
+			case Coding coding -> coding.imageId();
+		}).orElse(null);
+		if (imageId == null) {
+			throw new NotFoundException("Picture not found", "This question has no picture.");
+		}
+		return images.read(imageId);
 	}
 
 	public void answer(UUID attemptId, UUID itemId, List<String> selected) {

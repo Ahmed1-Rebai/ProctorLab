@@ -9,7 +9,14 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
+import com.proctorlab.platform.exam.ExamApi.ImageData;
+import com.proctorlab.platform.exam.ExamApi.ImageView;
+import com.proctorlab.platform.exam.ExamApi.Removal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,13 +41,22 @@ class ExamController {
 
 	private final ExamService exams;
 
-	ExamController(ExamService exams) {
+	private final ExamImages images;
+
+	ExamController(ExamService exams, ExamImages images) {
 		this.exams = exams;
+		this.images = images;
 	}
 
+	/** The exams of the institution; {@code archived=true} lists the archived ones instead. */
 	@GetMapping
-	List<ExamSummary> list() {
-		return exams.list();
+	List<ExamSummary> list(@RequestParam(defaultValue = "false") boolean archived) {
+		return exams.list(archived);
+	}
+
+	@PostMapping("/{id}/restore")
+	ExamDetails restore(@PathVariable UUID id) {
+		return exams.restore(id);
 	}
 
 	@PostMapping
@@ -59,10 +75,22 @@ class ExamController {
 		return exams.update(id, request);
 	}
 
+	/** Deletes the exam, or archives it when candidates' results depend on it; the answer says which. */
 	@DeleteMapping("/{id}")
-	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void delete(@PathVariable UUID id) {
-		exams.delete(id);
+	Removal remove(@PathVariable UUID id) {
+		return exams.remove(id);
+	}
+
+	/** Uploads a picture for this exam's questions (PNG, JPEG, WebP or GIF, at most 2 MB); a question then names it by id. */
+	@PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	@ResponseStatus(HttpStatus.CREATED)
+	ImageView uploadImage(@PathVariable UUID id, @RequestPart("file") MultipartFile file) throws java.io.IOException {
+		return images.upload(id, file.getBytes());
+	}
+
+	@GetMapping("/{id}/images/{imageId}")
+	ImageData image(@PathVariable UUID id, @PathVariable UUID imageId) {
+		return images.read(id, imageId);
 	}
 
 	@PostMapping("/{id}/items")

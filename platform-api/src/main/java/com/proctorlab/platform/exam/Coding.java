@@ -29,7 +29,9 @@ public record Coding(
 		@NotNull UUID environmentId,
 		@Nullable String image,
 		@NotEmpty @Size(max = 20) Map<@NotBlank @Size(max = 200) String, @NotNull @Size(max = 100_000) String> hiddenTests,
-		@NotNull @Size(max = 40) Map<@NotBlank @Size(max = 200) String, @NotNull @Size(max = 100_000) String> solution) implements ItemContent {
+		@NotNull @Size(max = 40) Map<@NotBlank @Size(max = 200) String, @NotNull @Size(max = 100_000) String> solution,
+		/** A picture shown with the task (see ExamImages), or none. */
+		@Nullable UUID imageId) implements ItemContent {
 
 	/** A file inside the project: relative, no "..", no backslash, no spaces. */
 	private static final Pattern PATH = Pattern.compile("[A-Za-z0-9_][A-Za-z0-9_.@+-]*(/[A-Za-z0-9_][A-Za-z0-9_.@+-]*)*");
@@ -40,7 +42,7 @@ public record Coding(
 	}
 
 	public Coding withImage(String image) {
-		return new Coding(prompt, environmentId, image, hiddenTests, solution);
+		return new Coding(prompt, environmentId, image, hiddenTests, solution, imageId);
 	}
 
 	@JsonIgnore

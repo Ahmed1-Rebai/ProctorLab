@@ -14,7 +14,7 @@ export interface paths {
         get: operations["get"];
         put: operations["update"];
         post?: never;
-        delete: operations["delete"];
+        delete: operations["remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -46,7 +46,7 @@ export interface paths {
         get: operations["get_1"];
         put: operations["update_1"];
         post?: never;
-        delete: operations["delete_1"];
+        delete: operations["delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -196,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exams/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exams/{id}/items": {
         parameters: {
             query?: never;
@@ -206,6 +222,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["addItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exams/{id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["uploadImage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -542,7 +574,7 @@ export interface paths {
         get: operations["details"];
         put?: never;
         post?: never;
-        delete: operations["delete_2"];
+        delete: operations["delete_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -660,6 +692,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exams/{id}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/environments/{id}/builds/{buildId}": {
         parameters: {
             query?: never;
@@ -756,6 +804,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attempts/{id}/questions/{itemId}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["questionImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{id}/candidates/{email}": {
         parameters: {
             query?: never;
@@ -795,6 +859,8 @@ export interface components {
             solution: {
                 [key: string]: string;
             };
+            /** Format: uuid */
+            imageId?: string | null;
         } & {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -817,6 +883,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            archived: boolean;
         };
         ItemContent: {
             type: string;
@@ -833,6 +900,8 @@ export interface components {
             prompt: string;
             options: components["schemas"]["Option"][];
             multipleAnswers: boolean;
+            /** Format: uuid */
+            imageId?: string | null;
         } & {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -965,6 +1034,7 @@ export interface components {
             prompt: string;
             multipleAnswers: boolean;
             options: components["schemas"]["Choice"][];
+            hasImage: boolean;
         };
         RejudgeView: {
             /** Format: int32 */
@@ -998,6 +1068,13 @@ export interface components {
             added: string[];
             alreadyInvited: string[];
             invalid: string[];
+        };
+        ImageView: {
+            /** Format: uuid */
+            id: string;
+            contentType: string;
+            /** Format: int64 */
+            size: number;
         };
         SessionRequest: {
             title?: string | null;
@@ -1383,6 +1460,14 @@ export interface components {
             totalPoints: number;
             /** Format: date-time */
             updatedAt: string;
+            /** Format: int64 */
+            sessionCount: number;
+        };
+        ImageData: {
+            /** Format: uuid */
+            id: string;
+            contentType: string;
+            data: string;
         };
         SessionSummary: {
             /** Format: uuid */
@@ -1488,6 +1573,10 @@ export interface components {
             review: "PENDING" | "CONFIRMED" | "DISMISSED";
             reviewNote: string | null;
         };
+        Removal: {
+            /** @enum {string} */
+            outcome: "DELETED" | "ARCHIVED";
+        };
     };
     responses: never;
     parameters: never;
@@ -1545,7 +1634,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    remove: {
         parameters: {
             query?: never;
             header?: never;
@@ -1556,12 +1645,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["Removal"];
+                };
             };
         };
     };
@@ -1661,7 +1752,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -1903,7 +1994,9 @@ export interface operations {
     };
     list: {
         parameters: {
-            query?: never;
+            query?: {
+                archived?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1945,6 +2038,28 @@ export interface operations {
             };
         };
     };
+    restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExamDetails"];
+                };
+            };
+        };
+    };
     addItem: {
         parameters: {
             query?: never;
@@ -1967,6 +2082,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ItemView"];
+                };
+            };
+        };
+    };
+    uploadImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImageView"];
                 };
             };
         };
@@ -2621,7 +2765,7 @@ export interface operations {
             };
         };
     };
-    delete_2: {
+    delete_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2797,6 +2941,29 @@ export interface operations {
             };
         };
     };
+    image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                imageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImageData"];
+                };
+            };
+        };
+    };
     build_1: {
         parameters: {
             query?: never;
@@ -2923,6 +3090,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Review"];
+                };
+            };
+        };
+    };
+    questionImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImageData"];
                 };
             };
         };

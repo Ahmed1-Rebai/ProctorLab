@@ -1,5 +1,7 @@
 package com.proctorlab.platform.exam;
 
+import static org.hamcrest.Matchers.not;
+
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.matchesPattern;
@@ -141,20 +143,49 @@ class SessionApiTests extends ApiTestSupport {
 	}
 
 	@Test
-	void deletesAnUnusedSessionButNotAnExamThatHasSessions() throws Exception {
+	void removingAnExamDeletesItWithItsUnusedSessions() throws Exception {
 		Person teacher = person(institution(), "teacher");
 		String examId = createExam(teacher, 30);
 		addQuestion(teacher, examId, 1, "a");
 		Instant now = clock.instant();
-		String sessionId = scheduleSession(teacher, examId, now, now.plus(Duration.ofHours(1)));
+		String sessionId = scheduleSession(teacher, examId, now.plus(Duration.ofDays(1)), now.plus(Duration.ofDays(1).plusHours(1)));
+		invite(teacher, sessionId, "someone@proctorlab.test");
+		mvc.perform(get("/api/exams").with(teacher.token())).andExpect(jsonPath("$[0].sessionCount").value(1));
 
 		mvc.perform(delete("/api/exams/{id}", examId).with(teacher.token()))
-			.andExpect(status().isConflict())
-			.andExpect(jsonPath("$.title").value("Exam has sessions"));
-		mvc.perform(delete("/api/sessions/{id}", sessionId).with(teacher.token()))
-			.andExpect(status().isNoContent());
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.outcome").value("DELETED"));
+		mvc.perform(get("/api/exams/{id}", examId).with(teacher.token())).andExpect(status().isNotFound());
+		mvc.perform(get("/api/sessions/{id}", sessionId).with(teacher.token())).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void removingAnExamWithResultsArchivesItAndKeepsTheResults() throws Exception {
+		String school = institution();
+		Person teacher = person(school, "teacher");
+		Person student = person(school, "student");
+		String examId = createExam(teacher, 30);
+		addQuestion(teacher, examId, 1, "a");
+		Instant now = clock.instant();
+		String sessionId = scheduleSession(teacher, examId, now.minus(Duration.ofMinutes(1)), now.plus(Duration.ofHours(1)));
+		invite(teacher, sessionId, student.email());
+		mvc.perform(post("/api/sessions/{id}/attempts", sessionId).with(student.token()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"accessCode\": \"%s\"}".formatted(accessCode(teacher, sessionId))))
+			.andExpect(status().isCreated());
+
 		mvc.perform(delete("/api/exams/{id}", examId).with(teacher.token()))
-			.andExpect(status().isNoContent());
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.outcome").value("ARCHIVED"));
+		mvc.perform(get("/api/exams").with(teacher.token())).andExpect(jsonPath("$[*].id", not(hasItem(examId))));
+		mvc.perform(get("/api/exams?archived=true").with(teacher.token())).andExpect(jsonPath("$[*].id", hasItem(examId)));
+		mvc.perform(get("/api/exams/{id}", examId).with(teacher.token())).andExpect(jsonPath("$.archived").value(true));
+		mvc.perform(get("/api/sessions/{id}/results", sessionId).with(teacher.token()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[0].email").value(student.email()));
+
+		mvc.perform(post("/api/exams/{id}/restore", examId).with(teacher.token()))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.archived").value(false));
+		mvc.perform(get("/api/exams").with(teacher.token())).andExpect(jsonPath("$[*].id", hasItem(examId)));
 	}
 
 	@Test

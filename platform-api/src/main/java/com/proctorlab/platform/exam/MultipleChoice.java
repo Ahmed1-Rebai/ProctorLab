@@ -1,6 +1,7 @@
 package com.proctorlab.platform.exam;
 
 import java.util.List;
+import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
@@ -9,12 +10,15 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
 
 /** A multiple-choice question with one or several correct options. */
 public record MultipleChoice(
 		@NotBlank @Size(max = 2000) String prompt,
 		@NotNull @Size(min = 2, max = 10) List<@Valid Option> options,
-		boolean multipleAnswers) implements ItemContent {
+		boolean multipleAnswers,
+		/** A picture shown with the question (see ExamImages), or none. */
+		@Nullable UUID imageId) implements ItemContent {
 
 	public record Option(
 			@NotBlank @Size(max = 20) String id,

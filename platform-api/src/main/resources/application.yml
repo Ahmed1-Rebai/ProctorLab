@@ -1,6 +1,11 @@
 spring:
   application:
     name: platform-api
+  servlet:
+    multipart:
+      # Pictures of questions are at most 2 MB (ExamImages); the candidates CSV is small.
+      max-file-size: 3MB
+      max-request-size: 3MB
   threads:
     virtual:
       enabled: true
