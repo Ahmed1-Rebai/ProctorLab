@@ -7,6 +7,7 @@ import { Checkbox } from '@proctorlab/ui/components/checkbox'
 import { Input } from '@proctorlab/ui/components/input'
 import { Label } from '@proctorlab/ui/components/label'
 import { Textarea } from '@proctorlab/ui/components/textarea'
+import { QuestionImageField } from './QuestionImageField'
 
 type Option = MultipleChoice['options'][number]
 
@@ -27,6 +28,7 @@ const blank = (): { points: number; content: MultipleChoice } => ({
 })
 
 type Props = {
+  examId: string
   initial?: ItemRequest
   number: number
   pending: boolean
@@ -36,7 +38,7 @@ type Props = {
 }
 
 /** Writes or edits one multiple-choice question. */
-export function QuestionEditor({ initial, number, pending, error, onSave, onCancel }: Props) {
+export function QuestionEditor({ examId, initial, number, pending, error, onSave, onCancel }: Props) {
   const [points, setPoints] = useState(initial?.points ?? 1)
   const [question, setQuestion] = useState<MultipleChoice>(initial?.content.type === 'MCQ' ? initial.content : blank().content)
   const { prompt, options, multipleAnswers = false } = question
@@ -89,6 +91,9 @@ export function QuestionEditor({ initial, number, pending, error, onSave, onCanc
           placeholder="Which keyword creates a new object in Java?"
           onChange={(e) => setQuestion((q) => ({ ...q, prompt: e.target.value }))} />
       </div>
+
+      <QuestionImageField examId={examId} imageId={question.imageId}
+        onChange={(imageId) => setQuestion((q) => ({ ...q, imageId }))} />
 
       <fieldset className="space-y-2">
         <legend className="mb-2 text-sm font-medium">

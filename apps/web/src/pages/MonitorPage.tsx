@@ -1,10 +1,10 @@
 import { Skeleton } from '@proctorlab/ui/components/skeleton'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { cn } from '@proctorlab/ui/lib/utils'
-import { ChevronLeftIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { useLiveMonitor } from '@/api/live'
+import { PageHeader } from '@/components/PageHeader'
 import { useMe, useMonitor } from '@/api/queries'
 import { isStaff } from '@/app/roles'
 import { AlertPanel } from '@/components/monitor/AlertPanel'
@@ -29,27 +29,24 @@ export function MonitorPage() {
 
   return (
     <div className="space-y-6">
-      {me && isStaff(me) ? (
-        <Link to={`/sessions/${sessionId}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ChevronLeftIcon className="size-4" /> {title}
-        </Link>
-      ) : (
-        <p className="text-sm text-muted-foreground">{examTitle} · {title}</p>
-      )}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Live dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            {count((s) => s.status === 'IN_PROGRESS')} taking the exam · {count((s) => s.status === 'CHECKING_IN' || s.status === 'CHECK_IN_WAITING')} checking in ·{' '}
-            {count((s) => s.level === 'HIGH')} red · {count((s) => s.status === 'SUBMITTED' || s.status === 'TERMINATED')} finished
-          </p>
-        </div>
-        <span data-live={live} className={cn('inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium',
-          live ? 'text-success' : 'text-muted-foreground')}>
-          <span className={cn('size-2 rounded-full', live ? 'animate-pulse bg-success' : 'bg-muted-foreground')} />
-          {live ? 'Live' : 'Connecting…'}
-        </span>
-      </header>
+      <PageHeader
+        back={me && isStaff(me) ? { to: `/sessions/${sessionId}`, label: title } : undefined}
+        title="Live dashboard"
+        description={me && isStaff(me) ? undefined : `${examTitle}, ${title}`}
+        meta={<>
+          <span><strong className="font-semibold text-foreground tabular-nums">{count((s) => s.status === 'IN_PROGRESS')}</strong> taking the exam</span>
+          <span><strong className="font-semibold text-foreground tabular-nums">{count((s) => s.status === 'CHECKING_IN' || s.status === 'CHECK_IN_WAITING')}</strong> checking in</span>
+          <span><strong className="font-semibold text-destructive tabular-nums">{count((s) => s.level === 'HIGH')}</strong> red</span>
+          <span><strong className="font-semibold text-foreground tabular-nums">{count((s) => s.status === 'SUBMITTED' || s.status === 'TERMINATED')}</strong> finished</span>
+        </>}
+        actions={
+          <span data-live={live} className={cn('inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium',
+            live ? 'text-success' : 'text-muted-foreground')}>
+            <span className={cn('size-2 rounded-full', live ? 'animate-pulse bg-success' : 'bg-muted-foreground')} />
+            {live ? 'Live' : 'Connecting…'}
+          </span>
+        }
+      />
 
       <CheckInReviews sessionId={sessionId} live />
 

@@ -48,3 +48,19 @@ export function useSubmitAttempt(attemptId: string) {
     onError: () => queryClient.invalidateQueries({ queryKey: attemptKeys.attempt(attemptId) }),
   })
 }
+
+/** The picture of a question of one's own attempt, as a data: URL (the API sends it in Base64, which the Secure Client can relay). */
+export function useQuestionImage(attemptId: string, itemId: string, enabled: boolean) {
+  const api = useApi()
+  return useQuery({
+    queryKey: [...attemptKeys.attempt(attemptId), 'images', itemId],
+    enabled,
+    staleTime: Infinity,
+    retry: 1,
+    queryFn: async () => {
+      const image = unwrap(await api.GET('/api/attempts/{id}/questions/{itemId}/image', { params: { path: { id: attemptId, itemId } } }))
+      return `data:${image.contentType};base64,${image.data}`
+    },
+  })
+}
+

@@ -1,5 +1,6 @@
 import { CheckIcon, CircleAlertIcon, LoaderIcon } from 'lucide-react'
-import type { Question } from '@proctorlab/api-client'
+import { useQuestionImage, type Question } from '@proctorlab/api-client'
+import { QuestionPicture } from '@proctorlab/ui/exam/QuestionPicture'
 import { formatPoints } from '@proctorlab/ui/lib/format'
 import { Badge } from '@proctorlab/ui/components/badge'
 import { Checkbox } from '@proctorlab/ui/components/checkbox'
@@ -9,6 +10,7 @@ import { RadioGroup, RadioGroupItem } from '@proctorlab/ui/components/radio-grou
 export type SaveState = 'saving' | 'saved' | 'error'
 
 type Props = {
+  attemptId: string
   question: Question
   number: number
   selected: string[]
@@ -24,8 +26,9 @@ function SaveIndicator({ state }: { state?: SaveState }) {
 }
 
 /** One question as the candidate sees it: radio buttons for one answer, checkboxes for several. */
-export function QuestionField({ question, number, selected, saveState, onChange }: Props) {
+export function QuestionField({ attemptId, question, number, selected, saveState, onChange }: Props) {
   const name = `question-${question.id}`
+  const picture = useQuestionImage(attemptId, question.id, question.hasImage)
   return (
     <fieldset className="space-y-4 rounded-xl border bg-card p-5">
       <legend className="sr-only">Question {number}</legend>
@@ -34,6 +37,11 @@ export function QuestionField({ question, number, selected, saveState, onChange 
         <p className="flex-1 font-medium whitespace-pre-line">{question.prompt}</p>
         <Badge variant="secondary">{formatPoints(question.points)}</Badge>
       </div>
+      {question.hasImage && (
+        <div className="pl-11">
+          <QuestionPicture src={picture.data} loading={picture.isPending} failed={picture.isError} label={`Picture for question ${number}`} />
+        </div>
+      )}
       <div className="space-y-2 pl-11">
         <p className="text-xs text-muted-foreground">{question.multipleAnswers ? 'Select every correct answer.' : 'Select one answer.'}</p>
         {question.multipleAnswers ? (

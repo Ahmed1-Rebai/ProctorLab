@@ -60,13 +60,14 @@ function Editor({ environment, template }: { environment: EnvironmentDetails; te
 
   return (
     <div className="space-y-6">
-      <Link to="/environments" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link to="/environments" className="-ml-1 inline-flex items-center gap-0.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
         <ChevronLeftIcon className="size-4" /> Environments
       </Link>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-64 flex-1 space-y-2">
           <Label htmlFor="environment-name" className="sr-only">Name</Label>
-          <Input id="environment-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} className="text-lg font-semibold" />
+          <Input id="environment-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={200}
+            className="h-12 border-transparent bg-transparent px-2 text-[1.5rem] font-semibold tracking-[-0.02em] shadow-none hover:border-input focus-visible:border-input md:text-[1.5rem]" />
           <p className="text-sm text-muted-foreground">{template.label}: {template.description}</p>
         </div>
         <div className="flex gap-2">

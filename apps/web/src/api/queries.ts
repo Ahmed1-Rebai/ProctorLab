@@ -14,15 +14,24 @@ export type MultipleChoice = Schemas['MultipleChoice']
 const keys = {
   me: ['me'] as const,
   exams: ['exams'] as const,
+  examList: (archived: boolean) => ['exams', 'list', archived] as const,
   exam: (id: string) => ['exams', id] as const,
+  examImage: (examId: string, imageId: string) => ['exams', examId, 'images', imageId] as const,
 }
+
+export type Removal = Schemas['Removal']
+export type ImageView = Schemas['ImageView']
 
 export function useMe() {
   return useQuery({ queryKey: keys.me, queryFn: async () => unwrap(await api.GET('/api/me')) })
 }
 
-export function useExams() {
-  return useQuery({ queryKey: keys.exams, queryFn: async () => unwrap(await api.GET('/api/exams')) })
+/** The institution's exams; with {@code archived}, the archived ones instead. */
+export function useExams(archived = false) {
+  return useQuery({
+    queryKey: keys.examList(archived),
+    queryFn: async () => unwrap(await api.GET('/api/exams', { params: { query: { archived } } })),
+  })
 }
 
 export function useExam(id: string) {
@@ -54,13 +63,56 @@ export function useUpdateExam(id: string) {
   })
 }
 
-export function useDeleteExam() {
+/** Removes an exam: deleted, or archived when candidates' results depend on it (the answer says which). */
+export function useRemoveExam() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (id: string) => unwrap(await api.DELETE('/api/exams/{id}', { params: { path: { id } } })),
-    onSuccess: (_, id) => {
-      queryClient.removeQueries({ queryKey: keys.exam(id) })
+    mutationFn: async (id: string): Promise<Removal> => unwrap(await api.DELETE('/api/exams/{id}', { params: { path: { id } } })),
+    onSuccess: (removal, id) => {
+      if (removal.outcome === 'DELETED') queryClient.removeQueries({ queryKey: keys.exam(id) })
+      else queryClient.invalidateQueries({ queryKey: keys.exam(id) })
       queryClient.invalidateQueries({ queryKey: keys.exams })
+    },
+  })
+}
+
+export function useRestoreExam() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => unwrap(await api.POST('/api/exams/{id}/restore', { params: { path: { id } } })),
+    onSuccess: (exam) => {
+      queryClient.setQueryData(keys.exam(exam.id), exam)
+      queryClient.invalidateQueries({ queryKey: keys.exams })
+    },
+  })
+}
+
+/** Uploads a picture for an exam's questions (the question then names it by id). */
+export function useUploadExamImage(examId: string) {
+  return useMutation({
+    mutationFn: async (file: File): Promise<ImageView> =>
+      unwrap(await api.POST('/api/exams/{id}/images', {
+        params: { path: { id: examId } },
+        // The generated type describes the file as a string; the real value is the File itself.
+        body: { file: file as unknown as string },
+        bodySerializer: () => {
+          const form = new FormData()
+          form.append('file', file)
+          return form
+        },
+      })),
+  })
+}
+
+/** A picture of an exam's questions, as a data: URL. */
+export function useExamImage(examId: string, imageId: string | null | undefined) {
+  return useQuery({
+    queryKey: keys.examImage(examId, imageId ?? ''),
+    enabled: Boolean(imageId),
+    staleTime: Infinity,
+    queryFn: async () => {
+      const image = unwrap(await api.GET('/api/exams/{id}/images/{imageId}', { params: { path: { id: examId, imageId: imageId! } } }))
+      return `data:${image.contentType};base64,${image.data}`
     },
   })
 }

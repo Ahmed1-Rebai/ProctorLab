@@ -1,4 +1,5 @@
-import { ChevronLeftIcon, CopyIcon, RadarIcon, Trash2Icon } from 'lucide-react'
+import { CalendarClockIcon, ClockIcon, CopyIcon, ListChecksIcon, RadarIcon, Trash2Icon } from 'lucide-react'
+import { PageHeader } from '@/components/PageHeader'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useDeleteSession, useSession } from '@/api/queries'
@@ -42,35 +43,26 @@ export function SessionPage() {
   const status = SESSION_STATUS[session.status]
   return (
     <div className="space-y-8">
-      <Link to={`/exams/${session.examId}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ChevronLeftIcon className="size-4" /> {session.examTitle}
-      </Link>
-
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">{session.title}</h1>
-            <Badge variant={status.variant}>{status.label}</Badge>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Opens {formatDateTime(session.startsAt)} · Closes {formatDateTime(session.endsAt)}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {formatDuration(session.durationMinutes)} per candidate · {plural(session.questionCount, 'question')} · {formatPoints(session.maxScore)}
-          </p>
-        </div>
-        <div className="flex gap-2">
-        <Button asChild><Link to={`/sessions/${session.id}/monitor`}><RadarIcon /> Live dashboard</Link></Button>
-        <ConfirmDelete title={`Delete “${session.title}”?`}
-          description="Candidates will no longer be able to start. Sessions that candidates have started cannot be deleted."
-          onConfirm={() => deleteSession.mutate(session.id, {
-            onSuccess: () => { toast.success('Session deleted'); navigate(`/exams/${session.examId}`) },
-            onError: (e) => toast.error(e.message),
-          })}>
-          <Button variant="outline" className="text-destructive"><Trash2Icon /> Delete</Button>
-        </ConfirmDelete>
-        </div>
-      </header>
+      <PageHeader
+        back={{ to: `/exams/${session.examId}`, label: session.examTitle }}
+        title={<span className="inline-flex flex-wrap items-center gap-3">{session.title} <Badge variant={status.variant}>{status.label}</Badge></span>}
+        meta={<>
+          <span className="inline-flex items-center gap-1.5"><CalendarClockIcon className="size-4" /> {formatDateTime(session.startsAt)} to {formatDateTime(session.endsAt)}</span>
+          <span className="inline-flex items-center gap-1.5"><ClockIcon className="size-4" /> {formatDuration(session.durationMinutes)} per candidate</span>
+          <span className="inline-flex items-center gap-1.5"><ListChecksIcon className="size-4" /> {plural(session.questionCount, 'question')}, {formatPoints(session.maxScore)}</span>
+        </>}
+        actions={<>
+          <Button asChild><Link to={`/sessions/${session.id}/monitor`}><RadarIcon /> Live dashboard</Link></Button>
+          <ConfirmDelete title={`Delete “${session.title}”?`}
+            description="Candidates will no longer be able to start. Sessions that candidates have started cannot be deleted."
+            onConfirm={() => deleteSession.mutate(session.id, {
+              onSuccess: () => { toast.success('Session deleted'); navigate(`/exams/${session.examId}`) },
+              onError: (e) => toast.error(e.message),
+            })}>
+            <Button variant="outline" className="text-destructive hover:text-destructive"><Trash2Icon /> Delete</Button>
+          </ConfirmDelete>
+        </>}
+      />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
         <Card>

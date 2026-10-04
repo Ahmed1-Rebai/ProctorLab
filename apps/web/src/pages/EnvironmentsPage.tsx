@@ -12,6 +12,7 @@ import { Link, useNavigate } from 'react-router'
 import { useEnvironmentMutations, useEnvironments, useTemplates, type Template } from '@/api/queries'
 import { BuildStatus } from '@/components/environment/BuildStatus'
 import { formatDateTime } from '@/components/format'
+import { PageHeader } from '@/components/PageHeader'
 
 /** The institution's coding environments: a template, the teacher's files, and the images built from them. */
 export function EnvironmentsPage() {
@@ -19,26 +20,20 @@ export function EnvironmentsPage() {
   const templates = useTemplates()
   const label = (template: Template) => templates.data?.find((t) => t.template === template)?.label ?? template
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Environments</h1>
-          <p className="text-sm text-muted-foreground">
-            The coding environment candidates get: VS Code in the browser, with the tools and libraries you choose, and no internet.
-          </p>
-        </div>
-        <NewEnvironment />
-      </header>
+    <div className="space-y-8">
+      <PageHeader title="Environments"
+        description="The coding environment candidates get: VS Code in the browser, with the tools and libraries you choose, and no internet."
+        actions={<NewEnvironment />} />
       {isPending && <Skeleton className="h-32 w-full" />}
       {error && <ProblemMessage error={error} />}
       {environments?.length === 0 && (
-        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">No environment yet. Create one from a template.</p>
+        <p className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">No environment yet. Create one from a template.</p>
       )}
       <ul className="grid gap-3 md:grid-cols-2">
         {environments?.map((environment) => (
           <li key={environment.id}>
             <Link to={`/environments/${environment.id}`} className="block">
-              <Card className="transition-colors hover:bg-accent">
+              <Card className="shadow-sheet transition-colors hover:bg-accent/50">
                 <CardContent className="flex items-start gap-3">
                   <BoxIcon className="mt-0.5 size-5 shrink-0 text-primary" />
                   <div className="min-w-0 flex-1 space-y-1">

@@ -1,5 +1,6 @@
 import { CheckIcon, CodeXmlIcon, PencilIcon, Trash2Icon } from 'lucide-react'
-import { useEnvironments, type ItemView } from '@/api/queries'
+import { useEnvironments, useExamImage, type ItemView } from '@/api/queries'
+import { QuestionPicture } from '@proctorlab/ui/exam/QuestionPicture'
 import { formatPoints } from '@/components/format'
 import { Badge } from '@proctorlab/ui/components/badge'
 import { Button } from '@proctorlab/ui/components/button'
@@ -11,6 +12,7 @@ type Props = { examId: string; item: ItemView; onEdit: () => void; onDelete: () 
 
 export function QuestionCard({ examId, item, onEdit, onDelete, deleting }: Props) {
   const environments = useEnvironments()
+  const picture = useExamImage(examId, item.content.imageId)
   const content = item.content
   const options = content.type === 'MCQ' ? content.options : []
   const multipleAnswers = content.type === 'MCQ' && content.multipleAnswers
@@ -24,6 +26,11 @@ export function QuestionCard({ examId, item, onEdit, onDelete, deleting }: Props
         <p className="flex-1 font-medium whitespace-pre-line">{content.prompt}</p>
         <Badge variant="secondary">{formatPoints(item.points)}</Badge>
       </header>
+      {content.imageId && (
+        <div className="pl-11">
+          <QuestionPicture src={picture.data} loading={picture.isPending} failed={picture.isError} label={`Picture for question ${item.position + 1}`} />
+        </div>
+      )}
       {content.type === 'CODING' && (
         <p className="flex items-center gap-2 pl-11 text-sm text-muted-foreground">
           <CodeXmlIcon className="size-4" /> Coding task in {environment ? <strong className="font-medium text-foreground">{environment.name}</strong> : 'an environment'}

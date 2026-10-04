@@ -148,7 +148,7 @@ function InProgress({ attempt, clockOffset, headerExtra, ideUrl }: { attempt: At
       {attempt.questions.map((question, index) => question.kind === 'CODING' ? (
         <CodingWorkspace key={question.id} attemptId={attempt.id} question={question} number={index + 1} ideUrl={ideUrl} />
       ) : (
-        <QuestionField key={question.id} question={question} number={index + 1}
+        <QuestionField key={question.id} attemptId={attempt.id} question={question} number={index + 1}
           selected={answers[question.id] ?? []} saveState={saveStates[question.id]}
           onChange={(selected) => change(question.id, selected)} />
       ))}

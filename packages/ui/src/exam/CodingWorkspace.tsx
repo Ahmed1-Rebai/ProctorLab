@@ -6,6 +6,7 @@ import {
   useRuns,
   useStartRun,
   useWorkspace,
+  useQuestionImage,
   useWorkspaceToken,
   type Question,
   type RunDetails,
@@ -14,6 +15,7 @@ import {
 import { Badge } from '@proctorlab/ui/components/badge'
 import { Button } from '@proctorlab/ui/components/button'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
+import { QuestionPicture } from '@proctorlab/ui/exam/QuestionPicture'
 import { formatPoints } from '@proctorlab/ui/lib/format'
 import { cn } from '@proctorlab/ui/lib/utils'
 import { CircleAlertIcon, FlaskConicalIcon, LoaderIcon, PlayIcon, RefreshCwIcon } from 'lucide-react'
@@ -43,6 +45,7 @@ type Props = {
  */
 export function CodingWorkspace({ attemptId, question, number, ideUrl = cookieIdeUrl }: Props) {
   const workspace = useWorkspace(attemptId)
+  const picture = useQuestionImage(attemptId, question.id, question.hasImage)
   const open = useOpenWorkspace(attemptId)
   const token = useWorkspaceToken(attemptId)
   const [frameUrl, setFrameUrl] = useState<string>()
@@ -83,6 +86,11 @@ export function CodingWorkspace({ attemptId, question, number, ideUrl = cookieId
         <p className="flex-1 font-medium whitespace-pre-line">{question.prompt}</p>
         <Badge variant="secondary">{formatPoints(question.points)}</Badge>
       </div>
+      {question.hasImage && (
+        <div className="pl-11">
+          <QuestionPicture src={picture.data} loading={picture.isPending} failed={picture.isError} label={`Picture for question ${number}`} />
+        </div>
+      )}
 
       {frameUrl && status === 'READY' ? (
         <>

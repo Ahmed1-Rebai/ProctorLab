@@ -9,8 +9,10 @@ import { Input } from '@proctorlab/ui/components/input'
 import { Label } from '@proctorlab/ui/components/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@proctorlab/ui/components/select'
 import { Textarea } from '@proctorlab/ui/components/textarea'
+import { QuestionImageField } from './QuestionImageField'
 
 type Props = {
+  examId: string
   initial?: ItemRequest
   number: number
   pending: boolean
@@ -20,12 +22,13 @@ type Props = {
 }
 
 /** Writes or edits the exam's coding task: what to do, and the environment candidates work in. */
-export function CodingEditor({ initial, number, pending, error, onSave, onCancel }: Props) {
+export function CodingEditor({ examId, initial, number, pending, error, onSave, onCancel }: Props) {
   const environments = useEnvironments()
   const templates = useTemplates()
   const start = initial?.content.type === 'CODING' ? initial.content : undefined
   const [points, setPoints] = useState(initial?.points ?? 10)
   const [prompt, setPrompt] = useState(start?.prompt ?? '')
+  const [imageId, setImageId] = useState<string | null>(start?.imageId ?? null)
   const [environmentId, setEnvironmentId] = useState(start?.environmentId ?? '')
   const [hidden, setHidden] = useState<[string, string][]>(Object.entries(start?.hiddenTests ?? {}))
   const [solution, setSolution] = useState<[string, string][]>(Object.entries(start?.solution ?? {}))
@@ -41,7 +44,7 @@ export function CodingEditor({ initial, number, pending, error, onSave, onCancel
     event.preventDefault()
     const content: Coding = {
       type: 'CODING', prompt: prompt.trim(), environmentId, image: null,
-      hiddenTests: Object.fromEntries(hidden), solution: Object.fromEntries(solution),
+      hiddenTests: Object.fromEntries(hidden), solution: Object.fromEntries(solution), imageId,
     }
     onSave({ points, content })
   }
@@ -63,6 +66,8 @@ export function CodingEditor({ initial, number, pending, error, onSave, onCancel
           placeholder="Fix the Calculator class so that every test passes, then add a subtract method."
           onChange={(e) => setPrompt(e.target.value)} />
       </div>
+
+      <QuestionImageField examId={examId} imageId={imageId} onChange={setImageId} />
 
       <div className="space-y-2">
         <Label htmlFor={`environment-${number}`}>Environment</Label>

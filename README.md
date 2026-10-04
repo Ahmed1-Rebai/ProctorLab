@@ -397,6 +397,15 @@ code is not prevented (the review screen shows their code against the starter, a
 
 ## Web app notes
 
+- **Layout and theme.** A navy sidebar holds the navigation (a rail of icons when collapsed, a drawer on phones), the theme switch
+  (light, dark, or as the computer is set; remembered in the browser) and the account menu. Colours are tokens in
+  `packages/ui/src/theme.css`, with a light and a dark value each; the sidebar is navy in both themes.
+- **Removing an exam** (the row menu on **Exams**, or **Remove** on the exam) deletes it with its unused sessions. Once candidates have
+  taken it, it is **archived** instead: it leaves the list and their answers, flags and grades are kept; **Archived** lists it and restores it.
+- **Pictures in questions.** A question or the coding task can show one picture (PNG, JPEG, WebP or GIF, up to 2 MB): drop it in the
+  question editor. Candidates see it in the web app and in the Secure Client and can enlarge it; it is checked by its bytes, stored in the
+  object storage, and read through the API.
+
 - The theme and UI components are shared with the Secure Client in `packages/ui`. Add a [shadcn/ui](https://ui.shadcn.com)
   component with `npx shadcn@latest add <name> --cwd packages/ui`, then import it as `@proctorlab/ui/components/<name>`.
 - The API client (`packages/api-client`) is typed from the API's OpenAPI description, read through the Edge Gateway.

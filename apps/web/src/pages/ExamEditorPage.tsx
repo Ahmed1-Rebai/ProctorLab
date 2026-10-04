@@ -1,10 +1,11 @@
-import { ChevronLeftIcon, ClockIcon, CodeXmlIcon, PencilIcon, PlusIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react'
+import { ArchiveIcon, ClockIcon, CodeXmlIcon, ListChecksIcon, PencilIcon, PlusIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { useDeleteExam, useExam, useItemMutations, useUpdateExam } from '@/api/queries'
+import { useExam, useItemMutations, useRestoreExam, useUpdateExam } from '@/api/queries'
+import { PageHeader } from '@/components/PageHeader'
+import { RemoveExamDialog } from '@/components/exam/RemoveExamDialog'
 import { CodingEditor } from '@/components/exam/CodingEditor'
-import { ConfirmDelete } from '@/components/exam/ConfirmDelete'
 import { ExamForm } from '@/components/exam/ExamForm'
 import { QuestionCard } from '@/components/exam/QuestionCard'
 import { QuestionEditor } from '@/components/exam/QuestionEditor'
@@ -23,7 +24,8 @@ export function ExamEditorPage() {
   const navigate = useNavigate()
   const { data: exam, error, isPending } = useExam(examId)
   const updateExam = useUpdateExam(examId)
-  const deleteExam = useDeleteExam()
+  const restore = useRestoreExam()
+  const [removing, setRemoving] = useState(false)
   const items = useItemMutations(examId)
   const [editing, setEditing] = useState<Editing>(null)
 
@@ -45,9 +47,16 @@ export function ExamEditorPage() {
 
   return (
     <div className="space-y-8">
-      <Link to="/exams" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ChevronLeftIcon className="size-4" /> Exams
-      </Link>
+      {exam.archived && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+          <ArchiveIcon className="size-4 shrink-0 text-warning" />
+          <p className="flex-1">This exam is archived: it is not in the list of exams, and its sessions and results are kept.</p>
+          <Button size="sm" variant="outline" disabled={restore.isPending}
+            onClick={() => restore.mutate(exam.id, { onSuccess: () => toast.success('Exam restored'), onError: (e) => toast.error(e.message) })}>
+            Restore
+          </Button>
+        </div>
+      )}
 
       {editing?.kind === 'details' ? (
         <Card>
@@ -61,30 +70,28 @@ export function ExamEditorPage() {
           </CardContent>
         </Card>
       ) : (
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight">{exam.title}</h1>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-1"><ClockIcon className="size-4" /> {formatDuration(exam.durationMinutes)}</span>
-              <span className="inline-flex items-center gap-1"><ShieldCheckIcon className="size-4" /> {SECURITY_LEVELS[exam.securityLevel].label}</span>
-              <span>{exam.items.length} {exam.items.length === 1 ? 'question' : 'questions'}</span>
-              <span>{formatPoints(exam.totalPoints)} in total</span>
-            </div>
-            {exam.description && <p className="max-w-prose text-sm whitespace-pre-line">{exam.description}</p>}
-          </div>
-          <div className="flex gap-2">
+        <PageHeader
+          back={{ to: '/exams', label: 'Exams' }}
+          title={exam.title}
+          description={exam.description ? <span className="whitespace-pre-line">{exam.description}</span> : undefined}
+          meta={<>
+            <span className="inline-flex items-center gap-1.5"><ClockIcon className="size-4" /> {formatDuration(exam.durationMinutes)}</span>
+            <span className="inline-flex items-center gap-1.5"><ShieldCheckIcon className="size-4" /> {SECURITY_LEVELS[exam.securityLevel].label}</span>
+            <span className="inline-flex items-center gap-1.5"><ListChecksIcon className="size-4" />
+              {exam.items.length} {exam.items.length === 1 ? 'question' : 'questions'}, {formatPoints(exam.totalPoints)}</span>
+          </>}
+          actions={<>
             <Button variant="outline" onClick={() => setEditing({ kind: 'details' })}><PencilIcon /> Edit details</Button>
-            <ConfirmDelete title={`Delete “${exam.title}”?`}
-              description="The exam and all its questions are deleted. This cannot be undone."
-              onConfirm={() => deleteExam.mutate(exam.id, {
-                onSuccess: () => { toast.success('Exam deleted'); navigate('/exams') },
-                onError: (e) => toast.error(e.message),
-              })}>
-              <Button variant="outline" className="text-destructive"><Trash2Icon /> Delete</Button>
-            </ConfirmDelete>
-          </div>
-        </header>
+            {!exam.archived && (
+              <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setRemoving(true)}>
+                <Trash2Icon /> Remove
+              </Button>
+            )}
+          </>}
+        />
       )}
+      <RemoveExamDialog exam={exam} open={removing} onOpenChange={setRemoving}
+        onRemoved={(outcome) => { setRemoving(false); if (outcome === 'DELETED') navigate('/exams') }} />
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold">Questions</h2>
@@ -96,13 +103,13 @@ export function ExamEditorPage() {
         {exam.items.map((item) =>
           editing?.kind === 'question' && editing.id === item.id ? (
             item.content.type === 'CODING' ? (
-              <CodingEditor key={item.id} number={item.position + 1} initial={{ points: item.points, content: item.content }}
+              <CodingEditor key={item.id} examId={exam.id} number={item.position + 1} initial={{ points: item.points, content: item.content }}
                 pending={items.update.isPending} error={items.update.error} onCancel={stopEditing}
                 onSave={(body) => items.update.mutate({ itemId: item.id, body }, {
                   onSuccess: () => { toast.success('Coding task saved'); stopEditing() },
                 })} />
             ) : (
-              <QuestionEditor key={item.id} number={item.position + 1} initial={{ points: item.points, content: item.content }}
+              <QuestionEditor key={item.id} examId={exam.id} number={item.position + 1} initial={{ points: item.points, content: item.content }}
                 pending={items.update.isPending} error={items.update.error} onCancel={stopEditing}
                 onSave={(body) => items.update.mutate({ itemId: item.id, body }, {
                   onSuccess: () => { toast.success('Question saved'); stopEditing() },
@@ -118,13 +125,13 @@ export function ExamEditorPage() {
           ),
         )}
         {editing?.kind === 'new-question' ? (
-          <QuestionEditor number={exam.items.length + 1} pending={items.add.isPending} error={items.add.error}
+          <QuestionEditor examId={exam.id} number={exam.items.length + 1} pending={items.add.isPending} error={items.add.error}
             onCancel={stopEditing}
             onSave={(body) => items.add.mutate(body, {
               onSuccess: () => { toast.success('Question added'); stopEditing() },
             })} />
         ) : editing?.kind === 'new-coding' ? (
-          <CodingEditor number={exam.items.length + 1} pending={items.add.isPending} error={items.add.error}
+          <CodingEditor examId={exam.id} number={exam.items.length + 1} pending={items.add.isPending} error={items.add.error}
             onCancel={stopEditing}
             onSave={(body) => items.add.mutate(body, {
               onSuccess: () => { toast.success('Coding task added'); stopEditing() },

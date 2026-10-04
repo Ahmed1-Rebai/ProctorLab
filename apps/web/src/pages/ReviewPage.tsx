@@ -1,4 +1,5 @@
-import { ChevronLeftIcon, RotateCcwIcon } from 'lucide-react'
+import { RotateCcwIcon } from 'lucide-react'
+import { PageHeader } from '@/components/PageHeader'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useRejudge, useReview } from '@/api/queries'
@@ -29,28 +30,20 @@ export function ReviewPage() {
   const grading = review.grading
   return (
     <div className="space-y-8">
-      <Link to={`/sessions/${sessionId}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ChevronLeftIcon className="size-4" /> Session
-      </Link>
-
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{review.name ?? review.email}</h1>
-          <p className="text-sm text-muted-foreground">
-            {review.name && <>{review.email} · </>}
-            {review.submittedAt ? `submitted ${formatDateTime(review.submittedAt)}` : 'not submitted yet'}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <p className="text-3xl font-semibold tabular-nums" data-testid="review-score">
+      <PageHeader
+        back={{ to: `/sessions/${sessionId}`, label: 'Session' }}
+        title={review.name ?? review.email}
+        description={<>{review.name && <>{review.email}. </>}{review.submittedAt ? `Submitted ${formatDateTime(review.submittedAt)}.` : 'Not submitted yet.'}</>}
+        actions={<>
+          <p className="mr-2 text-3xl font-semibold tabular-nums" data-testid="review-score">
             {review.score === null ? '—' : Number(review.score)} <span className="text-lg font-normal text-muted-foreground">/ {formatPoints(review.maxScore)}</span>
           </p>
           <Button variant="outline" size="sm" disabled={rejudge.isPending || grading?.status === 'QUEUED'}
             onClick={() => rejudge.mutate(undefined, { onError: (e) => toast.error(e.message), onSuccess: () => toast.success('Grading again') })}>
             <RotateCcwIcon /> Grade again
           </Button>
-        </div>
-      </header>
+        </>}
+      />
 
       <section className="space-y-3">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
