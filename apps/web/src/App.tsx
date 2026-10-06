@@ -4,6 +4,8 @@ import { Layout } from '@/app/Layout'
 import { RequireProctor, RequireStaff } from '@/app/roles'
 import { AttemptPage } from '@/pages/AttemptPage'
 import { CertificateDesignerPage } from '@/pages/CertificateDesignerPage'
+import { BillingPage } from '@/pages/BillingPage'
+import { CheckoutPage } from '@/pages/CheckoutPage'
 import { ExamEditorPage } from '@/pages/ExamEditorPage'
 import { ExamsPage } from '@/pages/ExamsPage'
 import { HomePage } from '@/pages/HomePage'
@@ -43,7 +45,10 @@ function SignedIn() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* The checkout fills the screen, without the sidebar. */}
+        <Route path="checkout/:paymentId" element={<RequireStaff><CheckoutPage /></RequireStaff>} />
         <Route element={<Layout />}>
+          <Route path="billing" element={<RequireStaff><BillingPage /></RequireStaff>} />
           <Route index element={<HomePage />} />
           <Route path="exams" element={<RequireStaff><ExamsPage /></RequireStaff>} />
           <Route path="exams/new" element={<RequireStaff><NewExamPage /></RequireStaff>} />

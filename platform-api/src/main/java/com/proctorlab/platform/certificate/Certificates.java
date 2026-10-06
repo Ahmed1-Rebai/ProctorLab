@@ -142,7 +142,9 @@ public class Certificates {
 	}
 
 	private void issueIfEarned(Candidate c) {
-		ResultPolicy policy = c.result() == null ? ResultPolicy.NONE : json.readValue(c.result(), ResultPolicy.class);
+		// No setting, or a JSON null (exams saved before the setting existed): no pass mark, no certificate.
+		ResultPolicy read = c.result() == null ? null : json.readValue(c.result(), ResultPolicy.class);
+		ResultPolicy policy = read == null ? ResultPolicy.NONE : read;
 		if (!policy.certificate() || policy.passingScore() == null || !"SUBMITTED".equals(c.status()) || c.gradingPending()
 				|| c.score() == null || c.maxScore().signum() <= 0) {
 			return;

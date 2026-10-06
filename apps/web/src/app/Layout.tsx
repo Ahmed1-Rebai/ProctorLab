@@ -10,8 +10,7 @@ import {
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
   SunIcon,
-  type LucideIcon,
-} from 'lucide-react'
+  type LucideIcon, ReceiptTextIcon } from 'lucide-react'
 import { useEffect, useState, type ReactElement } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from 'react-oidc-context'
@@ -41,6 +40,7 @@ function navigation(me: Me | undefined): NavItem[] {
       { to: '/', label: 'Overview', icon: LayoutDashboardIcon, end: true },
       { to: '/exams', label: 'Exams', icon: FileTextIcon },
       { to: '/environments', label: 'Environments', icon: BoxesIcon },
+      ...(me.organization?.plan === 'PAY_PER_SESSION' ? [{ to: '/billing', label: 'Billing', icon: ReceiptTextIcon }] : []),
     ]
   }
   return [{ to: '/', label: 'My exams', icon: FileTextIcon, end: true }]

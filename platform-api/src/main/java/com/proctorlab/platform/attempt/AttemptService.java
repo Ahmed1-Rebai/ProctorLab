@@ -71,8 +71,11 @@ public class AttemptService {
 
 	private final ExamImages images;
 
+	private final com.proctorlab.platform.billing.Payments seats;
+
 	AttemptService(AttemptRepository attempts, ExamSessionService sessions, UserDirectory users, Clock clock,
-			ApplicationEventPublisher events, ExamImages images) {
+			ApplicationEventPublisher events, ExamImages images, com.proctorlab.platform.billing.Payments seats) {
+		this.seats = seats;
 		this.images = images;
 		this.attempts = attempts;
 		this.sessions = sessions;
@@ -156,6 +159,8 @@ public class AttemptService {
 			case OPEN -> {
 			}
 		}
+		// Paid for (or free, or under a contract): a seat must remain for this candidate.
+		seats.requireSeat(sessionId);
 		Instant now = clock.instant();
 		Attempt attempt = client == ClientKind.SECURE_CLIENT
 				? Attempt.checkingIn(sessionId, CurrentUser.id(), now, session.exam().maxScore(), device)

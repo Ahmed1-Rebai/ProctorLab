@@ -39,6 +39,8 @@ export function useExams(archived = false) {
 export function useExam(id: string) {
   return useQuery({
     queryKey: keys.exam(id),
+    // A page may know the exam only after loading something else (a session).
+    enabled: id !== '',
     queryFn: async () => unwrap(await api.GET('/api/exams/{id}', { params: { path: { id } } })),
   })
 }
@@ -706,4 +708,80 @@ export function useExamEstimate(examId: string, candidates: number, enabled: boo
     placeholderData: (previous) => previous,
     queryFn: async () => unwrap(await api.POST('/api/exams/{id}/estimate', { params: { path: { id: examId } }, body: { candidates } })),
   })
+}
+
+// ── Paying for sessions ──
+
+export type SessionBilling = Schemas['SessionBilling']
+export type PaymentView = Schemas['PaymentView']
+export type PaymentSummary = Schemas['PaymentSummary']
+
+const billingKeys = {
+  session: (sessionId: string) => ['sessions', sessionId, 'billing'] as const,
+  payment: (paymentId: string) => ['payments', paymentId] as const,
+  overview: ['billing'] as const,
+}
+
+export function useSessionBilling(sessionId: string) {
+  return useQuery({
+    queryKey: billingKeys.session(sessionId),
+    queryFn: async () => unwrap(await api.GET('/api/sessions/{id}/billing', { params: { path: { id: sessionId } } })),
+  })
+}
+
+/** A payment for what the session owes now. */
+export function useCheckout(sessionId: string) {
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/sessions/{id}/checkout', { params: { path: { id: sessionId } } })),
+  })
+}
+
+export function usePayment(paymentId: string) {
+  return useQuery({
+    queryKey: billingKeys.payment(paymentId),
+    queryFn: async () => unwrap(await api.GET('/api/payments/{id}', { params: { path: { id: paymentId } } })),
+  })
+}
+
+export function usePay(paymentId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (card: { number: string; expiry: string; cvc: string; holder: string }) =>
+      unwrap(await api.POST('/api/payments/{id}/pay', { params: { path: { id: paymentId } }, body: card })),
+    onSuccess: (payment) => {
+      queryClient.setQueryData(billingKeys.payment(paymentId), payment)
+      void queryClient.invalidateQueries({ queryKey: billingKeys.session(payment.sessionId) })
+    },
+  })
+}
+
+export function useConfirmPayment(paymentId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (code: string) =>
+      unwrap(await api.POST('/api/payments/{id}/confirm', { params: { path: { id: paymentId } }, body: { code } })),
+    onSuccess: (payment) => {
+      queryClient.setQueryData(billingKeys.payment(paymentId), payment)
+      void queryClient.invalidateQueries({ queryKey: billingKeys.session(payment.sessionId) })
+    },
+  })
+}
+
+export function useBillingOverview() {
+  return useQuery({ queryKey: billingKeys.overview, queryFn: async () => unwrap(await api.GET('/api/billing')) })
+}
+
+/** Saves a paid session's invoice (PDF). */
+export async function downloadInvoice(paymentId: string, number: string) {
+  const { data, response } = await api.GET('/api/billing/invoices/{paymentId}/pdf', {
+    params: { path: { paymentId } },
+    parseAs: 'blob',
+  })
+  if (!response.ok || !data) throw new Error(`The invoice could not be downloaded (${response.status}).`)
+  const url = URL.createObjectURL(data as Blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${number}.pdf`
+  link.click()
+  URL.revokeObjectURL(url)
 }

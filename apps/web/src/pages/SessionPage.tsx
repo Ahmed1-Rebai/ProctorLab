@@ -7,6 +7,7 @@ import { ConfirmDelete } from '@/components/exam/ConfirmDelete'
 import { formatDateTime, formatDuration, formatPoints, plural, SESSION_STATUS } from '@/components/format'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { CheckInReviews } from '@/components/session/CheckInReviews'
+import { SessionPayment } from '@/components/billing/SessionPayment'
 import { InviteCandidates } from '@/components/session/InviteCandidates'
 import { ResultsTable } from '@/components/session/ResultsTable'
 import { Workspaces } from '@/components/session/Workspaces'
@@ -65,6 +66,8 @@ export function SessionPage() {
           </ConfirmDelete>
         </>}
       />
+
+      <SessionPayment sessionId={session.id} />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
         <Card>

@@ -38,6 +38,7 @@ import org.apache.pdfbox.rendering.PDFRenderer;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
+import com.proctorlab.platform.common.PdfFonts;
 import com.proctorlab.platform.certificate.CertificateApi.Align;
 import com.proctorlab.platform.certificate.CertificateApi.CertificateField;
 import com.proctorlab.platform.certificate.CertificateApi.FieldType;
@@ -89,7 +90,7 @@ class CertificateRenderer {
 	}
 
 	private static FontFile font(String file) {
-		byte[] bytes = withoutTable(resource("/certificate/fonts/" + file), "GSUB");
+		byte[] bytes = PdfFonts.withoutLigatures(resource("/certificate/fonts/" + file));
 		try (TrueTypeFont ttf = new TTFParser().parse(new RandomAccessReadBuffer(bytes))) {
 			HorizontalHeaderTable hhea = ttf.getHorizontalHeader();
 			float units = ttf.getUnitsPerEm();
@@ -98,42 +99,6 @@ class CertificateRenderer {
 		catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
-	}
-
-	/**
-	 * The font without one of its tables. Without GSUB, PDFBox draws each character as itself: with it, it draws ligatures
-	 * ("ti" as one glyph) that copying and searching the PDF cannot read back, and the editor shows none either.
-	 */
-	static byte[] withoutTable(byte[] font, String tag) {
-		java.nio.ByteBuffer in = java.nio.ByteBuffer.wrap(font);
-		int tables = in.getShort(4) & 0xFFFF;
-		List<int[]> kept = new ArrayList<>();
-		for (int i = 0; i < tables; i++) {
-			int record = 12 + i * 16;
-			int name = in.getInt(record);
-			String found = new String(new byte[] { (byte) (name >>> 24), (byte) (name >>> 16), (byte) (name >>> 8), (byte) name },
-					java.nio.charset.StandardCharsets.US_ASCII);
-			if (!found.equals(tag)) {
-				kept.add(new int[] { name, in.getInt(record + 4), in.getInt(record + 8), in.getInt(record + 12) });
-			}
-		}
-		if (kept.size() == tables) {
-			return font;
-		}
-		int n = kept.size();
-		int power = Integer.highestOneBit(n);
-		int dataStart = 12 + n * 16;
-		int size = dataStart + kept.stream().mapToInt(t -> (t[3] + 3) & ~3).sum();
-		java.nio.ByteBuffer out = java.nio.ByteBuffer.allocate(size);
-		out.putInt(in.getInt(0)).putShort((short) n).putShort((short) (power * 16))
-			.putShort((short) Integer.numberOfTrailingZeros(power)).putShort((short) (n * 16 - power * 16));
-		int offset = dataStart;
-		for (int[] t : kept) {
-			out.putInt(t[0]).putInt(t[1]).putInt(offset).putInt(t[3]);
-			out.put(offset, font, t[2], t[3]);
-			offset += (t[3] + 3) & ~3;
-		}
-		return out.array();
 	}
 
 	/** An uploaded background: its bytes and type ({@code image/png}, {@code image/jpeg} or {@code application/pdf}). */

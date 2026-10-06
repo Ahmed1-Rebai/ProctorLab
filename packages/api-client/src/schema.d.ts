@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{id}/candidates": {
         parameters: {
             query?: never;
@@ -206,6 +222,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["estimate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm"];
         delete?: never;
         options?: never;
         head?: never;
@@ -884,6 +932,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{id}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["session"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pricing": {
         parameters: {
             query?: never;
@@ -892,6 +956,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["priceList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payment"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1051,7 +1131,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["session"];
+        get: operations["session_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1084,6 +1164,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/billing/invoices/{paymentId}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["invoice"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1485,21 +1597,31 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
         };
-        InviteRequest: {
-            emails: string[];
-        };
-        InviteResult: {
-            added: string[];
-            alreadyInvited: string[];
-            invalid: string[];
-        };
-        EstimateRequest: {
-            workload: string;
+        PaymentView: {
+            /** Format: uuid */
+            id: string;
+            status: string;
+            /** Format: uuid */
+            sessionId: string;
+            sessionTitle: string;
+            examTitle: string;
+            organization: string;
+            billingEmail: string | null;
+            quote: components["schemas"]["Quote"];
+            previouslyPaid: number;
+            amount: number;
+            vat: number;
+            total: number;
+            currency: string;
             /** Format: int32 */
-            durationMinutes: number;
-            /** Format: int32 */
-            candidates: number;
-            secureClient: boolean;
+            seats: number;
+            card: string | null;
+            failureReason: string | null;
+            invoiceNumber: string | null;
+            /** Format: date-time */
+            paidAt: string | null;
+            testMode: boolean;
+            testCards: components["schemas"]["TestCard"][];
         };
         Quote: {
             currency: string;
@@ -1524,6 +1646,35 @@ export interface components {
             label: string;
             detail: string;
             amount: number;
+        };
+        TestCard: {
+            number: string;
+            outcome: string;
+        };
+        InviteRequest: {
+            emails: string[];
+        };
+        InviteResult: {
+            added: string[];
+            alreadyInvited: string[];
+            invalid: string[];
+        };
+        EstimateRequest: {
+            workload: string;
+            /** Format: int32 */
+            durationMinutes: number;
+            /** Format: int32 */
+            candidates: number;
+            secureClient: boolean;
+        };
+        CardRequest: {
+            number: string;
+            expiry: string;
+            cvc: string;
+            holder: string;
+        };
+        ConfirmRequest: {
+            code: string;
         };
         OrganizationRequest: {
             name: string;
@@ -1984,6 +2135,34 @@ export interface components {
             percent: number;
             pdfUrl: string;
         };
+        PaymentSummary: {
+            /** Format: uuid */
+            id: string;
+            status: string;
+            /** Format: uuid */
+            sessionId: string;
+            sessionTitle: string;
+            total: number;
+            currency: string;
+            invoiceNumber: string | null;
+            card: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            paidAt: string | null;
+        };
+        SessionBilling: {
+            status: string;
+            plan: string;
+            quote: components["schemas"]["Quote"];
+            paid: number;
+            dueAmount: number;
+            dueVat: number;
+            due: number;
+            /** Format: int32 */
+            seats: number;
+            payments: components["schemas"]["PaymentSummary"][];
+        };
         Discount: {
             /** Format: int32 */
             fromCandidates: number;
@@ -2166,6 +2345,13 @@ export interface components {
             /** Format: int32 */
             passingScore: number;
             pdfUrl: string;
+        };
+        BillingOverview: {
+            organization: string;
+            plan: string;
+            billingEmail: string | null;
+            currency: string;
+            payments: components["schemas"]["PaymentSummary"][];
         };
         RunDetails: {
             run: components["schemas"]["RunView"];
@@ -2630,6 +2816,28 @@ export interface operations {
             };
         };
     };
+    checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentView"];
+                };
+            };
+        };
+    };
     invite: {
         parameters: {
             query?: never;
@@ -2705,6 +2913,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Quote"];
+                };
+            };
+        };
+    };
+    pay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentView"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentView"];
                 };
             };
         };
@@ -3970,6 +4230,28 @@ export interface operations {
             };
         };
     };
+    session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionBilling"];
+                };
+            };
+        };
+    };
     priceList: {
         parameters: {
             query?: never;
@@ -3986,6 +4268,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PriceListView"];
+                };
+            };
+        };
+    };
+    payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentView"];
                 };
             };
         };
@@ -4178,7 +4482,7 @@ export interface operations {
             };
         };
     };
-    session: {
+    session_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4226,6 +4530,48 @@ export interface operations {
             header?: never;
             path: {
                 code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
+    overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillingOverview"];
+                };
+            };
+        };
+    };
+    invoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentId: string;
             };
             cookie?: never;
         };

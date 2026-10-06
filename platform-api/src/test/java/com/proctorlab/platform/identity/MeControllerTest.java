@@ -36,6 +36,10 @@ class MeControllerTest {
 	@Autowired
 	MockMvc mvc;
 
+	/** The organization's details (none here: the token's institution is not in the repository). */
+	@MockitoBean
+	com.proctorlab.platform.tenancy.InstitutionRepository institutions;
+
 	@MockitoBean
 	JwtDecoder jwtDecoder;
 

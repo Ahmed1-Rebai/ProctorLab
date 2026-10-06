@@ -154,6 +154,54 @@ itself done in 15 more; to rehearse, build the environment once and keep the vol
    the dashboard shows the workspaces, the pool, the alert latency and the memory per workspace; [measurements](docs/measurements.md) and the
    [cheat test matrix](docs/cheat-test-matrix.md) hold the results.
 
+## Accounts, pricing and payments
+
+**Sign-up.** Anyone who organizes exams creates an account on the sign-in page (**Create an account**): universities,
+companies testing developers they may hire, certification and training centres, independent trainers. The email is
+confirmed first (the link arrives in Mailpit, http://localhost:8025, in development), then the password is chosen. The
+account then creates its **organization** and owns it; the app's wording follows its kind (a teacher, a recruiter, an
+examiner, a trainer; students, candidates, learners). Someone invited to an exam who creates an account with the invited
+email joins that organization as a candidate instead. Organizations are Keycloak groups: the API creates them through
+Keycloak's admin API with its own service account (`platform-api`). The sign-in pages use a ProctorLab Keycloak theme
+(`infra/keycloak/themes/proctorlab`). Accounts live in the `keycloak-data` volume; the realm is imported on its first
+start, so a changed `realm-export.json` needs `docker compose rm -sf keycloak && docker volume rm proctorlab_keycloak-data`.
+
+**Pricing** (public page: http://localhost:5173/pricing, with a calculator). A session is priced by what it uses:
+
+| Per candidate | TND, VAT excluded |
+|---|---|
+| Platform (grading, storage, camera AI, support) | 0.500 |
+| Coding environment, per hour of the time allowed (by quarters of an hour) | its measured peak memory × 0.450 per GB-hour: Java/Maven 0.93 GB → 0.419, Node 0.86 → 0.387, C/C++ 0.61 → 0.275, Python 0.49 → 0.221; no coding task: 0.050 |
+| Secure Client (identity and room check, device checks) | 0.300 |
+
+Times the invited candidates, less 10 % from 50 candidates and 20 % from 200, plus 19 % VAT. A two-hour Java exam in the
+Secure Client for 120 candidates: 1.637 per candidate, **210.387 TND** with VAT. An organization's first session is free
+up to 30 candidates. The rates come from the business model and the measured costs (`docs/measurements.md`) and are
+settings (`proctorlab.billing.*`).
+
+**Payment, per session, before it opens.** The session page shows what the session owes; its candidates can start only
+once it is paid (or free). Inviting more candidates makes the difference due; the seats already paid stay open. Each
+payment gets an invoice (PDF, VAT shown) and a receipt by email; the organization's payments are on its **Billing** page.
+Organizations created by an administrator in Keycloak (like `demo-university`) are under a contract and never pay here.
+
+The checkout is a **built-in test gateway**: no money moves. Test cards (any future expiry, any CVC):
+
+| Card | Result |
+|---|---|
+| 4242 4242 4242 4242 | paid |
+| 4000 0027 6000 3184 | asks for the bank's code: 123456 |
+| 4000 0000 0000 0002 | declined |
+| 4000 0000 0000 9995 | insufficient funds |
+
+The card number is never stored (only its brand and last four digits). A real provider (Stripe, or Konnect for payments
+in dinars) implements the same `PaymentProvider` interface; with it, the card is typed on the provider's own form and never
+reaches the API.
+
+Tested by `PriceListTest`, `OnboardingApiTests`, `BillingApiTests`, and end to end in Chrome:
+`node .claude/skills/proctorlab-verify/scripts/signup-billing-e2e.mjs /tmp/signup` (sign up, confirm the email, create a
+company, a free first session, pay the second one with the card that asks for a code, the invoice, the receipt; then the
+test account is removed).
+
 ## Demo accounts (Keycloak realm `proctorlab`)
 
 Each institution is a Keycloak group; a user only ever sees their own institution's data.
@@ -522,6 +570,7 @@ Limits: names in scripts the fonts lack (Arabic, Chinese…) print as "?" for no
 | Service | URL |
 |---|---|
 | Web app | http://localhost:5173 |
+| Pricing (public) | http://localhost:5173/pricing |
 | Phone check-in (HTTPS, for phones on the network) | https://localhost:8443, https://`PROCTORLAB_PHONE_HOST`:8443 |
 | Edge Gateway | http://localhost:8000 |
 | Swagger UI (through the gateway) | http://localhost:8000/swagger-ui.html |

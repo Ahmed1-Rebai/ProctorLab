@@ -65,6 +65,13 @@ screenshots. Needs the stack with `phone-https`; remove the "E2E check" exams af
 student1 passes in the browser (API), the certificate is issued, downloaded and checked on its public page; screenshots of the
 designer, the student's home, the verification page and the PDF (pdftoppm). Remove the "E2E check" exams afterwards.
 
+## Sign-up and payment end to end
+
+`node .claude/skills/proctorlab-verify/scripts/signup-billing-e2e.mjs /tmp/signup`: a new account on the Keycloak sign-up page, its
+email confirmed through Mailpit's API, its password, its organization (a company), a free first session, a second one paid at the
+checkout (a declined card, then the card that asks for the bank's code 123456), the invoice and the receipt. Screenshots of every
+page. The account, its organization and its Keycloak group are removed at the end (KEEP=1 keeps them).
+
 ## UI changes
 
 Look at them: `node .claude/skills/proctorlab-ui/scripts/screens.mjs /tmp/shots teacher1 / /exams` writes light and dark screenshots at

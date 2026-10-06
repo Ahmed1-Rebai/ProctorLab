@@ -31,7 +31,7 @@ import com.jayway.jsonpath.JsonPath;
 // The mail server is mocked, so there is nothing for the mail health check to check. The heartbeat
 // watch and the workspace jobs do not run on their own: tests call them after moving the clock.
 @SpringBootTest(properties = { "management.health.mail.enabled=false", "proctorlab.proctoring.heartbeat-watch=false",
-		"proctorlab.workspaces.jobs=false" })
+		"proctorlab.workspaces.jobs=false", "proctorlab.billing.test-gateway-delay=0ms" })
 @AutoConfigureMockMvc
 @Import({ TestcontainersConfiguration.class, ApiTestSupport.ClockOverride.class })
 public abstract class ApiTestSupport {
