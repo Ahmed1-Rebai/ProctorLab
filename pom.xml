@@ -35,6 +35,8 @@
 		<nimbus-jose-jwt.version>10.9.1</nimbus-jose-jwt.version>
 		<!-- Reads and writes the tar archives of candidates' workspaces. -->
 		<commons-compress.version>1.28.0</commons-compress.version>
+		<!-- Runs the check-in's face and room models (ONNX) in the API, on the CPU. -->
+		<onnxruntime.version>1.22.0</onnxruntime.version>
 	</properties>
 
 	<dependencyManagement>

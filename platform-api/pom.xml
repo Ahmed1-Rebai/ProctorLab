@@ -93,6 +93,12 @@
 				</exclusion>
 			</exclusions>
 		</dependency>
+		<!-- The check-in's identity and room checks: face detection and matching, object detection (verification module). -->
+		<dependency>
+			<groupId>com.microsoft.onnxruntime</groupId>
+			<artifactId>onnxruntime</artifactId>
+			<version>${onnxruntime.version}</version>
+		</dependency>
 		<!-- Reads the tar archives of candidates' workspaces for the review screen. -->
 		<dependency>
 			<groupId>org.apache.commons</groupId>

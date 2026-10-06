@@ -88,6 +88,9 @@ services:
       PROCTORLAB_WORKSPACES_AUTOSAVEINTERVAL: ${PROCTORLAB_WORKSPACES_AUTOSAVEINTERVAL:-5m}
       # How many workspaces (light IDE containers) may exist at once.
       PROCTORLAB_WORKSPACES_CAPACITY: ${PROCTORLAB_WORKSPACES_CAPACITY:-30}
+      # The check-in's models are in the image: never download at run time.
+      PROCTORLAB_MODELS_DIR: /opt/proctorlab/models
+      PROCTORLAB_MODELS_DOWNLOAD: "false"
     depends_on:
       postgres:
         condition: service_healthy

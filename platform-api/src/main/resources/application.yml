@@ -71,6 +71,11 @@ springdoc:
     path: /swagger-ui.html
 
 proctorlab:
+  verification:
+    # The check-in's models (face detection and matching, object detection). The API image has them in /opt/proctorlab/models;
+    # elsewhere they are downloaded once into ~/.cache/proctorlab-models and checked against their SHA-256.
+    models-dir: ${PROCTORLAB_MODELS_DIR:${user.home}/.cache/proctorlab-models}
+    download: ${PROCTORLAB_MODELS_DOWNLOAD:true}
   api:
     # API requests running at once; the others wait. Keep it below a third of the database pool.
     max-concurrent-requests: 20
