@@ -28,6 +28,8 @@ const steps = [
   `delete from workspaces where attempt_id in (${attempts})`,
   `delete from proctor_messages where attempt_id in (${attempts})`,
   `delete from checkins where attempt_id in (${attempts})`,
+  `delete from checkin_checks where attempt_id in (${attempts})`,
+  `delete from checkin_pairings where attempt_id in (${attempts})`,
   `delete from evidence where attempt_id in (${attempts})`,
   `delete from proctoring_events where attempt_id in (${attempts})`,
   `delete from attempt_monitors where attempt_id in (${attempts})`,

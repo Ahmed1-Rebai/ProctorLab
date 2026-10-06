@@ -59,7 +59,8 @@ docker ps --filter name=ws-          # candidate workspaces; run-* / grade-* are
 ## Test data: remove only your own
 
 The database also holds the user's own work. Name what you create recognisably (`E2E check …`, `k6 …`, `load001…`) and delete
-exactly that afterwards: attempts' children (gradings, workspace_runs, workspaces, proctor_messages, checkins, evidence, proctoring_events,
+exactly that afterwards: attempts' children (gradings, workspace_runs, workspaces, proctor_messages, checkins, checkin_checks,
+checkin_pairings, evidence, proctoring_events,
 attempt_monitors, answers), then attempts, workspace_prewarms, launch_tickets, session_candidates, exam_sessions, exam_items, exams; delete
 the evidence and archive objects from the bucket first. `infra/k6/cleanup.mjs` does this for load-test data and is a model for the rest.
 Never `docker compose down -v` on the user's stack (it deletes their volumes); never delete audit rows, exams or environments you did not create.
