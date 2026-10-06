@@ -1,6 +1,6 @@
 // Runs in a worker thread of the main process: an open-vocabulary object detector (OWL-ViT, quantized, from the app's own
-// files) that looks for what the camera detector's fixed classes do not cover: headphones, earbuds, and phones seen
-// from the back or in part. Several seconds apart, so it costs a small share of one core (one thread).
+// files) that looks for what the camera detector's fixed classes do not cover: headphones, earbuds, phones seen from the
+// back or in part, and the remotes and televisions it misses. Several seconds apart, so it costs a small share of one core (one thread).
 import { parentPort, workerData } from 'node:worker_threads'
 import type { AccessoryScores } from '../shared/accessories.js'
 import { ACCESSORY_LABELS } from '../shared/accessories.js'
@@ -31,12 +31,20 @@ function load() {
 async function scores(images: Uint8Array[]): Promise<AccessoryScores> {
   const detect = await load()
   const labels = Object.values(ACCESSORY_LABELS)
-  const best = { phone: 0, headphones: 0 }
+  const best: AccessoryScores = { phone: 0, headphones: 0, remote: 0, tv: 0 }
+  const kind: Record<string, keyof AccessoryScores> = {
+    [ACCESSORY_LABELS.phone]: 'phone',
+    [ACCESSORY_LABELS.phoneBack]: 'phone',
+    [ACCESSORY_LABELS.headphones]: 'headphones',
+    [ACCESSORY_LABELS.earbuds]: 'headphones',
+    [ACCESSORY_LABELS.remote]: 'remote',
+    [ACCESSORY_LABELS.tv]: 'tv',
+  }
   for (const jpeg of images) {
     const found = await detect(new Blob([new Uint8Array(jpeg)], { type: 'image/jpeg' }), labels, { threshold: 0.02 })
     for (const { label, score } of found) {
-      if (label === ACCESSORY_LABELS.phone) best.phone = Math.max(best.phone, score)
-      else best.headphones = Math.max(best.headphones, score)
+      const k = kind[label]
+      if (k) best[k] = Math.max(best[k], score)
     }
   }
   return best

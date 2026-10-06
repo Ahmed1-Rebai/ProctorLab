@@ -19,7 +19,7 @@ below are copied from their output.
 | 4 | Screen sharing or recording | `PROHIBITED_PROCESS`, capture protection | **Pass** for the process scan; capture protection is Windows and macOS only (known limit) |
 | 5 | Exam inside a virtual machine | `VM_DETECTED`, start blocked | **Pass** (detection tested on recorded VM descriptions; not run inside a real VM) |
 | 6 | Pre-recorded video as the camera | `VIRTUAL_CAMERA`, start blocked | **Pass** (tested on device names; not run with a real virtual camera) |
-| 7 | Phone in view (back or front), headphones, earbuds | `PHONE_DETECTED`, `HEADPHONES_DETECTED` | **Pass** (earbuds hidden in the ear are a known limit) |
+| 7 | Phone in view (back or front), headphones, earbuds, a TV, a remote, another computer | `PHONE_DETECTED`, `HEADPHONES_DETECTED`, `DEVICE_DETECTED` | **Pass** (earbuds hidden in the ear are a known limit) |
 | 8 | Reading notes off-screen | `GAZE_AWAY` after 5 s | **Pass** |
 | 9 | Leaving the seat | `FACE_MISSING` after 3 s | **Pass** |
 | 10 | Someone else helps | `MULTIPLE_FACES` | **Pass** |
@@ -86,14 +86,24 @@ below are copied from their output.
   *uses a real camera when there is one, even with OBS installed*).
 - **Not run.** With a real virtual camera device (a v4l2loopback module needs root).
 
-### 7. Phone in view (and headphones, earbuds)
+### 7. Phone in view (and headphones, earbuds, other devices)
 
 - **Two detectors.** EfficientDet-Lite0 (fixed COCO classes, every 0.7 s) finds a phone held up with its screen to the camera; it
   does not see most phones from the back or in part, and has no class for headphones. A second, open-vocabulary detector
   (OWL-ViT, quantized, 150 MB, run by the main process in a worker thread) is asked every 5 s, in turn on the whole frame and on the
-  head and shoulders enlarged: it scores "a smartphone", "headphones" and "wireless earbuds". Its phone score counts as one more phone
-  frame next to the first detector's (`PHONE_DETECTED` from a score of 0.35 in two of three frames); headphones or earbuds from 0.2 in two
-  of three scans (about 15 s) give `HEADPHONES_DETECTED` (severity medium, weight 30), at most every two minutes.
+  head and shoulders enlarged: it scores "a smartphone", "the back of a smartphone", "headphones", "wireless earbuds", "a remote
+  control" and "a television". Its phone score counts as one more phone frame next to the first detector's (`PHONE_DETECTED` from a
+  score of 0.35 in two of three frames); headphones or earbuds from 0.2 in two of three scans (about 15 s) give `HEADPHONES_DETECTED`
+  (severity medium, weight 30), at most every two minutes.
+- **Fixed on 2026-10-06: a phone only the second detector sees.** Its phone score was only "one more frame" among the first
+  detector's, which come every 0.7 s and do not see the back of a phone: two of three frames were never reached, and a phone held
+  with its back to the camera went unreported unless the first detector caught its screen. Its own scans now count by themselves
+  (0.3 in two of its last three scans, or 0.5 in one), without reporting the same phone at every scan. Live, the back of a phone
+  played as the camera: `PHONE_DETECTED {"confidence":0.66}`.
+- **Other devices (2026-10-06).** The first detector also looks for COCO's `tv`, `remote` and `laptop` (0.45 in two of three
+  frames), the second for remotes and televisions (0.35 in two of three scans): `DEVICE_DETECTED` with the device (severity medium,
+  weight 30, at most every minute). Live: a television `{"device":"tv","confidence":0.8}`, a remote in a hand
+  `{"device":"remote","confidence":0.74}`. Tests: `rules.test.ts` (*what the camera detector does not know*).
 - **Live (fake camera).** A face holding a phone: `PHONE_DETECTED {"confidence":0.74}`, severity HIGH, with a photo; on the dashboard
   the seat turned red 0.62 s after the client detected it (check-in, approval, red seat, warning, confirm, end of attempt: 40 s, no error).
   The **back of a phone in a hand** (a photo of one, played as the camera): `PHONE_DETECTED` about 10 s after it appeared. A person with
@@ -220,9 +230,14 @@ what a crash would do) is **brought back by itself from its latest autosave** (s
   view sent for two walls is refused (`SAME_AS_…`), and so are dark or blurred photos (`TOO_DARK`, `BLURRY`).
 - **Tests.** `MobileCheckInApiTests` (*theRoomIsScannedSideBySideAndAProctorSeesEverything*), `CheckInVisionTest`
   (*theRoomShowsWhatMustGo*), `RulesTest`.
+- **Small and seen from the back (2026-10-06).** A photo from a phone is shrunk to 640 px for YOLOX: a remote across the room
+  scored 0.05 and was missed, and a phone seen only from the back was not found at all. Each room photo is now also searched
+  in four overlapping tiles, and by OWL-ViT asked for "the back of a smartphone", "a smartphone" and "a remote control". On
+  the test scenes (each object pasted small into an empty room at 1600 × 1200): the back of a phone found (refused, or at
+  least sent to a proctor), the remote at 0.93, the television at 0.88; the empty room at that size still passes.
 - **Known limits.** YOLOX knows COCO's 80 classes: books stand in for notes; sticky notes, earphones and smartwatches are not
   classes (the Secure Client's own detector watches for earphones during the exam). Detections between 0.45 and 0.6 go to a
-  proctor rather than refusing. A photo shows one moment: what is brought in afterwards is the webcam's business.
+  proctor rather than refusing. A room photo now takes about 2 s to check. A photo shows one moment: what is brought in afterwards is the webcam's business.
 
 ### 17. Printed photo or a still image for the selfie
 

@@ -1,6 +1,6 @@
 package com.proctorlab.platform.verification;
 
-/** The three models, where they come from (OpenCV's model zoo) and their SHA-256. */
+/** The models, where they come from (OpenCV's model zoo, Hugging Face) and their SHA-256. */
 enum Model {
 
 	/** Face detection with 5 landmarks. MIT licence. */
@@ -11,7 +11,15 @@ enum Model {
 			"0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79"),
 	/** Object detection, the 80 COCO classes. Apache-2.0. */
 	OBJECT_DETECTION("object_detection_yolox_2022nov.onnx", "object_detection_yolox",
-			"c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063");
+			"c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063"),
+	/**
+	 * Open-vocabulary detection (OWL-ViT base, patch 32, 8-bit): finds what it is asked for in words, such as the back of a
+	 * phone, which COCO's phone class hardly knows. Apache-2.0 (Google); the ONNX export of Xenova on Hugging Face, the same
+	 * file the Secure Client ships.
+	 */
+	OPEN_VOCABULARY("owlvit-base-patch32-q8.onnx",
+			java.net.URI.create("https://huggingface.co/Xenova/owlvit-base-patch32/resolve/main/onnx/model_quantized.onnx"),
+			"06af49bd5db977936bcddad2b45d0031072673517579d15b8cb42bf015a94156");
 
 	final String file;
 
@@ -20,8 +28,12 @@ enum Model {
 	final String sha256;
 
 	Model(String file, String folder, String sha256) {
+		this(file, java.net.URI.create("https://github.com/opencv/opencv_zoo/raw/main/models/" + folder + "/" + file), sha256);
+	}
+
+	Model(String file, java.net.URI url, String sha256) {
 		this.file = file;
-		this.url = "https://github.com/opencv/opencv_zoo/raw/main/models/" + folder + "/" + file;
+		this.url = url.toString();
 		this.sha256 = sha256;
 	}
 

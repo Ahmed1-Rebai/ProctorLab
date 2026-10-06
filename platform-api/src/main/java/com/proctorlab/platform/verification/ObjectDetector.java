@@ -40,7 +40,34 @@ class ObjectDetector {
 	record Detection(String label, float score, float x, float y, float width, float height) {
 	}
 
+	/** A photo larger than this (either side, in pixels) is also searched in tiles, where small objects are bigger. */
+	static final int TILE_FROM = 900;
+
+	/** Each tile covers this share of the photo's width and height: 2 × 2 tiles that overlap. */
+	static final double TILE_SHARE = 0.6;
+
+	/**
+	 * Every object found in the photo. Shrunk to 640 pixels, a phone or a remote across a room is a few pixels wide: a large
+	 * photo is also searched in four overlapping tiles at the model's full resolution, and the results are merged.
+	 */
 	List<Detection> detect(BufferedImage photo) throws OrtException {
+		List<Detection> found = new ArrayList<>(detectWhole(photo));
+		if (Math.max(photo.getWidth(), photo.getHeight()) > TILE_FROM) {
+			int tw = (int) Math.round(photo.getWidth() * TILE_SHARE);
+			int th = (int) Math.round(photo.getHeight() * TILE_SHARE);
+			for (int ty : new int[] { 0, photo.getHeight() - th }) {
+				for (int tx : new int[] { 0, photo.getWidth() - tw }) {
+					for (Detection d : detectWhole(photo.getSubimage(tx, ty, tw, th))) {
+						found.add(new Detection(d.label(), d.score(), d.x() + tx, d.y() + ty, d.width(), d.height()));
+					}
+				}
+			}
+		}
+		return suppress(found, 0.45);
+	}
+
+	/** The objects found with the photo shrunk to the model's input. */
+	List<Detection> detectWhole(BufferedImage photo) throws OrtException {
 		double ratio = Math.min((double) INPUT / photo.getWidth(), (double) INPUT / photo.getHeight());
 		BufferedImage resized = Images.scaled(photo, (int) (photo.getWidth() * ratio), (int) (photo.getHeight() * ratio));
 		// RGB, 0–255, channels first; the rest of the square filled with grey 114, as the model was trained.
@@ -95,14 +122,18 @@ class ObjectDetector {
 		}
 	}
 
-	/** Non-maximum suppression within each class. */
+	/**
+	 * Non-maximum suppression within each class. A box mostly inside a better one of its class goes too: a tile cut an object
+	 * in two, or another detector saw part of it.
+	 */
 	static List<Detection> suppress(List<Detection> detections, double iou) {
 		List<Detection> sorted = new ArrayList<>(detections);
 		sorted.sort(Comparator.comparingDouble(Detection::score).reversed());
 		List<Detection> kept = new ArrayList<>();
 		for (Detection d : sorted) {
 			boolean overlaps = kept.stream().anyMatch(k -> k.label().equals(d.label())
-					&& Boxes.iou(k.x(), k.y(), k.width(), k.height(), d.x(), d.y(), d.width(), d.height()) > iou);
+					&& (Boxes.iou(k.x(), k.y(), k.width(), k.height(), d.x(), d.y(), d.width(), d.height()) > iou
+							|| Boxes.containment(k.x(), k.y(), k.width(), k.height(), d.x(), d.y(), d.width(), d.height()) > 0.7));
 			if (!overlaps) {
 				kept.add(d);
 			}

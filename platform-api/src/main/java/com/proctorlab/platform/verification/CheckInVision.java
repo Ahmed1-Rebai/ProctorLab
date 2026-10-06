@@ -30,9 +30,12 @@ public class CheckInVision {
 
 	private final ObjectDetector objects;
 
+	private final OpenVocabularyDetector openVocabulary;
+
 	private final VerificationProperties properties;
 
-	CheckInVision(FaceAnalyzer faces, ObjectDetector objects, VerificationProperties properties) {
+	CheckInVision(FaceAnalyzer faces, ObjectDetector objects, OpenVocabularyDetector openVocabulary, VerificationProperties properties) {
+		this.openVocabulary = openVocabulary;
 		this.faces = faces;
 		this.objects = objects;
 		this.properties = properties;
@@ -123,7 +126,10 @@ public class CheckInVision {
 			Rules.quality(quality, properties, issues);
 			Rules.notRepeated(quality.hash(), otherSides, issues);
 			if (!issues.failed()) {
-				Rules.room(objects.detect(image), image.getWidth(), image.getHeight(), deskSide, issues);
+				// YOLOX for COCO's classes, OWL-ViT for what they miss (the back of a phone, a small remote); one box per object.
+				List<ObjectDetector.Detection> found = new ArrayList<>(objects.detect(image));
+				found.addAll(openVocabulary.detect(image));
+				Rules.room(ObjectDetector.suppress(found, 0.45), image.getWidth(), image.getHeight(), deskSide, issues);
 			}
 			return new RoomAnalysis(Verdict.of(issues.list(), null), quality.hash());
 		}

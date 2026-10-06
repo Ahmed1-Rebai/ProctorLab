@@ -29,7 +29,8 @@ class CheckInVisionTest {
 	static void load() {
 		VerificationProperties properties = new VerificationProperties(null, null, null, null, null, null, null, null, null);
 		store = new ModelStore(properties);
-		vision = new CheckInVision(new FaceAnalyzer(store, properties), new ObjectDetector(store, properties), properties);
+		vision = new CheckInVision(new FaceAnalyzer(store, properties), new ObjectDetector(store, properties), new OpenVocabularyDetector(store),
+				properties);
 	}
 
 	@AfterAll
@@ -109,6 +110,34 @@ class CheckInVisionTest {
 
 		var again = vision.room(photo("room-empty.jpg"), false, Map.of("NORTH", empty.fingerprint()));
 		assertThat(codes(again.verdict())).containsExactly("SAME_AS_NORTH");
+	}
+
+	/** The empty room at a phone photo's size (1600 × 1200), with this object pasted small into it ({@code width} pixels wide). */
+	private static byte[] roomWith(String object, int width, int x, int y) throws IOException {
+		BufferedImage room = Images.scaled(Images.decode(photo("room-empty.jpg")), 1600, 1200);
+		if (object != null) {
+			BufferedImage thing = Images.decode(photo(object));
+			java.awt.Graphics2D g = room.createGraphics();
+			g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+			g.drawImage(thing, x, y, width, thing.getHeight() * width / thing.getWidth(), null);
+			g.dispose();
+		}
+		return Images.jpeg(room);
+	}
+
+	@Test
+	void smallThingsAcrossTheRoomAreFoundToo() throws IOException {
+		// What COCO's phone class hardly knows: a phone seen from the back (OWL-ViT finds it, in the photo's tiles). Refused,
+		// or at least shown to a proctor.
+		var back = vision.room(roomWith("phone-back.jpg", 120, 300, 800), false, Map.of());
+		assertThat(back.verdict().status()).as(codes(back.verdict()).toString()).isNotEqualTo(Status.PASSED);
+		assertThat(codes(back.verdict())).containsAnyOf("PHONE", "DEVICE");
+		// A remote and a television a few percent of the photo wide.
+		assertThat(codes(vision.room(roomWith("remote.jpg", 110, 700, 850), false, Map.of()).verdict())).contains("DEVICE");
+		assertThat(codes(vision.room(roomWith("tv.jpg", 300, 1150, 380), false, Map.of()).verdict())).contains("SCREEN");
+		// And nothing in an empty room of that size.
+		var empty = vision.room(roomWith(null, 0, 0, 0), false, Map.of());
+		assertThat(empty.verdict().status()).as(codes(empty.verdict()).toString()).isEqualTo(Status.PASSED);
 	}
 
 	@Test

@@ -125,7 +125,13 @@ photos of `platform-api/src/test/resources/verification` (`CheckInVisionTest`):
 |---|---|---|---|
 | YuNet 2023-03 (MIT) | 0.2 MB | faces and their landmarks | about 12 ms |
 | SFace 2021-12 (Apache-2.0) | 39 MB | face embedding, cosine similarity | included above |
-| YOLOX-S 2022-11 (Apache-2.0) | 36 MB | people, phones, screens, books, remotes | about 125 ms |
+| YOLOX-S 2022-11 (Apache-2.0) | 36 MB | people, phones, screens, books, remotes | about 125 ms per pass |
+| OWL-ViT base/32, 8-bit (Apache-2.0, Hugging Face) | 155 MB | asked in words: a phone from the back, a remote | about 250 ms per pass |
+
+A room photo from a phone (1600 px) is searched whole and in four overlapping tiles by both object models (ten passes):
+**about 1.8–2.4 s** per photo. Without the tiles, a remote across the room scored 0.05 (missed); with them, 0.93. A phone seen
+only from the back is not found by YOLOX at all; OWL-ViT finds it at 0.37–0.42 (its scores are low by nature: nothing in the
+empty or furnished test rooms scored above 0.09).
 
 | Comparison | Similarity |
 |---|---|
@@ -136,8 +142,8 @@ photos of `platform-api/src/test/resources/verification` (`CheckInVisionTest`):
 End to end against the Docker stack (`phone-checkin-e2e.mjs`, headless phone at 390 px over HTTPS): the whole phone part
 (selfie of three photos, document, five room photos with one retake) in **about 16 s** of script time, each photo's verdict back
 in under a second; with the real Secure Client (`secure-client-e2e.mjs`, `PHONE=1`), from the access code to the exam started by
-itself in **28 s**. A person takes about three minutes. The API image grows by the 75 MB of models (downloaded and checked at
-build time); the phone downloads 3.4 MB (compressed) of face-guidance runtime, only on the selfie step.
+itself in **28 s**. A person takes about three minutes. The API image grows by the models (downloaded and checked at
+build time; 230 MB with OWL-ViT); the phone downloads 3.4 MB (compressed) of face-guidance runtime, only on the selfie step.
 
 ## What the load tests found, and what was changed
 

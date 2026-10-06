@@ -1,5 +1,6 @@
 import { FaceLandmarker, FilesetResolver, ObjectDetector, type NormalizedLandmark } from '@mediapipe/tasks-vision'
 import { gazeSample, type GazeSample } from './gaze'
+import type { DeviceKind } from './rules'
 
 /** The largest face in the frame, as fractions of the image (x, y of the top left corner, width, height). */
 export type FaceBox = { x: number; y: number; width: number; height: number }
@@ -10,8 +11,8 @@ export type ModelAssets = { wasmBase: string; faceLandmarker: string; objectDete
 export type Detectors = {
   /** Faces in the frame (up to 4), and where the largest one (the candidate) looks. */
   faces(video: HTMLVideoElement, timestamp: number): { count: number; gaze: GazeSample | undefined; box?: FaceBox }
-  /** Scores of the phones in the frame. */
-  phoneScores(video: HTMLVideoElement, timestamp: number): number[]
+  /** Scores of the phones in the frame, and of the other devices (televisions and monitors, remotes, computers). */
+  objects(video: HTMLVideoElement, timestamp: number): { phones: number[]; devices: { kind: DeviceKind; score: number }[] }
   close(): void
 }
 
@@ -40,9 +41,9 @@ export async function loadDetectors(assets: ModelAssets, delegate: 'CPU' | 'GPU'
     ObjectDetector.createFromOptions(vision, {
       baseOptions: { modelAssetPath: assets.objectDetector, delegate },
       runningMode: 'VIDEO',
-      categoryAllowlist: ['cell phone'],
+      categoryAllowlist: ['cell phone', 'tv', 'remote', 'laptop'],
       scoreThreshold: 0.25,
-      maxResults: 3,
+      maxResults: 5,
     }),
   ])
   return {
@@ -55,8 +56,16 @@ export async function loadDetectors(assets: ModelAssets, delegate: 'CPU' | 'GPU'
       const matrix = result.facialTransformationMatrixes[largest]?.data
       return { count, gaze: matrix ? gazeSample(blendshapes, matrix) : undefined, box: boxOf(result.faceLandmarks[largest]) }
     },
-    phoneScores: (video, timestamp) =>
-      objects.detectForVideo(video, timestamp).detections.map((detection) => detection.categories[0]?.score ?? 0),
+    objects(video, timestamp) {
+      const phones: number[] = []
+      const devices: { kind: DeviceKind; score: number }[] = []
+      for (const { categories } of objects.detectForVideo(video, timestamp).detections) {
+        const { categoryName, score } = categories[0] ?? { categoryName: '', score: 0 }
+        if (categoryName === 'cell phone') phones.push(score)
+        else if (categoryName === 'tv' || categoryName === 'remote' || categoryName === 'laptop') devices.push({ kind: categoryName, score })
+      }
+      return { phones, devices }
+    },
     close() {
       face.close()
       objects.close()

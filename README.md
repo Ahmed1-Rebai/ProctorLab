@@ -254,11 +254,13 @@ On the phone, in about three minutes:
 
 Each photo gets a verdict at once: **passed**, **take it again** (with the reason in plain words, two retakes), or
 **a proctor will look** (uncertain, or the tries are used up; the candidate is never stuck). The verdict is the
-server's: the phone only guides. The Platform API runs three models from the
-[OpenCV model zoo](https://github.com/opencv/opencv_zoo) with ONNX Runtime, in Java, on the CPU:
-YuNet (face detection, MIT), SFace (face recognition, Apache-2.0, same person from cosine 0.363) and YOLOX-S (objects,
-Apache-2.0). They are downloaded and checked (SHA-256) when the API image is built, about 75 MB; on this laptop a face
-check takes about 12 ms and a room photo about 125 ms.
+server's: the phone only guides. The Platform API runs four models with ONNX Runtime, in Java, on the CPU: from the
+[OpenCV model zoo](https://github.com/opencv/opencv_zoo), YuNet (face detection, MIT), SFace (face recognition,
+Apache-2.0, same person from cosine 0.363) and YOLOX-S (objects, Apache-2.0); and OWL-ViT (Apache-2.0), which finds
+what it is asked for in words: the back of a phone, a remote. A room photo is searched whole and in four overlapping
+tiles, so that a phone or a remote across the room is not a few pixels wide. The models are downloaded and checked
+(SHA-256) when the API image is built, about 230 MB; on this laptop a face check takes about 12 ms and a room photo
+about 2 s.
 
 Each exam chooses how the check-in ends (exam settings, **Check-in**): **a proctor approves every check-in**
 (default), or **the exam starts by itself when every check passed**; anything failed or uncertain still goes to a

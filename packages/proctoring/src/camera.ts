@@ -17,7 +17,7 @@ export type CameraProctorOptions = {
    * detector's fixed classes miss. Slow (about a second), so it is asked only every few seconds. Without it, those
    * are not checked.
    */
-  scanAccessories?: (images: Blob[]) => Promise<{ phone: number; headphones: number }>
+  scanAccessories?: (images: Blob[]) => Promise<{ phone: number; headphones: number; remote?: number; tv?: number }>
   accessoryIntervalMs?: number
   /** The candidate's calibration; without it, gaze is not checked. */
   calibration?: Calibration
@@ -104,7 +104,7 @@ export class CameraProctor {
   #objects() {
     const at = Date.now()
     if (!this.#ready(at) || !this.#available) return
-    const frame: ObjectFrame = { at, phones: this.#o.detectors.phoneScores(this.#o.video, this.#nextTimestamp()) }
+    const frame: ObjectFrame = { at, ...this.#o.detectors.objects(this.#o.video, this.#nextTimestamp()) }
     this.#o.onFrame?.({ kind: 'objects', frame })
     this.#o.rules.objects(frame).forEach((event) => void this.#emit(event))
   }
@@ -118,9 +118,9 @@ export class CameraProctor {
       const head = this.#lastBox && headRegion(this.#lastBox)
       const images = [await this.#jpeg(head && this.#headTurn ? head : undefined)]
       this.#headTurn = !this.#headTurn
-      const { phone, headphones } = await this.#o.scanAccessories(images)
+      const scores = await this.#o.scanAccessories(images)
       const at = Date.now()
-      this.#o.rules.accessories({ at, phone, headphones }).forEach((event) => void this.#emit(event))
+      this.#o.rules.accessories({ at, ...scores }).forEach((event) => void this.#emit(event))
     } catch {
       // The detector was busy or not available (its model missing): the next interval tries again.
     } finally {

@@ -31,6 +31,7 @@ public final class RiskEngine {
 			Map.entry(ProctoringEventType.PHONE_DETECTED, 60),
 			Map.entry(ProctoringEventType.MULTIPLE_FACES, 60),
 			Map.entry(ProctoringEventType.HEADPHONES_DETECTED, 30),
+			Map.entry(ProctoringEventType.DEVICE_DETECTED, 30),
 			Map.entry(ProctoringEventType.DISPLAY_ADDED, 50),
 			Map.entry(ProctoringEventType.PROHIBITED_PROCESS, 50),
 			Map.entry(ProctoringEventType.HEARTBEAT_MISSED, 40),

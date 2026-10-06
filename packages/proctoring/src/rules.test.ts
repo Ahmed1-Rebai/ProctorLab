@@ -104,3 +104,43 @@ describe('accessories (the open-vocabulary detector, every few seconds)', () => 
     expect(rules.objects({ at: T0 + 1000, phones: [0.5] }).map((e) => e.type)).toEqual(['PHONE_DETECTED'])
   })
 })
+
+describe('what the camera detector does not know (the open-vocabulary detector alone)', () => {
+  const scan = (rules: CameraRules, scans: { phone?: number; remote?: number; tv?: number }[], every = 5000) =>
+    scans.flatMap((s, i) => rules.accessories({ at: T0 + i * every, phone: s.phone ?? 0, headphones: 0, remote: s.remote, tv: s.tv }))
+  /** Camera frames that see nothing, between the scans (the camera detector does not know the back of a phone). */
+  const quiet = (rules: CameraRules, from: number, to: number) => {
+    for (let t = from; t < to; t += 666) rules.objects({ at: T0 + t, phones: [] })
+  }
+
+  it('reports the back of a phone seen in two of its last three scans, or at once when it is sure', () => {
+    expect(scan(new CameraRules(), [{ phone: 0.32 }, { phone: 0.1 }, { phone: 0.33 }]).map((e) => [e.type, e.at - T0])).toEqual([
+      ['PHONE_DETECTED', 10_000],
+    ])
+    expect(scan(new CameraRules(), [{ phone: 0.55 }]).map((e) => e.type)).toEqual(['PHONE_DETECTED'])
+    expect(scan(new CameraRules(), [{ phone: 0.25 }, { phone: 0.28 }, { phone: 0.2 }])).toEqual([])
+  })
+
+  it('does not report the same phone at every scan while the camera detector sees nothing', () => {
+    const rules = new CameraRules()
+    const events = []
+    for (let i = 0; i < 12; i++) {
+      events.push(...rules.accessories({ at: T0 + i * 5000, phone: 0.6, headphones: 0 }))
+      quiet(rules, i * 5000 + 100, (i + 1) * 5000)
+    }
+    expect(events.map((e) => e.at - T0)).toEqual([0, 30_000])
+  })
+
+  it('reports a television, a remote or another computer in two of the last three camera frames', () => {
+    const rules = new CameraRules()
+    const frames = [[{ kind: 'tv' as const, score: 0.6 }], [], [{ kind: 'tv' as const, score: 0.7 }], [{ kind: 'tv' as const, score: 0.7 }]]
+    const events = frames.flatMap((devices, i) => rules.objects({ at: T0 + i * 666, phones: [], devices }))
+    expect(events.map((e) => [e.type, e.data])).toEqual([['DEVICE_DETECTED', { device: 'tv', confidence: 0.7 }]])
+    expect(new CameraRules().objects({ at: T0, phones: [], devices: [{ kind: 'remote', score: 0.3 }] })).toEqual([])
+  })
+
+  it('reports a remote or a television the open-vocabulary detector sees in two scans', () => {
+    const events = scan(new CameraRules(), [{ remote: 0.42 }, { remote: 0.1 }, { remote: 0.5 }, { remote: 0.5 }])
+    expect(events.map((e) => [e.type, e.data])).toEqual([['DEVICE_DETECTED', { device: 'remote', confidence: 0.5 }]])
+  })
+})

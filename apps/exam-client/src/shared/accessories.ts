@@ -3,9 +3,15 @@
 /** The prompts: "a photo of …" scores much higher than the bare noun. Earbuds and headphones count as one kind. */
 export const ACCESSORY_LABELS = {
   phone: 'a photo of a smartphone',
+  phoneBack: 'a photo of the back of a smartphone',
   headphones: 'a photo of headphones',
   earbuds: 'a photo of wireless earbuds',
+  remote: 'a photo of a remote control',
+  tv: 'a photo of a television',
 } as const
 
-/** The best score (0…1) of a smartphone, and of headphones or earbuds, over the images of one scan. */
-export type AccessoryScores = { phone: number; headphones: number }
+/**
+ * The best score (0…1) over the images of one scan: a smartphone (from the front or the back), headphones or earbuds, a
+ * remote control, a television.
+ */
+export type AccessoryScores = { phone: number; headphones: number; remote: number; tv: number }
