@@ -23,11 +23,13 @@ below are copied from their output.
 | 8 | Reading notes off-screen | `GAZE_AWAY` after 5 s | **Pass** |
 | 9 | Leaving the seat | `FACE_MISSING` after 3 s | **Pass** |
 | 10 | Someone else helps | `MULTIPLE_FACES` | **Pass** |
-| 11 | Impersonation | check-in refused | **Pass** (the comparison is made by a person) |
+| 11 | Impersonation (someone else's document, someone else at the computer) | face match refused, then a proctor | **Pass** (automatic face match since the mobile check-in) |
 | 12 | AI assistant or web search in the IDE | blocked by design | **Pass** |
 | 13 | Killing or modifying the client | `HEARTBEAT_MISSED`, signature and sequence checks | **Pass** (a client that holds the real key can lie: known limit) |
 | 14 | Changing the computer clock | no effect | **Pass** |
 | 15 | Attacking the workspace | contained | **Pass** |
+| 16 | Phone, second screen, notes or another person in the room | room photo refused, finding outlined | **Pass** (one moment: the webcam stays the continuous control) |
+| 17 | Printed photo or a still image for the selfie | live selfie refused | **Pass** (a deepfake video fed to the browser is a known limit) |
 
 ## How each row was run
 
@@ -131,7 +133,18 @@ below are copied from their output.
   (`409`), and the Secure Client shows the reason and asks for new photos. The photos are retaken (the calibration is kept) and
   the exam only starts when the proctor approves. Both decisions are in the audit log (`CHECKIN_REJECTED`, `CHECKIN_APPROVED`).
 - **Tests.** `CheckInApiTests` (*aRejectedCheckInIsDoneAgain*, *theExamWaitsForTheCheckInAndItsTimeStartsAtApproval*).
-- **Known limit.** The comparison is made by a person; an automatic face match against the ID is on the roadmap.
+- **Automatic, since the mobile check-in (2026-10-06).** The selfie taken on the phone is compared with the face on the
+  document and with the face at the computer (SFace embeddings, cosine similarity; the same person from 0.363, uncertain
+  from 0.28). On the test photos the same person scored 0.52–0.91 and different people at most 0.25. Live, headless phone
+  against the Docker stack: someone else's document is refused ("does not match your selfie"), twice, then kept for a
+  proctor; someone else at the computer is refused (`NO_MATCH`, `0.63` for the right person). An exam set to start by itself
+  then waits for a proctor.
+- **Tests.** `CheckInApiTests` (*aRejectedCheckInIsDoneAgain*, *theExamWaitsForTheCheckInAndItsTimeStartsAtApproval*),
+  `MobileCheckInApiTests` (*everyCheckPassesAndTheExamStartsByItself*, *aCheckThatStaysUncertainGoesToAProctorEvenWhenAutomatic*,
+  *aRejectedCheckInIsDoneAgainOnThePhone*), `CheckInVisionTest` (*theDocumentMatchesItsOwnerAndNobodyElse*,
+  *theFaceAtTheComputerIsTheSelfiesFace*).
+- **Known limit.** The document is not proven genuine (no hologram, chip or MRZ check): a convincing fake card with the
+  candidate's own face passes. A twin passes too.
 
 ### 12. AI assistant or web search in the IDE
 
@@ -197,6 +210,31 @@ workspace and from a pool sandbox, and asserts what must hold:
 Beyond the matrix: a workspace whose container is killed (what the memory guard of the load test did to 30 of them, and
 what a crash would do) is **brought back by itself from its latest autosave** (see [measurements](measurements.md)).
 
+### 16. Phone, second screen, notes or another person in the room
+
+- **Live** (`phone-checkin-e2e.mjs`, headless phone against the Docker stack). The candidate photographs the four walls and
+  the desk; a photo of the wall to the right with a phone lying in it is refused within a second: "There is another phone.
+  Put it in another room.", with the phone outlined on the photo. The retake passes; meanwhile the dashboard's seat reports
+  the phone connected, four checks done and one to take again (asserted in the API test). A desk photo with two monitors is
+  refused (`SCREEN`: the exam computer's own screen is allowed once, on the desk and on the wall in front of it). The same
+  view sent for two walls is refused (`SAME_AS_…`), and so are dark or blurred photos (`TOO_DARK`, `BLURRY`).
+- **Tests.** `MobileCheckInApiTests` (*theRoomIsScannedSideBySideAndAProctorSeesEverything*), `CheckInVisionTest`
+  (*theRoomShowsWhatMustGo*), `RulesTest`.
+- **Known limits.** YOLOX knows COCO's 80 classes: books stand in for notes; sticky notes, earphones and smartwatches are not
+  classes (the Secure Client's own detector watches for earphones during the exam). Detections between 0.45 and 0.6 go to a
+  proctor rather than refusing. A photo shows one moment: what is brought in afterwards is the webcam's business.
+
+### 17. Printed photo or a still image for the selfie
+
+- **Live.** The phone takes the selfie only when the face is straight, then turned to one side, then to the other (its own
+  face detector, BlazeFace, guides it); the server checks again that the three photos show one live person turned both ways
+  and the same person in each. Three times the same photo is refused (`NOT_TURNED`); the API refuses a selfie of fewer than
+  three photos. (The check that the three photos show the same person, `NOT_THE_SAME_PERSON`, has no test yet: no test photo
+  shows a second person turning their head.)
+- **Tests.** `CheckInVisionTest` (*aSelfieThatTurnsBothWaysIsAliveAndGivesTheReference*), `RulesTest`, `MobileCheckInApiTests`.
+- **Known limit.** A video or a deepfake fed to the phone's browser as its camera turns its head too. Head movement defeats a
+  photo, not a synthetic stream; the face at the computer and the webcam during the exam remain the other controls.
+
 ## Known limits
 
 Of the verification (not run for real on the machine used): a physical second monitor and its hot-plug (rows 1, 2), a real VM
@@ -206,7 +244,9 @@ Of the product, as in [Features](features.html) and chosen on purpose: a determi
 video splitter** cannot be seen by software; **Ctrl+Alt+Del and the Windows key** cannot be blocked on Windows; **a modified
 client** that holds the signing key can lie; the camera AI **can misread** (dark rooms, glasses, a reflection), which is why
 every flag is reviewed by a person and nothing is punished automatically; **gaze needs WebGL**; the Secure Client costs about a
-quarter of one CPU core while the camera is analysed (measured 26 % of one core over 30 s, see measurements).
+quarter of one CPU core while the camera is analysed (measured 26 % of one core over 30 s, see measurements). The mobile
+check-in **does not prove a document genuine**, its **liveness does not stop a deepfake stream**, and a **room photo shows one
+moment**.
 
 ## Re-running
 

@@ -1,7 +1,7 @@
 import { cn } from '@proctorlab/ui/lib/utils'
 import type { Seat } from '@/api/queries'
 import { EVENT_LABELS, timeAgo } from '@/components/format'
-import { isRunning, LEVEL_STYLE, SEAT_STATUS } from './risk'
+import { isRunning, LEVEL_STYLE, phoneStep, SEAT_STATUS } from './risk'
 
 /** One candidate on the seating plan: status, connection, risk colour and the latest flag. */
 export function SeatCard({ seat, now, onOpen }: { seat: Seat; now: number; onOpen: () => void }) {
@@ -25,6 +25,9 @@ export function SeatCard({ seat, now, onOpen }: { seat: Seat; now: number; onOpe
         </div>
         {seat.attemptId && <span className={cn('rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums', style.badge)} title={style.label}>{seat.risk}</span>}
       </div>
+      {seat.phone && (
+        <p data-phone-step className={cn('text-xs', seat.phone.toRetake ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>{phoneStep(seat.phone)}</p>
+      )}
       {seat.lastFlag && (
         <p className="mt-auto text-xs">
           <span className="font-medium">{EVENT_LABELS[seat.lastFlag.type] ?? seat.lastFlag.type}</span>

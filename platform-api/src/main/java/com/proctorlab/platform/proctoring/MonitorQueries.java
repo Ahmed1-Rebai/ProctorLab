@@ -22,6 +22,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 import com.proctorlab.platform.proctoring.MonitorApi.Alert;
+import com.proctorlab.platform.proctoring.MonitorApi.PhoneCheckIn;
 import com.proctorlab.platform.proctoring.MonitorApi.ReviewStatus;
 import com.proctorlab.platform.proctoring.MonitorApi.Seat;
 import com.proctorlab.platform.proctoring.MonitorApi.SeatStatus;
@@ -50,7 +51,7 @@ class MonitorQueries {
 
 	private record Person(String email, @Nullable String userId, @Nullable String name, @Nullable UUID attemptId,
 			@Nullable String status, @Nullable Instant deadline, @Nullable Instant lastSeenAt, @Nullable Instant missedSince,
-			@Nullable String checkIn) {
+			@Nullable String checkIn, boolean phonePaired, boolean phoneFinished, int checksDone, int checksFailed) {
 	}
 
 	private record Row(UUID id, UUID attemptId, ProctoringEventType type, Severity severity, Instant occurredAt,
@@ -88,12 +89,19 @@ class MonitorQueries {
 				  where a.session_id = :session and a.institution_id = :institution
 				)
 				select p.email, p.user_id, u.display_name, a.id as attempt_id, a.status, a.deadline,
-				       m.last_seen_at, m.missed_since, c.status as checkin
+				       m.last_seen_at, m.missed_since, c.status as checkin,
+				       coalesce(cp.paired, false) as phone_paired, coalesce(cp.finished, false) as phone_finished,
+				       coalesce(cc.done, 0) as checks_done, coalesce(cc.failed, 0) as checks_failed
 				from people p
 				left join users u on u.id = p.user_id
 				left join attempts a on a.session_id = :session and a.candidate_id = p.user_id
 				left join attempt_monitors m on m.attempt_id = a.id
 				left join checkins c on c.attempt_id = a.id
+				left join lateral (select bool_or(paired_at is not null) as paired, bool_or(finished_at is not null) as finished
+				                   from checkin_pairings where attempt_id = a.id) cp on true
+				left join lateral (select count(*) filter (where status <> 'FAILED' and kind <> 'DESK_FACE') as done,
+				                          count(*) filter (where status = 'FAILED') as failed
+				                   from checkin_checks where attempt_id = a.id) cc on true
 				""")
 			.param("session", sessionId)
 			.param("institution", institution)
@@ -156,8 +164,11 @@ class MonitorQueries {
 		boolean running = status == SeatStatus.CHECKING_IN || status == SeatStatus.CHECK_IN_WAITING || status == SeatStatus.IN_PROGRESS;
 		boolean online = running && p.lastSeenAt() != null && p.missedSince() == null && p.lastSeenAt().isAfter(now.minus(ONLINE));
 		String candidate = p.name() == null ? p.email() : p.name();
+		PhoneCheckIn phone = status == SeatStatus.CHECKING_IN
+				? new PhoneCheckIn(p.phonePaired(), p.phoneFinished(), p.checksDone(), p.checksFailed())
+				: null;
 		return new Seat(p.attemptId(), p.email(), p.name(), status, p.deadline(), online, risk.score(), risk.level(),
-				last == null ? null : alert(last, candidate), flags.size());
+				last == null ? null : alert(last, candidate), flags.size(), phone);
 	}
 
 	private List<Alert> alertsFor(List<Row> rows, String institution) {
@@ -202,7 +213,8 @@ class MonitorQueries {
 	private Person person(ResultSet rs, int n) throws SQLException {
 		return new Person(rs.getString("email"), rs.getString("user_id"), rs.getString("display_name"),
 				rs.getObject("attempt_id", UUID.class), rs.getString("status"), instant(rs, "deadline"),
-				instant(rs, "last_seen_at"), instant(rs, "missed_since"), rs.getString("checkin"));
+				instant(rs, "last_seen_at"), instant(rs, "missed_since"), rs.getString("checkin"), rs.getBoolean("phone_paired"),
+				rs.getBoolean("phone_finished"), rs.getInt("checks_done"), rs.getInt("checks_failed"));
 	}
 
 	private static @Nullable Instant instant(ResultSet rs, String column) throws SQLException {

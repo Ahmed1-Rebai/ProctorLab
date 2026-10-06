@@ -62,7 +62,7 @@ export function ExamEditorPage() {
         <Card>
           <CardContent>
             <ExamForm submitLabel="Save details" pending={updateExam.isPending} error={updateExam.error}
-              initial={{ title: exam.title, description: exam.description ?? '', durationMinutes: exam.durationMinutes, securityLevel: exam.securityLevel }}
+              initial={{ title: exam.title, description: exam.description ?? '', durationMinutes: exam.durationMinutes, securityLevel: exam.securityLevel, checkIn: exam.checkIn }}
               onCancel={() => { setEditing(null); updateExam.reset() }}
               onSubmit={(details) => updateExam.mutate(details, {
                 onSuccess: () => { toast.success('Details saved'); setEditing(null) },

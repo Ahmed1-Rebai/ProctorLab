@@ -116,6 +116,29 @@ Tests: `RetentionTests` (photos of 31 and 45 days are deleted from the storage a
 once two more days have passed; the event keeps its data without the photo, the check-in keeps its status), `ArchivePurgeTests`
 (old archives deleted, recent ones kept). The counter `proctorlab.retention.purged{kind}` is on the dashboard.
 
+## Check-in verification (mobile check-in)
+
+Three ONNX models run in the Platform API (ONNX Runtime for Java, CPU, 2 threads), measured on the same machine with the test
+photos of `platform-api/src/test/resources/verification` (`CheckInVisionTest`):
+
+| Model (OpenCV zoo) | Size | Used for | Time per photo |
+|---|---|---|---|
+| YuNet 2023-03 (MIT) | 0.2 MB | faces and their landmarks | about 12 ms |
+| SFace 2021-12 (Apache-2.0) | 39 MB | face embedding, cosine similarity | included above |
+| YOLOX-S 2022-11 (Apache-2.0) | 36 MB | people, phones, screens, books, remotes | about 125 ms |
+
+| Comparison | Similarity |
+|---|---|
+| Same person, two different photos | 0.52 – 0.91 |
+| Different people | at most 0.25 |
+| Thresholds | the same person from 0.363 (SFace's published value); 0.28 – 0.363 goes to a proctor |
+
+End to end against the Docker stack (`phone-checkin-e2e.mjs`, headless phone at 390 px over HTTPS): the whole phone part
+(selfie of three photos, document, five room photos with one retake) in **about 16 s** of script time, each photo's verdict back
+in under a second; with the real Secure Client (`secure-client-e2e.mjs`, `PHONE=1`), from the access code to the exam started by
+itself in **28 s**. A person takes about three minutes. The API image grows by the 75 MB of models (downloaded and checked at
+build time); the phone downloads 3.4 MB (compressed) of face-guidance runtime, only on the selfie step.
+
 ## What the load tests found, and what was changed
 
 | Found | Change |

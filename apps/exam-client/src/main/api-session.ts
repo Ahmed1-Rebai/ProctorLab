@@ -80,7 +80,17 @@ export class ApiSession {
     return this.#fetch(method, path, { accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) }, body, extraHeaders)
   }
 
-  async #fetch(method: ApiRequest['method'], path: string, headers: Record<string, string>, body?: string,
+  /** For the main process: one JPEG sent as a multipart form (the check-in's photo of the person at the computer). */
+  async sendPhoto(path: string, field: string, photo: Uint8Array): Promise<ApiResponse> {
+    if (!this.#baseUrl || !this.#token) {
+      return problem(401, 'Not connected', 'Open the exam from the ProctorLab website.')
+    }
+    const form = new FormData()
+    form.append(field, new Blob([new Uint8Array(photo)], { type: 'image/jpeg' }), 'photo.jpg')
+    return this.#fetch('POST', path, { accept: 'application/json' }, form)
+  }
+
+  async #fetch(method: ApiRequest['method'], path: string, headers: Record<string, string>, body?: string | FormData,
     extraHeaders: Record<string, string> = {}): Promise<ApiResponse> {
     try {
       const response = await fetch(this.#baseUrl + path, {

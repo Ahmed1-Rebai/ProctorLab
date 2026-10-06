@@ -214,6 +214,13 @@ class MobileCheckInApiTests extends SecureClientTestSupport {
 		room(phone, "EAST", photo("room-phone.jpg")).andExpect(jsonPath("$.status").value("FAILED"))
 			.andExpect(jsonPath("$.issues[*].code").value(hasItem("PHONE")));
 		asClient(phone, post("/api/mobile-checkin/finish")).andExpect(status().isConflict());
+		// The proctor's dashboard follows the phone: connected, four checks done, one to take again.
+		mvc.perform(get("/api/sessions/{id}/monitor", sessionId).with(person(school, "proctor").token()))
+			.andExpect(jsonPath("$.seats[0].status").value("CHECKING_IN"))
+			.andExpect(jsonPath("$.seats[0].phone.paired").value(true))
+			.andExpect(jsonPath("$.seats[0].phone.finished").value(false))
+			.andExpect(jsonPath("$.seats[0].phone.done").value(4))
+			.andExpect(jsonPath("$.seats[0].phone.toRetake").value(1));
 		room(phone, "EAST", wall(2)).andExpect(jsonPath("$.status").value("PASSED"));
 		room(phone, "WEST", wall(3)).andExpect(jsonPath("$.status").value("PASSED"));
 		room(phone, "DESK", wall(4)).andExpect(jsonPath("$.status").value("PASSED"));
@@ -233,6 +240,28 @@ class MobileCheckInApiTests extends SecureClientTestSupport {
 
 		mvc.perform(post("/api/attempts/{id}/checkin/approve", attemptId).with(teacher.token())).andExpect(status().isOk());
 		asClient(token, get("/api/attempts/{id}", attemptId)).andExpect(jsonPath("$.status").value("IN_PROGRESS"));
+	}
+
+	@Test
+	void aRejectedCheckInIsDoneAgainOnThePhone() throws Exception {
+		startedInTheSecureClient("{\"approval\": \"PROCTOR\", \"roomScan\": false}");
+		String phone = phoneToken();
+		asClient(phone, selfie()).andExpect(jsonPath("$.status").value("PASSED"));
+		document(phone, "PASSPORT", card("person-c-front.jpg")).andExpect(jsonPath("$.status").value("PASSED"));
+		deskFace(photo("person-c-turned.jpg")).andExpect(jsonPath("$.status").value("PASSED"));
+		complete().andExpect(jsonPath("$.status").value("PENDING"));
+
+		mvc.perform(post("/api/attempts/{id}/checkin/reject", attemptId).with(teacher.token()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"reason\": \"Your document is hidden by your fingers.\"}"))
+			.andExpect(status().isOk());
+		asClient(token, get("/api/attempts/{id}/checkin/progress", attemptId))
+			.andExpect(jsonPath("$.paired").value(false))
+			.andExpect(jsonPath("$.checks").isEmpty());
+		asClient(phone, get("/api/mobile-checkin/state")).andExpect(jsonPath("$.progress.ready").value(false));
+		complete().andExpect(status().isConflict()).andExpect(jsonPath("$.title").value("Phone check-in not finished"));
+
+		String again = phoneToken();
+		asClient(again, selfie()).andExpect(jsonPath("$.status").value("PASSED")).andExpect(jsonPath("$.tries").value(1));
 	}
 
 	@Test

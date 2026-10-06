@@ -1569,6 +1569,14 @@ export interface components {
             seats: components["schemas"]["Seat"][];
             alerts: components["schemas"]["Alert"][];
         };
+        PhoneCheckIn: {
+            paired: boolean;
+            finished: boolean;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            toRetake: number;
+        };
         Seat: {
             /** Format: uuid */
             attemptId: string | null;
@@ -1586,6 +1594,7 @@ export interface components {
             lastFlag: components["schemas"]["Alert"];
             /** Format: int32 */
             flags: number;
+            phone: components["schemas"]["PhoneCheckIn"];
         };
         Gradebook: {
             coding: boolean;

@@ -25,6 +25,7 @@ const bridge: SecureClientBridge = {
   scanAccessories: (images: Uint8Array[]) => invoke('proctoring:accessories', images),
   onProctorMessage: (listener: (message: ProctorMessage) => void) => subscribe('proctor:message', listener),
   uploadCheckInPhoto: (purpose: 'SELFIE' | 'ID_CARD', photo: Uint8Array) => invoke('checkin:photo', purpose, photo),
+  checkDeskFace: (photo: Uint8Array) => invoke('checkin:desk-face', photo),
   authorizeWorkspace: (path: string, token: string) => invoke('ide:authorize', path, token),
   quit: () => invoke('app:quit'),
 }

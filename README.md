@@ -181,9 +181,12 @@ The API refuses to start them from a browser.
    virtual machine, a real camera (not a virtual one) and a microphone. Each failed check says what to fix.
 4. Once every check passes, the candidate enters the access code. The API checks the report again and starts the
    attempt, which first waits for its **check-in**: the candidate reads and accepts what is checked and kept (the
-   consent is recorded with its version), takes a selfie and a photo of their student ID, and calibrates their gaze
-   (a dot at the centre and in the four corners of the screen). A proctor compares the photos on the session page and
-   approves, which starts the exam time, or rejects with a reason, and the candidate takes the photos again. The exam
+   consent is recorded with its version), checks in **with their phone** (live selfie, identity document, room: see
+   [Mobile check-in](#mobile-check-in)) while the Secure Client follows along, has their face at the computer compared
+   with the phone's selfie, and calibrates their gaze (a dot at the centre and in the four corners of the screen). The
+   exam then starts by itself if the exam allows it and every check passed; otherwise a proctor looks at the checks and
+   photos on the session page and approves, which starts the exam time, or rejects with a reason, and the candidate
+   checks in again. Without a phone, the webcam takes a selfie and an ID photo, and a proctor always decides. The exam
    screen is the same as in the web app.
 5. **During the exam** the window is locked down: full screen above other windows, hidden from screen capture
    (Windows and macOS), clipboard emptied, developer tools, reload, print and close shortcuts blocked, and closing

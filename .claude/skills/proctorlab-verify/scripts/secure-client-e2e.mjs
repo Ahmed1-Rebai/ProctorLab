@@ -7,6 +7,11 @@
 // still images with ffmpeg, e.g. a face for 34 s then a phone:
 //   ffmpeg -loop 1 -t 34 -r 15 -i face.jpg -loop 1 -t 40 -r 15 -i phone.jpg \
 //     -filter_complex "[0:v][1:v]concat=n=2:v=1,format=yuv420p" mix.y4m
+// PHONE=1: the check-in with the phone instead of the webcam: the exam starts by itself when every check passes. A headless
+// phone (phone-checkin-e2e.mjs) types the code the client shows; the video's face must be person C of platform-api's test
+// photos, the one the phone's selfie shows:
+//   ffmpeg -loop 1 -t 60 -r 15 -i platform-api/src/test/resources/verification/person-c-front.jpg -vf "scale=-2:480,pad=640:480:(ow-iw)/2:0,format=yuv420p" c.y4m
+//   PHONE=1 node .claude/skills/proctorlab-verify/scripts/secure-client-e2e.mjs c.y4m - 5
 // Needs: the stack (`docker compose --profile app up -d`), `npm run build:client`, `npm install` in infra/k6 (puppeteer-core).
 // Creates an exam named "E2E check …" for student1: remove those afterwards (see the proctorlab-stack skill).
 import { execFileSync, spawn } from 'node:child_process'
@@ -21,7 +26,8 @@ if (!VIDEO || !wanted) {
   console.error('usage: node secure-client-e2e.mjs <video.y4m> <EVENT[,EVENT]> [seconds]')
   process.exit(1)
 }
-const WANT = wanted.split(',')
+// "-": no event to wait for (e.g. only the check-in).
+const WANT = wanted === '-' ? [] : wanted.split(',')
 const APP = path.join(root, 'apps/exam-client')
 const ELECTRON = path.join(root, 'node_modules/electron/dist/electron')
 const API = process.env.API ?? 'http://localhost:8000'
@@ -37,7 +43,11 @@ async function call(user, method, p, body) {
   return t ? JSON.parse(t) : null
 }
 
-const exam = await call('teacher1', 'POST', '/api/exams', { title: `E2E check ${new Date().toISOString().slice(11, 19)}`, durationMinutes: 30, securityLevel: 'SECURE_CLIENT' })
+const PHONE = process.env.PHONE === '1'
+/** SHOTS=<dir>: screenshots of the client's check-in screens. */
+const shot = async (name) => process.env.SHOTS && page.screenshot({ path: path.join(process.env.SHOTS, `client-${name}.png`) })
+const exam = await call('teacher1', 'POST', '/api/exams', { title: `E2E check ${new Date().toISOString().slice(11, 19)}`, durationMinutes: 30, securityLevel: 'SECURE_CLIENT',
+  checkIn: PHONE ? { approval: 'AUTOMATIC', roomScan: true } : { approval: 'PROCTOR', roomScan: false } })
 await call('teacher1', 'POST', `/api/exams/${exam.id}/items`, { points: 1, content: { type: 'MCQ', prompt: 'Pick A', multipleAnswers: false, options: [{ id: 'a', text: 'A', correct: true }, { id: 'b', text: 'B', correct: false }] } })
 const session = await call('teacher1', 'POST', `/api/exams/${exam.id}/sessions`, { startsAt: new Date(Date.now() - 60_000).toISOString(), endsAt: new Date(Date.now() + 3_600_000).toISOString() })
 const { accessCode } = await call('teacher1', 'GET', `/api/sessions/${session.id}`)
@@ -63,14 +73,38 @@ await page.waitForFunction(() => [...document.querySelectorAll('[data-check]')].
 await page.type('#access-code', accessCode)
 await page.click('button[type=submit]')
 await waitText('What ProctorLab checks'); await page.click('#consent'); await click('Continue')
-for (const step of ['Take a selfie', 'Show your student ID']) {
-  await waitText(step); await waitButton('Take the photo'); await sleep(300); await click('Take the photo'); await waitButton('Use this photo'); await click('Use this photo')
-}
-await waitText('Calibration'); await waitButton('Start the calibration'); await click('Start the calibration')
-await waitText('A proctor is checking your photos', 60000)
+await waitText('Continue on your phone')
 const attemptId = (await call('student1', 'GET', '/api/my/sessions')).find((s) => s.sessionId === session.id).attemptId
-await call('teacher1', 'POST', `/api/attempts/${attemptId}/checkin/approve`)
-await waitText('Monitored', 30000)
+if (PHONE) {
+  // The code on the client's screen, typed on a headless phone that then does the whole phone part.
+  await page.waitForFunction(() => [...document.querySelectorAll('.font-mono')].some((e) => /^[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(e.textContent.trim())), { timeout: 15000 })
+  const code = await page.evaluate(() => [...document.querySelectorAll('.font-mono')].map((e) => e.textContent.trim()).find((t) => /^[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(t)))
+  log(`the client shows the code ${code}; the phone checks in`)
+  await shot('phone')
+  const phone = spawn(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'phone-checkin-e2e.mjs')], { env: { ...process.env, CODE: code }, stdio: 'inherit' })
+  // Halfway through the phone's part: the client's live progress.
+  setTimeout(() => void shot('phone-progress').catch(() => undefined), 8000)
+  const exit = await new Promise((resolve) => phone.on('exit', resolve))
+  if (exit !== 0) { log('FAIL: the phone did not finish'); cleanup(); process.exit(1) }
+  await waitText('Is it you at the computer?', 20000)
+  log('the client moved on by itself: face at the computer')
+  await waitButton('Check my face'); await sleep(500); await click('Check my face')
+  await waitButton('Continue').catch(async () => { log('FAIL at the face check:', await page.evaluate(() => document.body.innerText)); cleanup(); process.exit(1) })
+  await shot('face')
+  await click('Continue')
+  await waitText('Calibration'); await waitButton('Start the calibration'); await click('Start the calibration')
+  await waitText('Monitored', 60000)
+  log('the exam started by itself')
+} else {
+  await click('I cannot use a phone: use this computer\'s camera instead')
+  for (const step of ['Take a selfie', 'Show your student ID']) {
+    await waitText(step); await waitButton('Take the photo'); await sleep(300); await click('Take the photo'); await waitButton('Use this photo'); await click('Use this photo')
+  }
+  await waitText('Calibration'); await waitButton('Start the calibration'); await click('Start the calibration')
+  await waitText('A proctor is checking your photos', 60000)
+  await call('teacher1', 'POST', `/api/attempts/${attemptId}/checkin/approve`)
+  await waitText('Monitored', 30000)
+}
 log(`exam running (attempt ${attemptId}); waiting up to ${seconds} s for ${WANT.join(', ')}`)
 
 const tree = (pid) => {

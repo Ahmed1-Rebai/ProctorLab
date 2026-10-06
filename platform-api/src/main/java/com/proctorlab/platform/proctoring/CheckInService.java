@@ -218,6 +218,7 @@ public class CheckInService {
 	/** Proctors: the candidate must check in again, for this reason. */
 	public void reject(UUID attemptId, String reason) {
 		review(attemptId, CheckInStatus.REJECTED, reason);
+		checks.restart(attemptId);
 		audit.record("CHECKIN_REJECTED", "ATTEMPT", attemptId, Map.of("reason", reason));
 		publisher.publishEvent(new SeatChanged(attemptId, CurrentTenant.fromSecurityContext().orElseThrow(MissingInstitutionException::new)));
 	}

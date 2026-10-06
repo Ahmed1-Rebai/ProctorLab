@@ -203,6 +203,11 @@ if (!app.requestSingleInstanceLock()) {
       if (!(photo instanceof Uint8Array) || photo.length > MAX_PHOTO_BYTES || !isJpeg(photo)) throw new Error('Not a JPEG photo.')
       return monitor.uploadCheckInPhoto(purpose, photo)
     })
+    handle('checkin:desk-face', (_event, photo: Uint8Array) => {
+      if (!examRunning()) throw new Error('No check-in is running.')
+      if (!(photo instanceof Uint8Array) || photo.length > MAX_PHOTO_BYTES || !isJpeg(photo)) throw new Error('Not a JPEG photo.')
+      return monitor.deskFace(photo)
+    })
     handle('proctoring:accessories', (_event, images: Uint8Array[]) => {
       if (!Array.isArray(images) || images.length === 0 || images.length > 3 || !images.every((i) => i instanceof Uint8Array && isJpeg(i) && i.length <= MAX_PHOTO_BYTES)) {
         throw new Error('Refused: not JPEG images.')

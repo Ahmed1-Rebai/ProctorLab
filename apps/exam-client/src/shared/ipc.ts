@@ -65,6 +65,8 @@ export type SecureClientBridge = {
   onProctorMessage(listener: (message: ProctorMessage) => void): () => void
   /** Uploads a check-in photo; resolves with its evidence id. */
   uploadCheckInPhoto(purpose: 'SELFIE' | 'ID_CARD', photo: Uint8Array): Promise<string>
+  /** Sends the webcam's photo of the candidate to be compared with their phone selfie; resolves with the API's answer. */
+  checkDeskFace(photo: Uint8Array): Promise<ApiResponse>
   /**
    * Lets the window show the candidate's workspace (/workspaces/<id>/ with its token, as the API
    * returned them) and nothing else from the network. Resolves with the address of the frame.
@@ -77,5 +79,5 @@ export type SecureClientBridge = {
 /** IPC channel names, shared by the main process and the preload script. */
 export type Channel =
   | 'launch:state' | 'launch:changed' | 'api:request' | 'system:facts' | 'system:displays-changed' | 'app:quit'
-  | 'exam:start' | 'exam:finish' | 'exam:close-refused' | 'monitor:state' | 'proctoring:camera' | 'checkin:photo'
+  | 'exam:start' | 'exam:finish' | 'exam:close-refused' | 'monitor:state' | 'proctoring:camera' | 'checkin:photo' | 'checkin:desk-face'
   | 'proctor:message' | 'ide:authorize' | 'proctoring:accessories'

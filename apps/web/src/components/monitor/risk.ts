@@ -18,3 +18,10 @@ export const SEAT_STATUS: Record<Seat['status'], string> = {
 
 /** Whether the candidate is between starting and finishing. */
 export const isRunning = (seat: Seat) => seat.status === 'CHECKING_IN' || seat.status === 'CHECK_IN_WAITING' || seat.status === 'IN_PROGRESS'
+
+/** Where a candidate who is checking in has got to with their phone. */
+export function phoneStep(phone: NonNullable<Seat['phone']>) {
+  if (!phone.paired) return 'Phone not connected yet'
+  if (phone.finished) return 'Phone done: face and calibration'
+  return `On the phone: ${phone.done} done${phone.toRetake ? `, ${phone.toRetake} to take again` : ''}`
+}

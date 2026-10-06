@@ -28,7 +28,15 @@ public final class MonitorApi {
 
 	/** One candidate: where they are, whether their Secure Client is connected, and how worrying it looks. */
 	public record Seat(@Nullable UUID attemptId, String email, @Nullable String name, SeatStatus status,
-			@Nullable Instant deadline, boolean online, int risk, RiskLevel level, @Nullable Alert lastFlag, int flags) {
+			@Nullable Instant deadline, boolean online, int risk, RiskLevel level, @Nullable Alert lastFlag, int flags,
+			@Nullable PhoneCheckIn phone) {
+	}
+
+	/**
+	 * While a candidate checks in: whether their phone is connected and done, how many of its checks passed or went to a
+	 * proctor, and how many must be taken again.
+	 */
+	public record PhoneCheckIn(boolean paired, boolean finished, int done, int toRetake) {
 	}
 
 	/** A flag, as the alert panel and the timeline show it; {@code evidenceUrl} works for a few minutes. */

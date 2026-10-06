@@ -1,4 +1,4 @@
-import { attemptKeys, unwrap, useApi, type Schemas } from '@proctorlab/api-client'
+import { ApiError, attemptKeys, unwrap, useApi, type Schemas } from '@proctorlab/api-client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import type { DeviceReport } from '../shared/system-check'
@@ -59,5 +59,40 @@ export function useSubmitCheckIn(attemptId: string) {
   return useMutation({
     mutationFn: async (body: CheckInRequest) => unwrap(await api.PUT('/api/attempts/{id}/checkin', { params: { path: { id: attemptId } }, body })),
     onSuccess: (checkIn) => queryClient.setQueryData(['checkin', attemptId], checkIn),
+  })
+}
+
+export type Pairing = Schemas['Pairing']
+export type CheckInProgress = Schemas['Progress']
+export type CheckView = Schemas['CheckView']
+
+/** A QR link and a code for the candidate's phone (a new pairing replaces one not used yet). */
+export function usePairPhone(attemptId: string) {
+  const api = useApi()
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/attempts/{id}/checkin/mobile', { params: { path: { id: attemptId } } })),
+  })
+}
+
+/** What the phone has done so far: checked every 2 s while the candidate uses it. */
+export function useCheckInProgress(attemptId: string, enabled: boolean) {
+  const api = useApi()
+  return useQuery({
+    queryKey: ['checkin-progress', attemptId],
+    queryFn: async () => unwrap(await api.GET('/api/attempts/{id}/checkin/progress', { params: { path: { id: attemptId } } })),
+    enabled,
+    refetchInterval: enabled ? 2000 : false,
+  })
+}
+
+/** The webcam's photo of the candidate, compared with the phone's selfie (multipart, so through its own channel). */
+export function useDeskFace() {
+  return useMutation({
+    mutationFn: async (photo: Uint8Array): Promise<CheckView> => {
+      const response = await window.proctorlab.checkDeskFace(photo)
+      const body = response.body ? JSON.parse(response.body) : {}
+      if (response.status >= 300) throw new ApiError(body, response.status)
+      return body as CheckView
+    },
   })
 }

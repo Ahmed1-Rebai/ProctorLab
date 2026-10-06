@@ -165,6 +165,12 @@ public class CheckInChecks {
 		}
 	}
 
+	/** After a rejection: the candidate pairs a phone and takes every photo again (the earlier photos stay as evidence). */
+	void restart(UUID attemptId) {
+		jdbc.sql("delete from checkin_checks where attempt_id = :attempt").param("attempt", attemptId).update();
+		jdbc.sql("delete from checkin_pairings where attempt_id = :attempt").param("attempt", attemptId).update();
+	}
+
 	public Progress progress(UUID attemptId) {
 		AttemptService.AttemptInfo attempt = attempts.mine(attemptId);
 		return progress(attempt.id(), sessions.checkInPolicy(attempt.sessionId()), false);

@@ -5,6 +5,8 @@
 //
 //   node .claude/skills/proctorlab-verify/scripts/phone-checkin-e2e.mjs [screenshots dir]
 //   FALLBACK=1 node …   the same over plain HTTP (port 5173): no live camera, the photos go through the file picker
+//   APPROVAL=PROCTOR node …   an exam where a proctor approves: the check-in is left pending, for the session page
+//   CODE=K7M2-Q9XD node …   only the phone, with the code a real Secure Client shows (secure-client-e2e.mjs with PHONE=1)
 //
 // Needs: the stack with phone-https (`docker compose --profile app up -d`), Chrome, `npm install` in infra/k6 (puppeteer-core).
 // Creates an exam named "E2E check …" for student1: remove those afterwards (see the proctorlab-stack skill).
@@ -20,6 +22,9 @@ const API = process.env.API ?? 'http://localhost:8000'
 const KC = process.env.KC ?? 'http://localhost:8081'
 const CHROME = process.env.CHROME ?? '/usr/bin/google-chrome'
 const FALLBACK = process.env.FALLBACK === '1'
+const CODE = process.env.CODE
+const APPROVAL = process.env.APPROVAL ?? 'AUTOMATIC'
+const PHONE_WEB = process.env.PHONE_WEB ?? 'https://localhost:8443'
 const PHOTOS = path.join(root, 'platform-api/src/test/resources/verification')
 const t0 = Date.now()
 const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1).padStart(5)} s]`, ...a)
@@ -37,17 +42,21 @@ async function call(auth, method, p, body) {
 }
 
 // ── The computer: an exam that starts by itself when every check passes, and a Secure Client attempt ──
-const READY = { clientVersion: '0.1.0', os: 'Linux', displays: 1, blockedApps: [], virtualMachine: false, virtualCamera: false, camera: true, microphone: true }
-const exam = await call('teacher1', 'POST', '/api/exams', { title: `E2E check ${new Date().toISOString().slice(11, 19)}`, durationMinutes: 30, securityLevel: 'SECURE_CLIENT', checkIn: { approval: 'AUTOMATIC', roomScan: true } })
-await call('teacher1', 'POST', `/api/exams/${exam.id}/items`, { points: 1, content: { type: 'MCQ', prompt: 'Pick A', multipleAnswers: false, options: [{ id: 'a', text: 'A', correct: true }, { id: 'b', text: 'B', correct: false }] } })
-const session = await call('teacher1', 'POST', `/api/exams/${exam.id}/sessions`, { startsAt: new Date(Date.now() - 60_000).toISOString(), endsAt: new Date(Date.now() + 3_600_000).toISOString() })
-const { accessCode } = await call('teacher1', 'GET', `/api/sessions/${session.id}`)
-await call('teacher1', 'POST', `/api/sessions/${session.id}/candidates`, { emails: ['student1@proctorlab.test'] })
-const { ticket } = await call('student1', 'POST', `/api/sessions/${session.id}/launch-ticket`)
-const client = (await (await fetch(`${API}/api/client/tokens`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket }) })).json()).token
-const attempt = await call(client, 'POST', '/api/client/attempts', { accessCode, systemCheck: READY })
-const pairing = await call(client, 'POST', `/api/attempts/${attempt.id}/checkin/mobile`)
-log(`attempt ${attempt.id} paired: code ${pairing.code}, ${pairing.url}`)
+// (With CODE, the Secure Client is the real one, run by secure-client-e2e.mjs: this script is only the phone.)
+let client, attempt, pairing
+if (!CODE) {
+  const READY = { clientVersion: '0.1.0', os: 'Linux', displays: 1, blockedApps: [], virtualMachine: false, virtualCamera: false, camera: true, microphone: true }
+  const exam = await call('teacher1', 'POST', '/api/exams', { title: `E2E check ${new Date().toISOString().slice(11, 19)}`, durationMinutes: 30, securityLevel: 'SECURE_CLIENT', checkIn: { approval: APPROVAL, roomScan: true } })
+  await call('teacher1', 'POST', `/api/exams/${exam.id}/items`, { points: 1, content: { type: 'MCQ', prompt: 'Pick A', multipleAnswers: false, options: [{ id: 'a', text: 'A', correct: true }, { id: 'b', text: 'B', correct: false }] } })
+  const session = await call('teacher1', 'POST', `/api/exams/${exam.id}/sessions`, { startsAt: new Date(Date.now() - 60_000).toISOString(), endsAt: new Date(Date.now() + 3_600_000).toISOString() })
+  const { accessCode } = await call('teacher1', 'GET', `/api/sessions/${session.id}`)
+  await call('teacher1', 'POST', `/api/sessions/${session.id}/candidates`, { emails: ['student1@proctorlab.test'] })
+  const { ticket } = await call('student1', 'POST', `/api/sessions/${session.id}/launch-ticket`)
+  client = (await (await fetch(`${API}/api/client/tokens`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket }) })).json()).token
+  attempt = await call(client, 'POST', '/api/client/attempts', { accessCode, systemCheck: READY })
+  pairing = await call(client, 'POST', `/api/attempts/${attempt.id}/checkin/mobile`)
+  log(`session ${session.id}, attempt ${attempt.id} paired: code ${pairing.code}, ${pairing.url}`)
+}
 
 // ── The phone ──
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--ignore-certificate-errors'] })
@@ -129,20 +138,29 @@ async function snap(name) {
 }
 
 // The code entry, as a phone that did not scan the QR code sees it (its own tab, before the real pairing is used).
-const codePage = await (await browser.createBrowserContext()).newPage()
-await codePage.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
-await codePage.goto(new URL('/checkin', pairing.url).href, { waitUntil: 'networkidle0' })
-await codePage.type('#checkin-code', 'k7m2')
-if (out) for (const theme of ['light', 'dark']) {
-  await codePage.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }])
-  await sleep(200)
-  await codePage.screenshot({ path: path.join(out, `00-code-${theme}.png`) })
+if (!CODE) {
+  const codePage = await (await browser.createBrowserContext()).newPage()
+  await codePage.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+  await codePage.goto(new URL('/checkin', pairing.url).href, { waitUntil: 'networkidle0' })
+  await codePage.type('#checkin-code', 'k7m2')
+  if (out) for (const theme of ['light', 'dark']) {
+    await codePage.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }])
+    await sleep(200)
+    await codePage.screenshot({ path: path.join(out, `00-code-${theme}.png`) })
 }
-await codePage.close()
+  await codePage.close()
+}
 
 // Fallback: the same page over plain HTTP, where the browser gives no camera.
-const phoneUrl = FALLBACK ? pairing.url.replace(/^https:\/\/([^:/]+):8443/, 'http://$1:5173') : pairing.url
-await page.goto(phoneUrl, { waitUntil: 'networkidle0' })
+const phoneUrl = CODE ? undefined : FALLBACK ? pairing.url.replace(/^https:\/\/([^:/]+):8443/, 'http://$1:5173') : pairing.url
+if (CODE) {
+  // The code read on the Secure Client's screen, typed on the phone.
+  await page.goto(`${PHONE_WEB}/checkin`, { waitUntil: 'networkidle0' })
+  await page.type('#checkin-code', CODE)
+  await click('Continue')
+} else {
+  await page.goto(phoneUrl, { waitUntil: 'networkidle0' })
+}
 await waitText('Hello')
 if (new URL(page.url()).pathname !== '/checkin') throw new Error(`the secret stayed in the address bar: ${page.url()}`)
 await snap('welcome')
@@ -247,6 +265,11 @@ for (const [title, takes] of Object.entries(views)) {
 await waitText('Done on your phone', 30000)
 await snap('done')
 log('phone: done')
+if (CODE) {
+  await browser.close()
+  if (errors.length) console.log('page errors:\n  ' + [...new Set(errors)].join('\n  '))
+  process.exit(0)
+}
 
 // ── The computer again: the face at the desk, then consent and calibration: the exam starts by itself ──
 const desk = new FormData()
@@ -260,6 +283,8 @@ log(`check-in ${checkIn.status} by ${checkIn.decidedBy}; attempt ${after.status}
 
 await browser.close()
 if (errors.length) console.log('page errors:\n  ' + [...new Set(errors)].join('\n  '))
-const ok = checkIn.status === 'APPROVED' && checkIn.decidedBy === 'AUTOMATIC' && after.status === 'IN_PROGRESS'
-console.log(ok ? 'OK: the phone check-in passed and the exam started by itself' : 'FAILED')
+const ok = APPROVAL === 'PROCTOR'
+  ? checkIn.status === 'PENDING' && after.status === 'CHECKING_IN'
+  : checkIn.status === 'APPROVED' && checkIn.decidedBy === 'AUTOMATIC' && after.status === 'IN_PROGRESS'
+console.log(!ok ? 'FAILED' : APPROVAL === 'PROCTOR' ? 'OK: every check passed; the check-in waits for a proctor' : 'OK: the phone check-in passed and the exam started by itself')
 process.exit(ok ? 0 : 1)

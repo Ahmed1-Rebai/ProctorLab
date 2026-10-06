@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { screen } from 'electron'
-import type { MonitorState } from '../shared/ipc.js'
+import type { ApiResponse, MonitorState } from '../shared/ipc.js'
 import {
   CHECKED_BEFORE_START, EventOutbox, observationEvents,
   type CameraEventType, type ClientEventType, type Observation,
@@ -110,6 +110,13 @@ export class ExamMonitor {
     const evidenceId = attemptId && this.#outbox ? await this.#uploadPhoto(attemptId, photo, purpose) : undefined
     if (!evidenceId) throw new Error('The photo could not be uploaded. Check your internet connection and try again.')
     return evidenceId
+  }
+
+  /** The webcam's photo of the person at the computer, compared by the API with the selfie taken on the phone. */
+  async deskFace(photo: Uint8Array): Promise<ApiResponse> {
+    const attemptId = this.#attemptId
+    if (!attemptId) throw new Error('No check-in is running.')
+    return this.#api.sendPhoto(`/api/attempts/${attemptId}/checkin/desk-face`, 'photo', photo)
   }
 
   async #uploadPhoto(attemptId: string, photo: Uint8Array, purpose: 'EVENT' | 'SELFIE' | 'ID_CARD'): Promise<string | undefined> {
