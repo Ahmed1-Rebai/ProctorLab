@@ -2,7 +2,7 @@ import { CalendarClockIcon, ClockIcon, CopyIcon, ListChecksIcon, RadarIcon, Tras
 import { PageHeader } from '@/components/PageHeader'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { useDeleteSession, useSession } from '@/api/queries'
+import { useDeleteSession, useExam, useSession } from '@/api/queries'
 import { ConfirmDelete } from '@/components/exam/ConfirmDelete'
 import { formatDateTime, formatDuration, formatPoints, plural, SESSION_STATUS } from '@/components/format'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
@@ -20,6 +20,8 @@ export function SessionPage() {
   const navigate = useNavigate()
   const { data: session, error, isPending } = useSession(sessionId)
   const deleteSession = useDeleteSession(session?.examId ?? '')
+  // The pass mark is the exam's (as certificates use it).
+  const { data: exam } = useExam(session?.examId ?? '')
 
   if (isPending) return <Skeleton className="h-64 w-full" />
   if (error) {
@@ -88,7 +90,7 @@ export function SessionPage() {
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold">Candidates and results</h2>
-        <ResultsTable sessionId={session.id} live={session.status === 'OPEN'}
+        <ResultsTable sessionId={session.id} live={session.status === 'OPEN'} passingScore={exam?.result.passingScore ?? undefined}
           fileName={`results-${session.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`} />
       </section>
     </div>

@@ -1,4 +1,4 @@
-import { ArchiveIcon, ClockIcon, CodeXmlIcon, ListChecksIcon, PencilIcon, PlusIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react'
+import { ArchiveIcon, AwardIcon, ClockIcon, CodeXmlIcon, ListChecksIcon, PencilIcon, PlusIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -62,7 +62,7 @@ export function ExamEditorPage() {
         <Card>
           <CardContent>
             <ExamForm submitLabel="Save details" pending={updateExam.isPending} error={updateExam.error}
-              initial={{ title: exam.title, description: exam.description ?? '', durationMinutes: exam.durationMinutes, securityLevel: exam.securityLevel, checkIn: exam.checkIn }}
+              initial={{ title: exam.title, description: exam.description ?? '', durationMinutes: exam.durationMinutes, securityLevel: exam.securityLevel, checkIn: exam.checkIn, result: exam.result }}
               onCancel={() => { setEditing(null); updateExam.reset() }}
               onSubmit={(details) => updateExam.mutate(details, {
                 onSuccess: () => { toast.success('Details saved'); setEditing(null) },
@@ -79,9 +79,14 @@ export function ExamEditorPage() {
             <span className="inline-flex items-center gap-1.5"><ShieldCheckIcon className="size-4" /> {SECURITY_LEVELS[exam.securityLevel].label}</span>
             <span className="inline-flex items-center gap-1.5"><ListChecksIcon className="size-4" />
               {exam.items.length} {exam.items.length === 1 ? 'question' : 'questions'}, {formatPoints(exam.totalPoints)}</span>
+            {exam.result.passingScore != null && (
+              <span className="inline-flex items-center gap-1.5"><AwardIcon className="size-4" />
+                Pass at {exam.result.passingScore}%{exam.result.certificate ? ', with a certificate' : ''}</span>
+            )}
           </>}
           actions={<>
             <Button variant="outline" onClick={() => setEditing({ kind: 'details' })}><PencilIcon /> Edit details</Button>
+            <Button variant="outline" asChild><Link to={`/exams/${exam.id}/certificate`}><AwardIcon /> Certificate</Link></Button>
             {!exam.archived && (
               <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setRemoving(true)}>
                 <Trash2Icon /> Remove

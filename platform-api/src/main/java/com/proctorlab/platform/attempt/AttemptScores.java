@@ -18,8 +18,11 @@ public class AttemptScores {
 
 	private final JdbcClient jdbc;
 
-	AttemptScores(JdbcClient jdbc) {
+	private final org.springframework.context.ApplicationEventPublisher events;
+
+	AttemptScores(JdbcClient jdbc, org.springframework.context.ApplicationEventPublisher events) {
 		this.jdbc = jdbc;
+		this.events = events;
 	}
 
 	/** Sets the coding task's points; the score changes by the difference with the points awarded before. */
@@ -31,6 +34,7 @@ public class AttemptScores {
 				where id = :id and institution_id = :institution
 				""")
 			.param("points", points).param("id", attemptId).param("institution", institutionId).update();
+		events.publishEvent(new AttemptScored(attemptId, institutionId));
 	}
 
 }

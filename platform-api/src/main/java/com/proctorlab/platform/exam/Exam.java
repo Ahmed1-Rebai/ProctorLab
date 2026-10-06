@@ -59,7 +59,7 @@ public class Exam {
 
 	@JdbcTypeCode(SqlTypes.JSON)
 	@Column(name = "proctoring_config")
-	private ProctoringConfig proctoringConfig = new ProctoringConfig(null);
+	private ProctoringConfig proctoringConfig = new ProctoringConfig(null, null);
 
 	@Version
 	private Long version;
@@ -80,7 +80,16 @@ public class Exam {
 	}
 
 	void setCheckIn(CheckInPolicy policy) {
-		this.proctoringConfig = new ProctoringConfig(policy);
+		this.proctoringConfig = new ProctoringConfig(policy, proctoringConfig == null ? null : proctoringConfig.result());
+	}
+
+	void setResult(ResultPolicy policy) {
+		this.proctoringConfig = new ProctoringConfig(proctoringConfig == null ? null : proctoringConfig.checkIn(), policy);
+	}
+
+	/** The pass mark and whether passing candidates get a certificate (none, unless the teacher set them). */
+	public ResultPolicy getResult() {
+		return proctoringConfig == null ? ResultPolicy.NONE : proctoringConfig.resultOrNone();
 	}
 
 	/** How the exam's check-in ends (a proctor approves and the room is scanned, unless the teacher chose otherwise). */
@@ -135,6 +144,10 @@ public class Exam {
 
 	void touch(Instant now) {
 		updatedAt = now;
+	}
+
+	public String getInstitutionId() {
+		return institutionId;
 	}
 
 	public UUID getId() {

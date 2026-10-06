@@ -39,6 +39,8 @@ class SecurityConfig {
 				// The phone opens its check-in with the code or the QR link's secret, without signing in.
 				.requestMatchers(HttpMethod.POST, "/api/mobile-checkin/sessions").permitAll()
 				.requestMatchers("/api/mobile-checkin/**").hasAuthority(MOBILE_AUTHORITY)
+				// A certificate's verification page and PDF: public, for whoever the holder gives its ID to.
+				.requestMatchers(HttpMethod.GET, "/api/certificates/*", "/api/certificates/*/pdf").permitAll()
 				.requestMatchers("/api/client/**", "/api/attempts/**").access(withoutAny(MOBILE_AUTHORITY))
 				.anyRequest().access(withoutAny(SECURE_CLIENT_AUTHORITY, MOBILE_AUTHORITY)))
 			.oauth2ResourceServer(oauth2 -> oauth2.authenticationManagerResolver(bearerTokens.resolver()))

@@ -1,8 +1,8 @@
-import { DownloadIcon, RotateCcwIcon, UserMinusIcon } from 'lucide-react'
+import { AwardIcon, DownloadIcon, RotateCcwIcon, UserMinusIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { downloadGradebookCsv, useCandidateMutations, useGradebook, useRejudge, type GradebookRow } from '@/api/queries'
+import { downloadGradebookCsv, useCandidateMutations, useGradebook, useRejudge, useSessionCertificates, type GradebookRow } from '@/api/queries'
 import { ConfirmDelete } from '@/components/exam/ConfirmDelete'
 import { formatDateTime, formatPoints, plural } from '@/components/format'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
@@ -23,8 +23,15 @@ const STATUS: Record<GradebookRow['status'], { label: string; variant: 'default'
  * The gradebook: candidates, their status and score, and for a coding task the hidden tests they
  * passed. Refreshed every few seconds while the session is open or something is being graded.
  */
-export function ResultsTable({ sessionId, live, fileName }: { sessionId: string; live: boolean; fileName: string }) {
+export function ResultsTable({ sessionId, live, fileName, passingScore }: {
+  sessionId: string
+  live: boolean
+  fileName: string
+  /** The exam's pass mark, in percent: each final score then says whether it passed. */
+  passingScore?: number
+}) {
   const { data: gradebook, error, isPending } = useGradebook(sessionId, live)
+  const { data: certificates } = useSessionCertificates(sessionId)
   const rejudge = useRejudge(sessionId)
   const { remove } = useCandidateMutations(sessionId)
   const [downloading, setDownloading] = useState(false)
@@ -45,6 +52,10 @@ export function ResultsTable({ sessionId, live, fileName }: { sessionId: string;
 
   const rows = gradebook.rows
   const submitted = rows.filter((r) => r.status === 'SUBMITTED').length
+  const certificateOf = (attemptId: string | null | undefined) => certificates?.find((c) => c.attemptId === attemptId)
+  const passed = (row: GradebookRow) =>
+    passingScore !== undefined && Number(row.maxScore) > 0 && (Number(row.score) / Number(row.maxScore)) * 100 + 1e-9 >= passingScore
+  const passes = passingScore === undefined ? 0 : rows.filter((r) => r.status === 'SUBMITTED' && !(gradebook.coding && r.codingPoints === null) && passed(r)).length
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -52,6 +63,7 @@ export function ResultsTable({ sessionId, live, fileName }: { sessionId: string;
           {plural(rows.length, 'candidate')} · {submitted} submitted
           {gradebook.average !== null && gradebook.average !== undefined && <> · average {Number(gradebook.average)} / {formatPoints(rows[0]?.maxScore ?? 0)}</>}
           {gradebook.pending > 0 && ` · ${gradebook.pending} being graded`}
+          {passingScore !== undefined && ` · ${passes} passed (${passingScore}%)`}
         </p>
         <div className="flex gap-2">
           {gradebook.coding && (
@@ -107,7 +119,22 @@ export function ResultsTable({ sessionId, live, fileName }: { sessionId: string;
                   )}
                   <TableCell className="text-right tabular-nums">
                     {row.status !== 'SUBMITTED' && row.status !== 'TERMINATED' ? '—'
-                      : gradebook.coding && row.codingPoints === null ? 'Grading…' : `${Number(row.score)} / ${formatPoints(row.maxScore)}`}
+                      : gradebook.coding && row.codingPoints === null ? 'Grading…' : (
+                        <span className="inline-flex items-center justify-end gap-2">
+                          {passingScore !== undefined && row.status === 'SUBMITTED' && (
+                            <span className={passed(row) ? 'text-xs font-medium text-success' : 'text-xs text-muted-foreground'}>
+                              {passed(row) ? 'passed' : 'below the pass mark'}
+                            </span>
+                          )}
+                          {`${Number(row.score)} / ${formatPoints(row.maxScore)}`}
+                          {certificateOf(row.attemptId) && (
+                            <a href={certificateOf(row.attemptId)!.pdfUrl} target="_blank" rel="noreferrer" className="text-primary"
+                              title={`Certificate ${certificateOf(row.attemptId)!.code}`} aria-label={`Certificate of ${row.name ?? row.email}`}>
+                              <AwardIcon className="size-4" />
+                            </a>
+                          )}
+                        </span>
+                      )}
                   </TableCell>
                   <TableCell className="text-right">
                     {gradebook.coding && row.attemptId && (row.status === 'SUBMITTED' || row.status === 'TERMINATED') && (

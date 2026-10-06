@@ -37,6 +37,9 @@
 		<commons-compress.version>1.28.0</commons-compress.version>
 		<!-- Runs the check-in's face and room models (ONNX) in the API, on the CPU. -->
 		<onnxruntime.version>1.22.0</onnxruntime.version>
+		<!-- Certificates: the PDF, and the QR code that links to its verification page. -->
+		<pdfbox.version>3.0.7</pdfbox.version>
+		<zxing.version>3.5.3</zxing.version>
 	</properties>
 
 	<dependencyManagement>

@@ -8,6 +8,7 @@ export type ExamDetails = Schemas['ExamDetails']
 export type ExamRequest = Schemas['ExamRequest']
 export type SecurityLevel = ExamRequest['securityLevel']
 export type CheckInPolicy = Schemas['CheckInPolicy']
+export type ResultPolicy = Schemas['ResultPolicy']
 export type ItemView = Schemas['ItemView']
 export type ItemRequest = Schemas['ItemRequest']
 export type MultipleChoice = Schemas['MultipleChoice']
@@ -554,5 +555,120 @@ export function useRejudge(sessionId: string, attemptId?: string) {
       queryClient.invalidateQueries({ queryKey: gradingKeys.gradebook(sessionId) })
       if (attemptId) queryClient.invalidateQueries({ queryKey: gradingKeys.review(attemptId) })
     },
+  })
+}
+
+// ── Certificates ──
+
+export type CertificateTemplate = Schemas['CertificateTemplateView']
+export type CertificateField = Schemas['CertificateField']
+export type Placeholder = Schemas['CertificatePlaceholder']
+export type MyCertificate = Schemas['CertificateView']
+export type IssuedCertificate = Schemas['IssuedCertificate']
+
+const certificateKeys = {
+  template: (examId: string) => ['exams', examId, 'certificate-template'] as const,
+  background: (examId: string) => ['exams', examId, 'certificate-template', 'background'] as const,
+  mine: ['my', 'certificates'] as const,
+  session: (sessionId: string) => ['sessions', sessionId, 'certificates'] as const,
+}
+
+export function useCertificateTemplate(examId: string) {
+  return useQuery({
+    queryKey: certificateKeys.template(examId),
+    queryFn: async () => unwrap(await api.GET('/api/exams/{id}/certificate-template', { params: { path: { id: examId } } })),
+  })
+}
+
+/** The template's background as an image (an object URL), for the designer. */
+export function useCertificateBackground(examId: string, background: string | undefined) {
+  return useQuery({
+    queryKey: [...certificateKeys.background(examId), background],
+    enabled: background !== undefined,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, response } = await api.GET('/api/exams/{id}/certificate-template/background', {
+        params: { path: { id: examId } },
+        parseAs: 'blob',
+      })
+      if (!response.ok || !data) throw new Error(`The design could not be loaded (${response.status}).`)
+      return URL.createObjectURL(data as Blob)
+    },
+  })
+}
+
+export function useSaveCertificateTemplate(examId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (fields: CertificateField[]) =>
+      unwrap(await api.PUT('/api/exams/{id}/certificate-template', { params: { path: { id: examId } }, body: { fields } })),
+    onSuccess: (template) => queryClient.setQueryData(certificateKeys.template(examId), template),
+  })
+}
+
+export function useUploadCertificateBackground(examId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (file: File) =>
+      unwrap(await api.POST('/api/exams/{id}/certificate-template/background', {
+        params: { path: { id: examId } },
+        // The generated type describes the file as a string; the real value is the File itself.
+        body: { file: file as unknown as string },
+        bodySerializer: () => {
+          const form = new FormData()
+          form.append('file', file)
+          return form
+        },
+      })),
+    onSuccess: (template) => {
+      queryClient.setQueryData(certificateKeys.template(examId), template)
+      void queryClient.invalidateQueries({ queryKey: certificateKeys.background(examId) })
+    },
+  })
+}
+
+export function useUseBuiltInDesign(examId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () =>
+      unwrap(await api.DELETE('/api/exams/{id}/certificate-template/background', { params: { path: { id: examId } } })),
+    onSuccess: (template) => {
+      queryClient.setQueryData(certificateKeys.template(examId), template)
+      void queryClient.invalidateQueries({ queryKey: certificateKeys.background(examId) })
+    },
+  })
+}
+
+/** Opens the certificate with sample values (as the saved template draws it) in a new tab. */
+export async function openCertificatePreview(examId: string) {
+  // Opened first, from the click, so that pop-up blockers allow it; the PDF arrives in it.
+  const tab = window.open('', '_blank')
+  const { data, response } = await api.GET('/api/exams/{id}/certificate-template/preview', {
+    params: { path: { id: examId } },
+    parseAs: 'blob',
+  })
+  if (!response.ok || !data) {
+    tab?.close()
+    throw new Error(`The preview failed (${response.status}).`)
+  }
+  const url = URL.createObjectURL(data as Blob)
+  if (tab) tab.location.href = url
+  else window.open(url, '_blank')
+}
+
+/** The signed-in candidate's certificates ({@code watch}: a score is still being graded, so one may come). */
+export function useMyCertificates(watch = false) {
+  return useQuery({
+    queryKey: certificateKeys.mine,
+    queryFn: async () => unwrap(await api.GET('/api/my/certificates')),
+    refetchInterval: watch ? 5000 : false,
+  })
+}
+
+/** The certificates issued in a session (by attempt). */
+export function useSessionCertificates(sessionId: string) {
+  return useQuery({
+    queryKey: certificateKeys.session(sessionId),
+    queryFn: async () => unwrap(await api.GET('/api/sessions/{id}/certificates', { params: { path: { id: sessionId } } })),
   })
 }

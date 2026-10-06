@@ -59,6 +59,12 @@ page photos from `platform-api/src/test/resources/verification` as its camera (s
 that must be refused), checks the desk face and completes the check-in: exits 0 when the exam started by itself. Read the
 screenshots. Needs the stack with `phone-https`; remove the "E2E check" exams afterwards.
 
+## Certificates end to end
+
+`node .claude/skills/proctorlab-verify/scripts/certificate-e2e.mjs /tmp/cert`: teacher1 sets a pass mark and a certificate,
+student1 passes in the browser (API), the certificate is issued, downloaded and checked on its public page; screenshots of the
+designer, the student's home, the verification page and the PDF (pdftoppm). Remove the "E2E check" exams afterwards.
+
 ## UI changes
 
 Look at them: `node .claude/skills/proctorlab-ui/scripts/screens.mjs /tmp/shots teacher1 / /exams` writes light and dark screenshots at

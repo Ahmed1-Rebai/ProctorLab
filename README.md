@@ -444,6 +444,43 @@ stops every process the candidate's code started before it prints the reports, w
 output of the candidate's code cannot pass for a report. A candidate who changes the report files from inside their own
 code is not prevented (the review screen shows their code against the starter, and the teacher decides).
 
+## Certificates
+
+A teacher can give an exam a **passing score** (a percentage of its points) and choose to **give a certificate** to the
+candidates who reach it (exam details). Results then say who passed. When a candidate's score is final (submitted, and
+their coding task graded), and reaches the passing score, ProctorLab issues the certificate: a PDF with a unique ID
+(`PL-7K3M-Q9XD-2F8A-H4TN`), rendered once and kept as issued, and emails the candidate. They find it on their home page
+(download, copy the link). Lowering the passing score later issues the certificates now earned; an issued certificate is
+never taken back by a later change.
+
+**The design** (exam page, **Certificate**): the built-in ProctorLab design, or the teacher's own, made in Canva,
+PowerPoint or Word and uploaded as PNG, JPEG or PDF (a PDF page stays vector). On it, the teacher places fields: drag to
+move, drag the right edge to widen, arrow keys to nudge; font (Lato, Spectral or Great Vibes for names), size, bold,
+colour, alignment, letter spacing; and a QR code to the verification page. A field's text may hold placeholders, replaced
+when the certificate is issued:
+
+| Placeholder | | Placeholder | |
+|---|---|---|---|
+| `{{candidateName}}` (or `{{studentName}}`) | the candidate's name | `{{examDate}}` | the day of the exam |
+| `{{candidateEmail}}` | their email | `{{date}}` | the day of issue |
+| `{{examTitle}}`, `{{sessionTitle}}` | the exam, the session | `{{duration}}` | the time allowed |
+| `{{score}}` | the score in percent | `{{certificateId}}` | the certificate's ID |
+| `{{points}}` | points out of the maximum | `{{verifyUrl}}` | its verification link |
+| `{{passingScore}}` | the pass mark | `{{teacherName}}`, `{{institution}}` | the exam's author, the institution |
+
+**Preview PDF** renders the certificate with sample values exactly as the server will (Apache PDFBox; the editor uses the
+same fonts and line metrics, so what is placed is what is printed).
+
+**Verification**, as with professional certifications: the QR code and the link open `/verify/<ID>`, a public page (no
+sign-in) that reads ProctorLab's own record: who, which exam, issued by which institution and teacher, when, the score. An
+edited PDF cannot change it. The ID is 80 random bits: only those the holder gives it to can look it up.
+
+Tested by `CertificateApiTests` (passing and not, the pass mark changed afterwards, templates, uploads, access) and end to
+end: `node .claude/skills/proctorlab-verify/scripts/certificate-e2e.mjs /tmp/cert` (a student passes in the browser; the
+certificate, its PDF and its page; screenshots).
+
+Limits: names in scripts the fonts lack (Arabic, Chinese…) print as "?" for now; a certificate cannot yet be revoked by hand.
+
 ## Security, scale and monitoring
 
 - **Cheat test matrix**: every attempt of [Features, section 5](docs/features.html#matrix) was run, live or by tests, with the result and the

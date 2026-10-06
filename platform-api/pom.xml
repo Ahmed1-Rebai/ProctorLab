@@ -99,6 +99,17 @@
 			<artifactId>onnxruntime</artifactId>
 			<version>${onnxruntime.version}</version>
 		</dependency>
+		<!-- Certificates: PDFs drawn on the teacher's template, with a QR code to their verification page (certificate module). -->
+		<dependency>
+			<groupId>org.apache.pdfbox</groupId>
+			<artifactId>pdfbox</artifactId>
+			<version>${pdfbox.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>com.google.zxing</groupId>
+			<artifactId>core</artifactId>
+			<version>${zxing.version}</version>
+		</dependency>
 		<!-- Reads the tar archives of candidates' workspaces for the review screen. -->
 		<dependency>
 			<groupId>org.apache.commons</groupId>

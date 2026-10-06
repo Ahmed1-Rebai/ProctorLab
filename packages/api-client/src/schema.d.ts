@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exams/{id}/certificate-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["template"];
+        put: operations["saveTemplate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/environments/{id}": {
         parameters: {
             query?: never;
@@ -319,6 +335,22 @@ export interface paths {
         put?: never;
         post: operations["uploadImage"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exams/{id}/certificate-template/background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["background"];
+        put?: never;
+        post: operations["uploadBackground"];
+        delete: operations["removeBackground"];
         options?: never;
         head?: never;
         patch?: never;
@@ -772,6 +804,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sessions/{id}/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forSession_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/my/sessions": {
         parameters: {
             query?: never;
@@ -780,6 +828,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["mySessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/my/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -836,6 +900,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exams/{id}/certificate-template/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/environments/{id}/builds/{buildId}": {
         parameters: {
             query?: never;
@@ -876,6 +956,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["session"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/certificates/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["verify"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/certificates/{code}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["download"];
         put?: never;
         post?: never;
         delete?: never;
@@ -964,6 +1076,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attempts/{id}/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forAttempt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{id}/candidates/{email}": {
         parameters: {
             query?: never;
@@ -997,6 +1125,12 @@ export interface components {
             /** @enum {string} */
             securityLevel: "BROWSER" | "SECURE_CLIENT";
             checkIn?: components["schemas"]["CheckInPolicy"];
+            result?: components["schemas"]["ResultPolicy"];
+        };
+        ResultPolicy: {
+            /** Format: int32 */
+            passingScore: number | null;
+            certificate: boolean;
         };
         Coding: Omit<components["schemas"]["ItemContent"], "type"> & {
             prompt: string;
@@ -1035,6 +1169,7 @@ export interface components {
             updatedAt: string;
             archived: boolean;
             checkIn: components["schemas"]["CheckInPolicy"];
+            result: components["schemas"]["ResultPolicy"];
         };
         ItemContent: {
             type: string;
@@ -1068,6 +1203,46 @@ export interface components {
         ItemRequest: {
             points: number;
             content: components["schemas"]["Coding"] | components["schemas"]["MultipleChoice"];
+        };
+        CertificateField: {
+            id: string;
+            /** @enum {string} */
+            type: "TEXT" | "QR";
+            text?: string | null;
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+            /** Format: double */
+            width: number;
+            /** Format: double */
+            fontSize: number;
+            /** @enum {string} */
+            font: "SANS" | "SERIF" | "SCRIPT";
+            bold: boolean;
+            color: string;
+            /** @enum {string} */
+            align: "LEFT" | "CENTER" | "RIGHT";
+            /** Format: double */
+            letterSpacing: number;
+        };
+        CertificateTemplateRequest: {
+            fields: components["schemas"]["CertificateField"][];
+        };
+        CertificatePlaceholder: {
+            key: string;
+            label: string;
+            sample: string;
+        };
+        CertificateTemplateView: {
+            background: string;
+            /** Format: double */
+            pageWidth: number;
+            /** Format: double */
+            pageHeight: number;
+            fields: components["schemas"]["CertificateField"][];
+            placeholders: components["schemas"]["CertificatePlaceholder"][];
+            saved: boolean;
         };
         EnvironmentRequest: {
             name: string;
@@ -1645,6 +1820,15 @@ export interface components {
             decidedBy: "PROCTOR" | "AUTOMATIC";
             progress: components["schemas"]["Progress"];
         };
+        IssuedCertificate: {
+            /** Format: uuid */
+            attemptId: string;
+            code: string;
+            /** Format: date-time */
+            issuedAt: string;
+            percent: number;
+            pdfUrl: string;
+        };
         MySession: {
             /** Format: uuid */
             sessionId: string;
@@ -1671,6 +1855,20 @@ export interface components {
             score: number | null;
             maxScore: number;
             gradingPending: boolean;
+        };
+        CertificateView: {
+            code: string;
+            /** Format: uuid */
+            attemptId: string;
+            examTitle: string;
+            candidateName: string;
+            /** Format: date-time */
+            issuedAt: string;
+            percent: number;
+            /** Format: int32 */
+            passingScore: number;
+            pdfUrl: string;
+            verifyUrl: string;
         };
         Me: {
             id: string;
@@ -1754,6 +1952,19 @@ export interface components {
             candidateName: string;
             candidateEmail: string;
             blockedApps: string[];
+        };
+        Verification: {
+            code: string;
+            candidateName: string;
+            examTitle: string;
+            institution: string;
+            teacherName: string | null;
+            /** Format: date-time */
+            issuedAt: string;
+            percent: number;
+            /** Format: int32 */
+            passingScore: number;
+            pdfUrl: string;
         };
         RunDetails: {
             run: components["schemas"]["RunView"];
@@ -1934,6 +2145,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CertificateTemplateView"];
+                };
+            };
+        };
+    };
+    saveTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificateTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CertificateTemplateView"];
+                };
             };
         };
     };
@@ -2476,6 +2735,79 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ImageView"];
+                };
+            };
+        };
+    };
+    background: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    uploadBackground: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CertificateTemplateView"];
+                };
+            };
+        };
+    };
+    removeBackground: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CertificateTemplateView"];
                 };
             };
         };
@@ -3317,6 +3649,28 @@ export interface operations {
             };
         };
     };
+    forSession_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IssuedCertificate"][];
+                };
+            };
+        };
+    };
     mySessions: {
         parameters: {
             query?: never;
@@ -3333,6 +3687,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MySession"][];
+                };
+            };
+        };
+    };
+    mine_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CertificateView"][];
                 };
             };
         };
@@ -3400,6 +3774,28 @@ export interface operations {
             };
         };
     };
+    preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     build_1: {
         parameters: {
             query?: never;
@@ -3459,6 +3855,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ClientSession"];
+                };
+            };
+        };
+    };
+    verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Verification"];
+                };
+            };
+        };
+    };
+    download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
         };
@@ -3571,6 +4011,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Progress"];
+                };
+            };
+        };
+    };
+    forAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CertificateView"];
                 };
             };
         };

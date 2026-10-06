@@ -24,10 +24,17 @@ const queryClient = new QueryClient({
 
 // The check-in on a candidate's phone: no Keycloak sign-in, the code shown on the computer is the key.
 const CheckInApp = lazy(() => import('./checkin/CheckInApp').then((m) => ({ default: m.CheckInApp })))
+const VerifyApp = lazy(() => import('./verify/VerifyApp').then((m) => ({ default: m.VerifyApp })))
+// A certificate's public page: no sign-in either.
+const verify = window.location.pathname === '/verify' || window.location.pathname.startsWith('/verify/')
 const phoneCheckIn = window.location.pathname === '/checkin' || window.location.pathname.startsWith('/checkin/')
 
 createRoot(document.getElementById('root')!).render(
-  phoneCheckIn ? (
+  verify ? (
+    <StrictMode>
+      <Suspense><VerifyApp /></Suspense>
+    </StrictMode>
+  ) : phoneCheckIn ? (
     <StrictMode>
       <Suspense><CheckInApp /></Suspense>
       <Toaster richColors position="top-center" />

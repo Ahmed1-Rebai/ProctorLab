@@ -13,7 +13,11 @@ const sessions = `select id from exam_sessions where exam_id in (${exams})`
 const attempts = `select id from attempts where session_id in (${sessions})`
 
 // The workspace archives, before their rows go.
-const keys = psql(`select snapshot_key from workspaces where attempt_id in (${attempts}) and snapshot_key is not null`).split('\n').filter(Boolean)
+// (and the evidence photos, the certificates' PDFs and uploaded designs: their rows go with the attempts and exams).
+const keys = psql(`select snapshot_key from workspaces where attempt_id in (${attempts}) and snapshot_key is not null
+  union all select object_key from evidence where attempt_id in (${attempts})
+  union all select pdf_key from certificates where attempt_id in (${attempts})
+  union all select background_key from certificate_templates where exam_id in (${exams}) and background_key is not null`).split('\n').filter(Boolean)
 if (keys.length) {
   const s3 = new S3Client({ endpoint: process.env.S3 ?? 'http://localhost:9000', region: 'us-east-1', forcePathStyle: true, credentials: { accessKeyId: 'proctorlab', secretAccessKey: 'proctorlab-secret' } })
   for (let i = 0; i < keys.length; i += 500) {

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import type { CheckInPolicy, ExamRequest, SecurityLevel } from '@/api/queries'
+import type { CheckInPolicy, ExamRequest, ResultPolicy, SecurityLevel } from '@/api/queries'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { SECURITY_LEVELS } from '@/components/format'
 import { Button } from '@proctorlab/ui/components/button'
@@ -12,7 +12,10 @@ import { Textarea } from '@proctorlab/ui/components/textarea'
 
 /** A new exam: a proctor approves each check-in, and the room is photographed (as the API does by default). */
 const DEFAULT_CHECK_IN: CheckInPolicy = { approval: 'PROCTOR', roomScan: true }
-const EMPTY: ExamRequest = { title: '', description: '', durationMinutes: 60, securityLevel: 'BROWSER', checkIn: DEFAULT_CHECK_IN }
+const EMPTY: ExamRequest = {
+  title: '', description: '', durationMinutes: 60, securityLevel: 'BROWSER', checkIn: DEFAULT_CHECK_IN,
+  result: { passingScore: null, certificate: false },
+}
 
 const APPROVALS: { value: CheckInPolicy['approval']; label: string; hint: string }[] = [
   { value: 'PROCTOR', label: 'A proctor approves every check-in', hint: 'The exam starts when a proctor has looked at the photos and the checks.' },
@@ -74,6 +77,7 @@ export function ExamForm({ initial = EMPTY, submitLabel, pending, error, onSubmi
           <p className="text-xs text-muted-foreground">{SECURITY_LEVELS[exam.securityLevel].hint}</p>
         </div>
       </div>
+      <ResultFields value={exam.result ?? { passingScore: null, certificate: false }} onChange={(result) => set('result', result)} />
       {exam.securityLevel === 'SECURE_CLIENT' && (
         <CheckInFields value={exam.checkIn ?? DEFAULT_CHECK_IN} onChange={(checkIn) => set('checkIn', checkIn)} />
       )}
@@ -118,6 +122,40 @@ function CheckInFields({ value, onChange }: { value: CheckInPolicy; onChange: (v
           </span>
         </span>
       </Label>
+    </fieldset>
+  )
+}
+
+/** The pass mark, and whether candidates who reach it receive a certificate. */
+function ResultFields({ value, onChange }: { value: ResultPolicy; onChange: (value: ResultPolicy) => void }) {
+  return (
+    <fieldset className="space-y-4 rounded-xl border p-4">
+      <legend className="px-1 text-sm font-medium">Passing score and certificate</legend>
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="passing-score">Passing score</Label>
+          <div className="flex items-center gap-2">
+            <Input id="passing-score" type="number" min={1} max={100} className="w-24" placeholder="None"
+              value={value.passingScore ?? ''} aria-describedby="passing-score-hint"
+              onChange={(e) => {
+                const score = e.target.value === '' ? null : Math.min(100, Math.max(1, Math.round(Number(e.target.value))))
+                onChange({ passingScore: score, certificate: score === null ? false : value.certificate })
+              }} />
+            <span className="text-sm text-muted-foreground">% of the points</span>
+          </div>
+        </div>
+        <Label htmlFor="certificate" className="flex items-start gap-3 pb-2 font-normal">
+          <Checkbox id="certificate" checked={value.certificate} disabled={value.passingScore == null}
+            onCheckedChange={(checked) => onChange({ ...value, certificate: checked === true })} className="mt-0.5" />
+          <span className="space-y-0.5">
+            <span className="block font-medium">Give a certificate to candidates who pass</span>
+            <span className="block text-xs text-muted-foreground">A PDF with their name and score, and a link anyone can use to check it.</span>
+          </span>
+        </Label>
+      </div>
+      <p id="passing-score-hint" className="text-xs text-muted-foreground">
+        Results then show who passed. Leave it empty for no pass mark.
+      </p>
     </fieldset>
   )
 }

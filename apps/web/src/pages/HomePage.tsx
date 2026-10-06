@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useEnvironments, useExams, useMe } from '@/api/queries'
 import { isStaff } from '@/app/roles'
 import { PageHeader } from '@/components/PageHeader'
+import { MyCertificates } from '@/components/attempt/MyCertificates'
 import { MyExams } from '@/components/attempt/MyExams'
 import { BuildStatus } from '@/components/environment/BuildStatus'
 import { formatDateTime, formatDuration, plural } from '@/components/format'
@@ -26,6 +27,7 @@ export function HomePage() {
       <div className="space-y-8">
         <PageHeader title={`${greeting()}, ${firstName}`}
           description="The exams you are invited to. Open one when its session starts; your answers save as you go." />
+        <MyCertificates />
         <MyExams />
       </div>
     )

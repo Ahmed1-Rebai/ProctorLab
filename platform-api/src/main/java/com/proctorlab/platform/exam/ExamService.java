@@ -36,8 +36,11 @@ public class ExamService {
 
 	private final JdbcClient jdbc;
 
+	private final org.springframework.context.ApplicationEventPublisher events;
+
 	ExamService(ExamRepository exams, ExamSessionRepository sessions, Clock clock, EnvironmentCatalog environments, ExamImages images,
-			JdbcClient jdbc) {
+			JdbcClient jdbc, org.springframework.context.ApplicationEventPublisher events) {
+		this.events = events;
 		this.exams = exams;
 		this.sessions = sessions;
 		this.clock = clock;
@@ -69,6 +72,9 @@ public class ExamService {
 		if (request.checkIn() != null) {
 			exam.setCheckIn(request.checkIn());
 		}
+		if (request.result() != null) {
+			exam.setResult(request.result());
+		}
 		return ExamDetails.of(exams.save(exam));
 	}
 
@@ -77,6 +83,11 @@ public class ExamService {
 		exam.update(request.title(), request.description(), request.durationMinutes(), request.securityLevel(), now());
 		if (request.checkIn() != null) {
 			exam.setCheckIn(request.checkIn());
+		}
+		if (request.result() != null && !request.result().equals(exam.getResult())) {
+			exam.setResult(request.result());
+			// Candidates who now pass get their certificate.
+			events.publishEvent(new ExamResultChanged(exam.getId(), exam.getInstitutionId()));
 		}
 		return ExamDetails.of(exam);
 	}

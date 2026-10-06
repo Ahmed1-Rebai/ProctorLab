@@ -3,6 +3,7 @@ import { useAuth } from 'react-oidc-context'
 import { Layout } from '@/app/Layout'
 import { RequireProctor, RequireStaff } from '@/app/roles'
 import { AttemptPage } from '@/pages/AttemptPage'
+import { CertificateDesignerPage } from '@/pages/CertificateDesignerPage'
 import { ExamEditorPage } from '@/pages/ExamEditorPage'
 import { ExamsPage } from '@/pages/ExamsPage'
 import { HomePage } from '@/pages/HomePage'
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="exams" element={<RequireStaff><ExamsPage /></RequireStaff>} />
           <Route path="exams/new" element={<RequireStaff><NewExamPage /></RequireStaff>} />
           <Route path="exams/:examId" element={<RequireStaff><ExamEditorPage /></RequireStaff>} />
+          <Route path="exams/:examId/certificate" element={<RequireStaff><CertificateDesignerPage /></RequireStaff>} />
           <Route path="environments" element={<RequireStaff><EnvironmentsPage /></RequireStaff>} />
           <Route path="environments/:environmentId" element={<RequireStaff><EnvironmentPage /></RequireStaff>} />
           <Route path="sessions/:sessionId" element={<RequireStaff><SessionPage /></RequireStaff>} />

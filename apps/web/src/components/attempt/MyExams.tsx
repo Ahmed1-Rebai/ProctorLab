@@ -1,6 +1,6 @@
-import { ArrowRightIcon, CheckCircle2Icon } from 'lucide-react'
+import { ArrowRightIcon, AwardIcon, CheckCircle2Icon } from 'lucide-react'
 import { Link } from 'react-router'
-import { useMySessions, type MySession } from '@/api/queries'
+import { useMyCertificates, useMySessions, type MyCertificate, type MySession } from '@/api/queries'
 import { formatDateTime, formatDuration, formatPoints, plural } from '@/components/format'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { Badge } from '@proctorlab/ui/components/badge'
@@ -9,7 +9,7 @@ import { Skeleton } from '@proctorlab/ui/components/skeleton'
 import { OpenInSecureClient } from './OpenInSecureClient'
 import { StartExamDialog } from './StartExamDialog'
 
-function Action({ session }: { session: MySession }) {
+function Action({ session, certificate }: { session: MySession; certificate: MyCertificate | undefined }) {
   const score = session.gradingPending || session.score === null
     ? 'being graded…'
     : `${Number(session.score)} / ${formatPoints(session.maxScore)}`
@@ -18,9 +18,14 @@ function Action({ session }: { session: MySession }) {
   }
   if (session.attemptStatus === 'SUBMITTED') {
     return (
-      <div className="flex items-center gap-2 text-sm">
-        <CheckCircle2Icon className="size-4 text-success" />
-        Submitted · <span className="font-medium tabular-nums">{score}</span>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <span className="flex items-center gap-2">
+          <CheckCircle2Icon className="size-4 text-success" />
+          Submitted · <span className="font-medium tabular-nums">{score}</span>
+        </span>
+        {certificate && (
+          <Button asChild size="sm"><a href={certificate.pdfUrl}><AwardIcon /> Certificate</a></Button>
+        )}
       </div>
     )
   }
@@ -37,6 +42,7 @@ function Action({ session }: { session: MySession }) {
 /** The exam sessions the signed-in person is invited to. */
 export function MyExams() {
   const { data: sessions, error, isPending } = useMySessions()
+  const { data: certificates } = useMyCertificates(sessions?.some((s) => s.gradingPending))
   if (isPending) return <Skeleton className="h-24 w-full" />
   if (error) return <ProblemMessage error={error} />
   if (sessions.length === 0) {
@@ -58,7 +64,7 @@ export function MyExams() {
               {session.securityLevel === 'SECURE_CLIENT' && ' · Secure Client'}
             </p>
           </div>
-          <Action session={session} />
+          <Action session={session} certificate={certificates?.find((c) => c.attemptId === session.attemptId)} />
         </li>
       ))}
     </ul>
