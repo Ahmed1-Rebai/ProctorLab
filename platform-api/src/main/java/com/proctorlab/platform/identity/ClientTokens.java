@@ -40,6 +40,15 @@ public class ClientTokens {
 
 	public static final String SESSION_CLAIM = "sid";
 
+	/** In a phone's check-in token: the attempt whose check-in it may do (and nothing else). */
+	public static final String ATTEMPT_CLAIM = "att";
+
+	/** {@code client} of a Secure Client token. */
+	public static final String SECURE = "secure";
+
+	/** {@code client} of a phone's check-in token. */
+	public static final String MOBILE = "mobile";
+
 	private final JwtEncoder encoder;
 
 	private final NimbusJwtDecoder decoder;
@@ -57,13 +66,18 @@ public class ClientTokens {
 	}
 
 	public Jwt issue(String subject, Map<String, Object> claims, Instant expiresAt) {
+		return issue(subject, claims, expiresAt, SECURE);
+	}
+
+	/** A token for {@code client} ({@link #SECURE} or {@link #MOBILE}), which decides the endpoints it opens. */
+	public Jwt issue(String subject, Map<String, Object> claims, Instant expiresAt, String client) {
 		JwtClaimsSet claimsSet = JwtClaimsSet.builder()
 			.issuer(ISSUER)
 			.subject(subject)
 			.issuedAt(clock.instant())
 			.expiresAt(expiresAt)
 			.claims(all -> all.putAll(claims))
-			.claim(CLIENT_CLAIM, "secure")
+			.claim(CLIENT_CLAIM, client)
 			.build();
 		return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claimsSet));
 	}

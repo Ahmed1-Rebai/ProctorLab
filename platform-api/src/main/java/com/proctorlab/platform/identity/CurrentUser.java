@@ -27,7 +27,16 @@ public final class CurrentUser {
 
 	/** True when the request comes from the ProctorLab Secure Client (a client token). */
 	public static boolean isSecureClient() {
-		return "secure".equals(token().getClaimAsString(ClientTokens.CLIENT_CLAIM));
+		return ClientTokens.SECURE.equals(token().getClaimAsString(ClientTokens.CLIENT_CLAIM));
+	}
+
+	/** The attempt whose check-in a phone's token may do; empty for every other token. */
+	public static java.util.Optional<java.util.UUID> mobileAttemptId() {
+		if (!ClientTokens.MOBILE.equals(token().getClaimAsString(ClientTokens.CLIENT_CLAIM))) {
+			return java.util.Optional.empty();
+		}
+		String attempt = token().getClaimAsString(ClientTokens.ATTEMPT_CLAIM);
+		return attempt == null ? java.util.Optional.empty() : java.util.Optional.of(java.util.UUID.fromString(attempt));
 	}
 
 	/** The session a Secure Client token was issued for; empty for Keycloak tokens. */

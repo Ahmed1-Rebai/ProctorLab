@@ -26,7 +26,9 @@ public final class ExamApi {
 			@NotBlank @Size(max = 200) String title,
 			@Size(max = 5000) @Nullable String description,
 			@Min(1) @Max(600) int durationMinutes,
-			@NotNull SecurityLevel securityLevel) {
+			@NotNull SecurityLevel securityLevel,
+			/** Secure Client exams: how the check-in ends; when absent, unchanged (a new exam: a proctor approves, the room is scanned). */
+			@Nullable @Valid CheckInPolicy checkIn) {
 	}
 
 	public record ItemRequest(
@@ -64,12 +66,12 @@ public final class ExamApi {
 
 	public record ExamDetails(UUID id, String title, @Nullable String description, int durationMinutes,
 			SecurityLevel securityLevel, BigDecimal totalPoints, List<ItemView> items, Instant createdAt,
-			Instant updatedAt, boolean archived) {
+			Instant updatedAt, boolean archived, CheckInPolicy checkIn) {
 
 		static ExamDetails of(Exam exam) {
 			return new ExamDetails(exam.getId(), exam.getTitle(), exam.getDescription(), exam.getDurationMinutes(),
 					exam.getSecurityLevel(), exam.totalPoints(), exam.getItems().stream().map(ItemView::of).toList(),
-					exam.getCreatedAt(), exam.getUpdatedAt(), exam.isArchived());
+					exam.getCreatedAt(), exam.getUpdatedAt(), exam.isArchived(), exam.getCheckIn());
 		}
 
 	}

@@ -173,6 +173,9 @@ public class ProctoringService {
 	 */
 	public EvidenceUpload evidenceUpload(UUID attemptId, EvidenceUploadRequest request) {
 		MonitoredAttempt attempt = attempts.runningSecureClientAttempt(attemptId);
+		if (request.purpose() != null && !request.purpose().uploadable()) {
+			throw ProblemException.badRequest("Not uploadable", "Photos of the phone check-in are sent through the check-in itself.");
+		}
 		Monitor monitor = monitor(attempt.id())
 			.orElseThrow(() -> ProblemException.conflict("Monitoring not started", "Start monitoring before sending photos."));
 		Integer uploaded = jdbc.sql("select count(*) from evidence where attempt_id = :attempt")

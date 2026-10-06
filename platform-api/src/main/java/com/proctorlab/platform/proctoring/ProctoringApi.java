@@ -55,7 +55,20 @@ public final class ProctoringApi {
 		/** The candidate's face, taken at check-in. */
 		SELFIE,
 		/** The candidate's student ID, taken at check-in. */
-		ID_CARD
+		ID_CARD,
+		/** The check-in on the phone (sent through the API, not uploaded by the Secure Client): the turned-head frames. */
+		LIVENESS,
+		/** The identity document photographed on the phone. */
+		DOCUMENT,
+		/** One side of the room, or the desk. */
+		ROOM,
+		/** The person at the computer, compared with the phone's selfie. */
+		DESK_FACE;
+
+		/** What the Secure Client may upload itself; the rest only comes through the check-in endpoints. */
+		boolean uploadable() {
+			return this == EVENT || this == SELFIE || this == ID_CARD;
+		}
 	}
 
 	/** The Secure Client asks where to upload a photo: a JPEG of this many bytes. */

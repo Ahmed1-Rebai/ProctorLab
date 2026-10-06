@@ -16,14 +16,17 @@ import org.springframework.security.web.access.intercept.RequestAuthorizationCon
 
 /**
  * The API is a stateless OAuth2 resource server accepting two kinds of bearer tokens: Keycloak
- * tokens (people using the web app) and Secure Client tokens issued by the API itself. Secure
- * Client tokens only open the exam-taking endpoints.
+ * tokens (people using the web app) and tokens issued by the API itself: the Secure Client's, which only open
+ * the exam-taking endpoints, and a phone's check-in token, which only opens /api/mobile-checkin/**.
  */
 @Configuration
 @EnableMethodSecurity
 class SecurityConfig {
 
 	static final String SECURE_CLIENT_AUTHORITY = "CLIENT_secure";
+
+	/** A phone doing a candidate's check-in: it only reaches /api/mobile-checkin/**. */
+	static final String MOBILE_AUTHORITY = "CLIENT_mobile";
 
 	@Bean
 	SecurityFilterChain apiSecurity(HttpSecurity http, BearerTokens bearerTokens) throws Exception {
@@ -33,20 +36,27 @@ class SecurityConfig {
 				// WebSocket handshakes carry no header: the token is checked on the STOMP CONNECT frame.
 				.requestMatchers("/ws", "/ws/**").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/client/tokens").permitAll()
-				.requestMatchers("/api/client/**", "/api/attempts/**").authenticated()
-				.anyRequest().access(signedInWithoutSecureClientToken()))
+				// The phone opens its check-in with the code or the QR link's secret, without signing in.
+				.requestMatchers(HttpMethod.POST, "/api/mobile-checkin/sessions").permitAll()
+				.requestMatchers("/api/mobile-checkin/**").hasAuthority(MOBILE_AUTHORITY)
+				.requestMatchers("/api/client/**", "/api/attempts/**").access(withoutAny(MOBILE_AUTHORITY))
+				.anyRequest().access(withoutAny(SECURE_CLIENT_AUTHORITY, MOBILE_AUTHORITY)))
 			.oauth2ResourceServer(oauth2 -> oauth2.authenticationManagerResolver(bearerTokens.resolver()))
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.csrf(AbstractHttpConfigurer::disable);
 		return http.build();
 	}
 
-	/** Everything outside the exam endpoints needs a signed-in person, and not a Secure Client token. */
-	private static AuthorizationManager<RequestAuthorizationContext> signedInWithoutSecureClientToken() {
+	/**
+	 * Signed in, with none of these client authorities: the exam endpoints refuse a phone's token, and everything outside them
+	 * also refuses a Secure Client token.
+	 */
+	private static AuthorizationManager<RequestAuthorizationContext> withoutAny(String... refused) {
+		java.util.Set<String> forbidden = java.util.Set.of(refused);
 		return (authentication, context) -> {
 			Authentication auth = authentication.get();
 			boolean allowed = auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)
-					&& auth.getAuthorities().stream().noneMatch(a -> SECURE_CLIENT_AUTHORITY.equals(a.getAuthority()));
+					&& auth.getAuthorities().stream().noneMatch(a -> forbidden.contains(a.getAuthority()));
 			return new AuthorizationDecision(allowed);
 		};
 	}

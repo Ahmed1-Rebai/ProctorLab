@@ -88,7 +88,7 @@ public class ExamSessionService {
 						.map(fresh -> new ExamSnapshot.Item(item.id(), item.position(), item.points(),
 								new Coding(coding.prompt(), coding.environmentId(), coding.image(), fresh.hiddenTests(), fresh.solution(), coding.imageId())))
 						.orElse(item);
-				}).toList());
+				}).toList(), current.checkIn());
 		session.replaceExam(refreshed);
 		// Written now: the grading module reads the snapshot with plain SQL, in this transaction.
 		sessions.flush();
@@ -107,6 +107,12 @@ public class ExamSessionService {
 	@Transactional(readOnly = true)
 	public SessionDetails details(UUID sessionId) {
 		return SessionDetails.of(find(sessionId), clock.instant());
+	}
+
+	/** How the check-in of a session's candidates ends (from the exam as it was when the session was scheduled). */
+	@Transactional(readOnly = true)
+	public CheckInPolicy checkInPolicy(UUID sessionId) {
+		return find(sessionId).getExam().checkInPolicy();
 	}
 
 	public void delete(UUID sessionId) {

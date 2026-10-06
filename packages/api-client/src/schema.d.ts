@@ -180,6 +180,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mobile-checkin/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mobile-checkin/selfie": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["selfie"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mobile-checkin/room/{side}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["room"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mobile-checkin/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mobile-checkin/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["document"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exams": {
         parameters: {
             query?: never;
@@ -349,7 +429,7 @@ export interface paths {
         };
         get: operations["workspace"];
         put?: never;
-        post: operations["open"];
+        post: operations["open_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -516,6 +596,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attempts/{id}/checkin/mobile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/attempts/{id}/checkin/desk-face": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["deskFace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/attempts/{id}/checkin/approve": {
         parameters: {
             query?: never;
@@ -676,6 +788,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mobile-checkin/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["state"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -820,6 +948,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attempts/{id}/checkin/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessions/{id}/candidates/{email}": {
         parameters: {
             query?: never;
@@ -840,6 +984,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CheckInPolicy: {
+            /** @enum {string} */
+            approval: "AUTOMATIC" | "PROCTOR";
+            roomScan: boolean;
+        };
         ExamRequest: {
             title: string;
             description?: string | null;
@@ -847,6 +996,7 @@ export interface components {
             durationMinutes: number;
             /** @enum {string} */
             securityLevel: "BROWSER" | "SECURE_CLIENT";
+            checkIn?: components["schemas"]["CheckInPolicy"];
         };
         Coding: Omit<components["schemas"]["ItemContent"], "type"> & {
             prompt: string;
@@ -884,6 +1034,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             archived: boolean;
+            checkIn: components["schemas"]["CheckInPolicy"];
         };
         ItemContent: {
             type: string;
@@ -973,9 +1124,9 @@ export interface components {
         CheckInRequest: {
             consentVersion: string;
             /** Format: uuid */
-            selfieEvidenceId: string;
+            selfieEvidenceId?: string | null;
             /** Format: uuid */
-            idCardEvidenceId: string;
+            idCardEvidenceId?: string | null;
             calibration: components["schemas"]["Calibration"];
         };
         CheckInView: {
@@ -985,6 +1136,8 @@ export interface components {
             submittedAt: string;
             rejectReason: string | null;
             calibration: components["schemas"]["Calibration"];
+            /** @enum {string} */
+            decidedBy: "PROCTOR" | "AUTOMATIC";
         };
         AnswerRequest: {
             selected: string[];
@@ -1068,6 +1221,68 @@ export interface components {
             added: string[];
             alreadyInvited: string[];
             invalid: string[];
+        };
+        PairRequest: {
+            token: string | null;
+            code: string | null;
+        };
+        MobileToken: {
+            token: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        Box: {
+            label: string;
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+            /** Format: double */
+            width: number;
+            /** Format: double */
+            height: number;
+            /** Format: double */
+            score: number;
+        };
+        CheckView: {
+            /** @enum {string} */
+            kind: "SELFIE" | "DOCUMENT" | "ROOM_NORTH" | "ROOM_EAST" | "ROOM_SOUTH" | "ROOM_WEST" | "ROOM_DESK" | "DESK_FACE";
+            /** @enum {string} */
+            status: "PASSED" | "FAILED" | "REVIEW";
+            /** Format: double */
+            score: number | null;
+            issues: components["schemas"]["Issue"][];
+            /** Format: int32 */
+            tries: number;
+            /** Format: int32 */
+            triesLeft: number;
+            /** Format: date-time */
+            checkedAt: string;
+            details: {
+                [key: string]: unknown;
+            };
+            photoUrls: string[];
+        };
+        Issue: {
+            code: string;
+            /** @enum {string} */
+            status: "PASSED" | "FAILED" | "REVIEW";
+            message: string;
+            boxes: components["schemas"]["Box"][];
+        };
+        MobileState: {
+            candidateName: string;
+            examTitle: string;
+            sessionTitle: string;
+            progress: components["schemas"]["Progress"];
+        };
+        Progress: {
+            paired: boolean;
+            phoneFinished: boolean;
+            policy: components["schemas"]["CheckInPolicy"];
+            required: ("SELFIE" | "DOCUMENT" | "ROOM_NORTH" | "ROOM_EAST" | "ROOM_SOUTH" | "ROOM_WEST" | "ROOM_DESK" | "DESK_FACE")[];
+            checks: components["schemas"]["CheckView"][];
+            ready: boolean;
         };
         ImageView: {
             /** Format: uuid */
@@ -1237,7 +1452,7 @@ export interface components {
             /** Format: int64 */
             size: number;
             /** @enum {string|null} */
-            purpose?: "EVENT" | "SELFIE" | "ID_CARD" | null;
+            purpose?: "EVENT" | "SELFIE" | "ID_CARD" | "LIVENESS" | "DOCUMENT" | "ROOM" | "DESK_FACE" | null;
         };
         EvidenceUpload: {
             /** Format: uuid */
@@ -1275,6 +1490,12 @@ export interface components {
         };
         RejectRequest: {
             reason: string;
+        };
+        Pairing: {
+            code: string;
+            url: string;
+            /** Format: date-time */
+            expiresAt: string;
         };
         ReviewRequest: {
             /** @enum {string} */
@@ -1411,6 +1632,9 @@ export interface components {
             /** Format: date-time */
             reviewedAt: string | null;
             rejectReason: string | null;
+            /** @enum {string} */
+            decidedBy: "PROCTOR" | "AUTOMATIC";
+            progress: components["schemas"]["Progress"];
         };
         MySession: {
             /** Format: uuid */
@@ -1992,6 +2216,138 @@ export interface operations {
             };
         };
     };
+    open: {
+        parameters: {
+            query?: never;
+            header?: {
+                "User-Agent"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MobileToken"];
+                };
+            };
+        };
+    };
+    selfie: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    frames: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckView"];
+                };
+            };
+        };
+    };
+    room: {
+        parameters: {
+            query?: {
+                heading?: number;
+            };
+            header?: never;
+            path: {
+                side: "NORTH" | "EAST" | "SOUTH" | "WEST" | "DESK";
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    photo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckView"];
+                };
+            };
+        };
+    };
+    finish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MobileState"];
+                };
+            };
+        };
+    };
+    document: {
+        parameters: {
+            query: {
+                type: "NATIONAL_ID" | "PASSPORT" | "STUDENT_CARD" | "DRIVING_LICENCE" | "OTHER";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    photo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckView"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {
@@ -2345,7 +2701,7 @@ export interface operations {
             };
         };
     };
-    open: {
+    open_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2677,6 +3033,57 @@ export interface operations {
             };
         };
     };
+    pair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Pairing"];
+                };
+            };
+        };
+    };
+    deskFace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    photo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckView"];
+                };
+            };
+        };
+    };
     approve: {
         parameters: {
             query?: never;
@@ -2921,6 +3328,26 @@ export interface operations {
             };
         };
     };
+    state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MobileState"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -3113,6 +3540,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ImageData"];
+                };
+            };
+        };
+    };
+    progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Progress"];
                 };
             };
         };

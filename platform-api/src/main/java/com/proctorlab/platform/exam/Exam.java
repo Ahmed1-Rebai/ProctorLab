@@ -18,7 +18,9 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.TenantId;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "exams")
@@ -55,6 +57,10 @@ public class Exam {
 	@Column(name = "archived_at")
 	private Instant archivedAt;
 
+	@JdbcTypeCode(SqlTypes.JSON)
+	@Column(name = "proctoring_config")
+	private ProctoringConfig proctoringConfig = new ProctoringConfig(null);
+
 	@Version
 	private Long version;
 
@@ -71,6 +77,15 @@ public class Exam {
 		this.createdBy = createdBy;
 		this.createdAt = now;
 		update(title, description, durationMinutes, securityLevel, now);
+	}
+
+	void setCheckIn(CheckInPolicy policy) {
+		this.proctoringConfig = new ProctoringConfig(policy);
+	}
+
+	/** How the exam's check-in ends (a proctor approves and the room is scanned, unless the teacher chose otherwise). */
+	public CheckInPolicy getCheckIn() {
+		return proctoringConfig == null ? CheckInPolicy.DEFAULT : proctoringConfig.checkInOrDefault();
 	}
 
 	void update(String title, String description, int durationMinutes, SecurityLevel securityLevel, Instant now) {

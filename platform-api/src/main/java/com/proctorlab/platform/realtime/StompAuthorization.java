@@ -67,6 +67,9 @@ class StompAuthorization implements ChannelInterceptor {
 		}
 		try {
 			Authentication authentication = tokens.authenticate(header.substring("Bearer ".length()));
+			if (authentication.getAuthorities().stream().anyMatch(a -> "CLIENT_mobile".equals(a.getAuthority()))) {
+				throw new AccessDeniedException("A phone's check-in token does not open live updates.");
+			}
 			Jwt jwt = ((JwtAuthenticationToken) authentication).getToken();
 			// Named by subject (the user id), which is how messages are addressed to a candidate.
 			return new JwtAuthenticationToken(jwt, authentication.getAuthorities(), jwt.getSubject());

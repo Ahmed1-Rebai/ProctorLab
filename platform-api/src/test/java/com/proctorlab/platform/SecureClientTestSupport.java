@@ -15,7 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
@@ -62,7 +62,7 @@ public abstract class SecureClientTestSupport extends ApiTestSupport {
 			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
 	}
 
-	protected ResultActions asClient(String token, MockHttpServletRequestBuilder request) throws Exception {
+	protected ResultActions asClient(String token, AbstractMockHttpServletRequestBuilder<?> request) throws Exception {
 		return mvc.perform(request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
 	}
 

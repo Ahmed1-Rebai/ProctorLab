@@ -83,6 +83,9 @@ proctorlab:
   web-url: http://localhost:5173
   # Address of the Edge Gateway, handed to the Secure Client in its launch link.
   public-api-url: http://localhost:8000
+  # Where candidates' phones open the check-in (the QR code's link). Phones need HTTPS for their camera: in development the
+  # phone-https service serves the site at https://<this computer's address>:8443 (see the README, Mobile check-in).
+  public-web-url: ${PROCTORLAB_PUBLIC_WEB_URL:https://localhost:8443}
   mail-from: ProctorLab <no-reply@proctorlab.test>
   # Times in emails are written in this zone.
   time-zone: Africa/Tunis

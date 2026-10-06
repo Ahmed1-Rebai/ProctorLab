@@ -66,12 +66,18 @@ public class ExamService {
 	public ExamDetails create(ExamRequest request) {
 		Exam exam = new Exam(request.title(), request.description(), request.durationMinutes(),
 				request.securityLevel(), CurrentUser.id(), now());
+		if (request.checkIn() != null) {
+			exam.setCheckIn(request.checkIn());
+		}
 		return ExamDetails.of(exams.save(exam));
 	}
 
 	public ExamDetails update(UUID id, ExamRequest request) {
 		Exam exam = find(id);
 		exam.update(request.title(), request.description(), request.durationMinutes(), request.securityLevel(), now());
+		if (request.checkIn() != null) {
+			exam.setCheckIn(request.checkIn());
+		}
 		return ExamDetails.of(exam);
 	}
 

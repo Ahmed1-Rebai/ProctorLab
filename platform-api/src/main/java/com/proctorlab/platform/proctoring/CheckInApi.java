@@ -43,21 +43,38 @@ public final class CheckInApi {
 
 	}
 
+	/**
+	 * The check-in's end, from the Secure Client. With a phone, the photos were taken and checked there: leave out the two
+	 * evidence ids. Without a phone, the webcam's selfie and ID photo (uploaded first) are given, and a proctor decides.
+	 */
 	public record CheckInRequest(
 			@NotBlank @Size(max = 20) String consentVersion,
-			@NotNull UUID selfieEvidenceId,
-			@NotNull UUID idCardEvidenceId,
+			@Nullable UUID selfieEvidenceId,
+			@Nullable UUID idCardEvidenceId,
 			@NotNull @Valid Calibration calibration) {
+
+		@JsonIgnore
+		@AssertTrue(message = "give both photos (without a phone) or neither (the phone took them)")
+		public boolean isBothOrNeither() {
+			return (selfieEvidenceId == null) == (idCardEvidenceId == null);
+		}
+
+	}
+
+	/** Who decided: a proctor, or the system because every check passed and the exam allows it. */
+	public enum DecidedBy {
+		PROCTOR, AUTOMATIC
 	}
 
 	/** The candidate's own check-in. */
-	public record CheckInView(CheckInStatus status, Instant submittedAt, @Nullable String rejectReason, Calibration calibration) {
+	public record CheckInView(CheckInStatus status, Instant submittedAt, @Nullable String rejectReason, Calibration calibration,
+			DecidedBy decidedBy) {
 	}
 
 	/** A check-in as the proctor reviews it; the photo links work for a few minutes. */
 	public record CheckInReview(UUID attemptId, String candidateId, @Nullable String name, @Nullable String email,
 			CheckInStatus status, Instant submittedAt, @Nullable String selfieUrl, @Nullable String idCardUrl, @Nullable Instant reviewedAt,
-			@Nullable String rejectReason) {
+			@Nullable String rejectReason, DecidedBy decidedBy, MobileCheckInApi.Progress progress) {
 	}
 
 	public record RejectRequest(@NotBlank @Size(max = 500) String reason) {
