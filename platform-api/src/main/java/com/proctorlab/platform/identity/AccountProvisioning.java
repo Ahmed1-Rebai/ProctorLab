@@ -33,6 +33,15 @@ public class AccountProvisioning {
 
 	@Transactional
 	public void ensureProvisioned(Jwt jwt) {
+		ensureProvisioned(jwt, false);
+	}
+
+	/** {@code organizationOptional}: an account without an organization yet is let through (it is then not recorded). */
+	@Transactional
+	public void ensureProvisioned(Jwt jwt, boolean organizationOptional) {
+		if (organizationOptional && CurrentTenant.of(jwt).isEmpty()) {
+			return;
+		}
 		String institution = CurrentTenant.of(jwt).orElseThrow(MissingInstitutionException::new);
 		if (provisioned.contains(jwt.getSubject())) {
 			return;

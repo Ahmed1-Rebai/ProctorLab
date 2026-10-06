@@ -28,7 +28,7 @@ export function ExamsPage() {
     <div className="space-y-8">
       <PageHeader
         title="Exams"
-        description={`Teachers at ${me?.institution ?? 'your institution'} can see and edit these exams.`}
+        description={`Everyone who creates exams at ${me?.organization?.name ?? me?.institution ?? 'your organization'} can see and edit these exams.`}
         actions={<Button asChild><Link to="/exams/new"><PlusIcon /> New exam</Link></Button>}
       />
 

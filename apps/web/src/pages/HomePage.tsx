@@ -37,7 +37,7 @@ export function HomePage() {
     <div className="space-y-10">
       <PageHeader
         title={`${greeting()}, ${firstName}`}
-        description={`What is happening at ${me.institution}.`}
+        description={`What is happening at ${me.organization?.name ?? me.institution}.`}
         actions={<>
           <Button asChild variant="outline"><Link to="/environments"><BoxesIcon /> Environments</Link></Button>
           <Button asChild><Link to="/exams/new"><PlusIcon /> New exam</Link></Button>

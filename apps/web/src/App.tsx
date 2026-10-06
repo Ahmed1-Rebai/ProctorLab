@@ -14,6 +14,9 @@ import { MonitorPage } from '@/pages/MonitorPage'
 import { ReviewPage } from '@/pages/ReviewPage'
 import { SessionPage } from '@/pages/SessionPage'
 import { SignInPage } from '@/pages/SignInPage'
+import { OnboardingPage } from '@/pages/OnboardingPage'
+import { useMe } from '@/api/queries'
+import { Skeleton } from '@proctorlab/ui/components/skeleton'
 
 export default function App() {
   const auth = useAuth()
@@ -27,6 +30,16 @@ export default function App() {
       onSignUp={() => auth.signinRedirect({ prompt: 'create' })} />
   }
 
+  return <SignedIn />
+}
+
+/** Signed in: a new account without an organization creates one (or joins the one that invited it) first. */
+function SignedIn() {
+  const { data: me, isPending } = useMe()
+  if (isPending) {
+    return <div className="grid min-h-svh place-items-center"><Skeleton className="h-40 w-full max-w-xl" /></div>
+  }
+  if (me && !me.institution) return <OnboardingPage me={me} />
   return (
     <BrowserRouter>
       <Routes>

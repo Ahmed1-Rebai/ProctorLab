@@ -196,6 +196,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/onboarding/organization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/candidate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["joinAsCandidate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mobile-checkin/sessions": {
         parameters: {
             query?: never;
@@ -820,6 +852,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["state"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/my/sessions": {
         parameters: {
             query?: never;
@@ -859,7 +907,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["state"];
+        get: operations["state_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1397,6 +1445,24 @@ export interface components {
             alreadyInvited: string[];
             invalid: string[];
         };
+        OrganizationRequest: {
+            name: string;
+            /** @enum {string} */
+            type: "UNIVERSITY" | "COMPANY" | "CERTIFICATION" | "TRAINER";
+            country: string;
+            /** Format: email */
+            billingEmail?: string | null;
+        };
+        Joined: {
+            organizationId: string;
+            name: string;
+            /** @enum {string} */
+            type: "UNIVERSITY" | "COMPANY" | "CERTIFICATION" | "TRAINER";
+            roles: string[];
+        };
+        JoinRequest: {
+            organizationId: string;
+        };
         PairRequest: {
             token: string | null;
             code: string | null;
@@ -1829,6 +1895,19 @@ export interface components {
             percent: number;
             pdfUrl: string;
         };
+        Invitation: {
+            organizationId: string;
+            organizationName: string;
+            /** @enum {string} */
+            type: "UNIVERSITY" | "COMPANY" | "CERTIFICATION" | "TRAINER";
+            sessions: string[];
+        };
+        OnboardingState: {
+            hasOrganization: boolean;
+            email: string | null;
+            emailVerified: boolean;
+            invitations: components["schemas"]["Invitation"][];
+        };
         MySession: {
             /** Format: uuid */
             sessionId: string;
@@ -1877,6 +1956,14 @@ export interface components {
             email: string | null;
             institution: string | null;
             roles: string[];
+            organization: components["schemas"]["Organization"];
+        };
+        Organization: {
+            id: string;
+            name: string;
+            type: string;
+            plan: string;
+            owner: boolean;
         };
         ExamSummary: {
             /** Format: uuid */
@@ -2480,6 +2567,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InviteResult"];
+                };
+            };
+        };
+    };
+    createOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Joined"];
+                };
+            };
+        };
+    };
+    joinAsCandidate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Joined"];
                 };
             };
         };
@@ -3671,6 +3806,26 @@ export interface operations {
             };
         };
     };
+    state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OnboardingState"];
+                };
+            };
+        };
+    };
     mySessions: {
         parameters: {
             query?: never;
@@ -3711,7 +3866,7 @@ export interface operations {
             };
         };
     };
-    state: {
+    state_1: {
         parameters: {
             query?: never;
             header?: never;

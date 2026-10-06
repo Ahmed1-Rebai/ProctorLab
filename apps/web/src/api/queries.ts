@@ -672,3 +672,24 @@ export function useSessionCertificates(sessionId: string) {
     queryFn: async () => unwrap(await api.GET('/api/sessions/{id}/certificates', { params: { path: { id: sessionId } } })),
   })
 }
+
+// ── A new account's first step ──
+
+export type OnboardingState = Schemas['OnboardingState']
+export type OrganizationRequest = Schemas['OrganizationRequest']
+
+export function useOnboarding() {
+  return useQuery({ queryKey: ['onboarding'], queryFn: async () => unwrap(await api.GET('/api/onboarding')) })
+}
+
+export function useCreateOrganization() {
+  return useMutation({
+    mutationFn: async (body: OrganizationRequest) => unwrap(await api.POST('/api/onboarding/organization', { body })),
+  })
+}
+
+export function useJoinAsCandidate() {
+  return useMutation({
+    mutationFn: async (organizationId: string) => unwrap(await api.POST('/api/onboarding/candidate', { body: { organizationId } })),
+  })
+}

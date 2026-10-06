@@ -96,6 +96,8 @@ services:
       # The check-in's models are in the image: never download at run time.
       PROCTORLAB_MODELS_DIR: /opt/proctorlab/models
       PROCTORLAB_MODELS_DOWNLOAD: "false"
+      # Keycloak's admin API, inside the network (new accounts' organizations).
+      PROCTORLAB_KEYCLOAK_URL: http://keycloak:8081
       # The QR code of the mobile check-in opens this address on the candidate's phone (phone-https below).
       PROCTORLAB_PUBLIC_WEB_URL: https://${PROCTORLAB_PHONE_HOST:-localhost}:8443
     depends_on:

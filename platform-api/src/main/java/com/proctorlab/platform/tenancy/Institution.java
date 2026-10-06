@@ -20,6 +20,17 @@ public class Institution {
 	@Column(name = "created_at", insertable = false, updatable = false)
 	private Instant createdAt;
 
+	/** UNIVERSITY, COMPANY, CERTIFICATION or TRAINER: the app's wording follows it (a teacher, a recruiter, an examiner…). */
+	@Column(insertable = false, updatable = false)
+	private String type;
+
+	/** CONTRACT (billed outside the platform) or PAY_PER_SESSION (each session paid before it opens). */
+	@Column(insertable = false, updatable = false)
+	private String plan;
+
+	@Column(name = "owner_id", insertable = false, updatable = false)
+	private String ownerId;
+
 	protected Institution() {
 	}
 
@@ -33,6 +44,18 @@ public class Institution {
 
 	public Instant getCreatedAt() {
 		return createdAt;
+	}
+
+	public String getType() {
+		return type;
+	}
+
+	public String getPlan() {
+		return plan;
+	}
+
+	public String getOwnerId() {
+		return ownerId;
 	}
 
 }

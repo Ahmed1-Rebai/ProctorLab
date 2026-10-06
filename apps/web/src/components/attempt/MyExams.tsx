@@ -48,7 +48,7 @@ export function MyExams() {
   if (sessions.length === 0) {
     return (
       <p className="rounded-xl border border-dashed bg-card p-6 text-center text-sm text-muted-foreground">
-        No exams yet. When your teacher invites you to a session, it will appear here.
+        No exams yet. When you are invited to a session, it will appear here.
       </p>
     )
   }

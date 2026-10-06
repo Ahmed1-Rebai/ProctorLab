@@ -36,6 +36,25 @@ public class AuditLog {
 		this.clock = clock;
 	}
 
+	/**
+	 * In a named institution: for what happens before the actor's token carries one (an account creating its organization).
+	 */
+	public void record(String institution, String action, String targetType, UUID targetId, Map<String, ?> details) {
+		jdbc.sql("""
+				insert into audit_log (id, institution_id, actor_id, action, target_type, target_id, details, at)
+				values (:id, :institution, :actor, :action, :type, :target, cast(:details as jsonb), :at)
+				""")
+			.param("id", UUID.randomUUID())
+			.param("institution", institution)
+			.param("actor", CurrentUser.id())
+			.param("action", action)
+			.param("type", targetType)
+			.param("target", targetId)
+			.param("details", json.writeValueAsString(details))
+			.param("at", Timestamp.from(clock.instant()))
+			.update();
+	}
+
 	/** E.g. record("EVENT_DISMISSED", "EVENT", eventId, Map.of("note", "…")). */
 	public void record(String action, String targetType, UUID targetId, Map<String, ?> details) {
 		jdbc.sql("""

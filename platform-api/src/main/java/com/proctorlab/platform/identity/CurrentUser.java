@@ -19,6 +19,12 @@ public final class CurrentUser {
 		return email == null ? "" : email.toLowerCase(java.util.Locale.ROOT);
 	}
 
+	/** The account's user name (with sign-up, its email). */
+	public static String username() {
+		String username = token().getClaimAsString("preferred_username");
+		return username != null ? username : id();
+	}
+
 	/** Full name from the token, or the username when there is none. */
 	public static String displayName() {
 		String name = token().getClaimAsString("name");

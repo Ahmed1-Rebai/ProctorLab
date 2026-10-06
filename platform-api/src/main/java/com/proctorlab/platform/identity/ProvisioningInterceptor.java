@@ -19,7 +19,10 @@ class ProvisioningInterceptor implements HandlerInterceptor {
 	@Override
 	public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
 		if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken token) {
-			provisioning.ensureProvisioned(token.getToken());
+			// A new account has no organization yet: it may only see who it is and create one (or join the one that invited it).
+			String path = request.getRequestURI();
+			boolean beforeOrganization = path.equals("/api/me") || path.startsWith("/api/onboarding");
+			provisioning.ensureProvisioned(token.getToken(), beforeOrganization);
 		}
 		return true;
 	}

@@ -71,6 +71,12 @@ springdoc:
     path: /swagger-ui.html
 
 proctorlab:
+  # Keycloak's admin API, as the API's service account: it creates the organization of each new account.
+  keycloak:
+    url: ${PROCTORLAB_KEYCLOAK_URL:http://localhost:8081}
+    realm: proctorlab
+    client-id: platform-api
+    client-secret: ${PROCTORLAB_KEYCLOAK_CLIENT_SECRET:dev-platform-api-secret}
   verification:
     # The check-in's models (face detection and matching, object detection). The API image has them in /opt/proctorlab/models;
     # elsewhere they are downloaded once into ~/.cache/proctorlab-models and checked against their SHA-256.

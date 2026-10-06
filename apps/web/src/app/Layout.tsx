@@ -30,7 +30,7 @@ import { Sheet, SheetContent, SheetTitle } from '@proctorlab/ui/components/sheet
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@proctorlab/ui/components/tooltip'
 import { useTheme, type ThemePreference } from '@proctorlab/ui/lib/color-scheme'
 import { cn } from '@proctorlab/ui/lib/utils'
-import { isStaff } from './roles'
+import { isStaff, roleLabel } from './roles'
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean }
 
@@ -250,7 +250,8 @@ function AccountMenu({ me, collapsed }: { me: Me | undefined; collapsed: boolean
   const auth = useAuth()
   const name = me?.name ?? me?.username ?? ''
   const initials = name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase() || '?'
-  const role = me?.roles.find((r) => ['admin', 'teacher', 'proctor', 'student'].includes(r))
+  const role = me ? roleLabel(me) : undefined
+  const organization = me?.organization?.name ?? me?.institution
 
   return (
     <DropdownMenu>
@@ -271,7 +272,7 @@ function AccountMenu({ me, collapsed }: { me: Me | undefined; collapsed: boolean
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-sidebar-accent-foreground">{name}</span>
                 <span className="block truncate text-xs text-sidebar-muted">
-                  {role && <span className="capitalize">{role}</span>}{role && me?.institution ? ', ' : ''}{me?.institution}
+                  {role}{role && organization ? ', ' : ''}{organization}
                 </span>
               </span>
               <ChevronsUpDownIcon className="size-4 shrink-0 text-sidebar-muted" />
