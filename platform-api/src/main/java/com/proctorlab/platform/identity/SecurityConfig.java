@@ -41,6 +41,9 @@ class SecurityConfig {
 				.requestMatchers("/api/mobile-checkin/**").hasAuthority(MOBILE_AUTHORITY)
 				// A certificate's verification page and PDF: public, for whoever the holder gives its ID to.
 				.requestMatchers(HttpMethod.GET, "/api/certificates/*", "/api/certificates/*/pdf").permitAll()
+				// The price list and its calculator, on the public pricing page.
+				.requestMatchers(HttpMethod.GET, "/api/pricing").permitAll()
+				.requestMatchers(HttpMethod.POST, "/api/pricing/estimate").permitAll()
 				.requestMatchers("/api/client/**", "/api/attempts/**").access(withoutAny(MOBILE_AUTHORITY))
 				.anyRequest().access(withoutAny(SECURE_CLIENT_AUTHORITY, MOBILE_AUTHORITY)))
 			.oauth2ResourceServer(oauth2 -> oauth2.authenticationManagerResolver(bearerTokens.resolver()))

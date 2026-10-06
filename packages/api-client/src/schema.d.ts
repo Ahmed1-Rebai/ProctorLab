@@ -196,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pricing/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["estimate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/onboarding/organization": {
         parameters: {
             query?: never;
@@ -366,6 +382,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["uploadImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exams/{id}/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["estimateExam"];
         delete?: never;
         options?: never;
         head?: never;
@@ -844,6 +876,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["forSession_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["priceList"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1445,6 +1493,38 @@ export interface components {
             alreadyInvited: string[];
             invalid: string[];
         };
+        EstimateRequest: {
+            workload: string;
+            /** Format: int32 */
+            durationMinutes: number;
+            /** Format: int32 */
+            candidates: number;
+            secureClient: boolean;
+        };
+        Quote: {
+            currency: string;
+            workload: string;
+            workloadLabel: string;
+            memoryGb: number;
+            /** Format: int32 */
+            durationMinutes: number;
+            /** Format: int32 */
+            billedMinutes: number;
+            /** Format: int32 */
+            candidates: number;
+            secureClient: boolean;
+            perCandidate: number;
+            lines: components["schemas"]["QuoteLine"][];
+            subtotal: number;
+            vatRate: number;
+            vat: number;
+            total: number;
+        };
+        QuoteLine: {
+            label: string;
+            detail: string;
+            amount: number;
+        };
         OrganizationRequest: {
             name: string;
             /** @enum {string} */
@@ -1531,6 +1611,15 @@ export interface components {
             contentType: string;
             /** Format: int64 */
             size: number;
+        };
+        ExamEstimateRequest: {
+            /** Format: int32 */
+            candidates: number;
+        };
+        ExamEstimate: {
+            quote: components["schemas"]["Quote"];
+            plan: string;
+            firstSession: boolean;
         };
         SessionRequest: {
             title?: string | null;
@@ -1894,6 +1983,31 @@ export interface components {
             issuedAt: string;
             percent: number;
             pdfUrl: string;
+        };
+        Discount: {
+            /** Format: int32 */
+            fromCandidates: number;
+            /** Format: int32 */
+            percent: number;
+        };
+        PriceListView: {
+            currency: string;
+            vatRate: number;
+            platformPerCandidate: number;
+            secureClientPerCandidate: number;
+            perGbHour: number;
+            /** Format: int32 */
+            durationStepMinutes: number;
+            /** Format: int32 */
+            freeCandidates: number;
+            workloads: components["schemas"]["WorkloadRate"][];
+            discounts: components["schemas"]["Discount"][];
+        };
+        WorkloadRate: {
+            id: string;
+            label: string;
+            memoryGb: number;
+            perCandidateHour: number;
         };
         Invitation: {
             organizationId: string;
@@ -2571,6 +2685,30 @@ export interface operations {
             };
         };
     };
+    estimate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstimateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Quote"];
+                };
+            };
+        };
+    };
     createOrganization: {
         parameters: {
             query?: never;
@@ -2870,6 +3008,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ImageView"];
+                };
+            };
+        };
+    };
+    estimateExam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamEstimateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExamEstimate"];
                 };
             };
         };
@@ -3802,6 +3966,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["IssuedCertificate"][];
+                };
+            };
+        };
+    };
+    priceList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PriceListView"];
                 };
             };
         };

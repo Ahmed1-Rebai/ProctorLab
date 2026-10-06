@@ -27,10 +27,17 @@ const CheckInApp = lazy(() => import('./checkin/CheckInApp').then((m) => ({ defa
 const VerifyApp = lazy(() => import('./verify/VerifyApp').then((m) => ({ default: m.VerifyApp })))
 // A certificate's public page: no sign-in either.
 const verify = window.location.pathname === '/verify' || window.location.pathname.startsWith('/verify/')
+const PricingApp = lazy(() => import('./pricing/PricingApp').then((m) => ({ default: m.PricingApp })))
+// The prices and their calculator: public.
+const pricing = window.location.pathname === '/pricing'
 const phoneCheckIn = window.location.pathname === '/checkin' || window.location.pathname.startsWith('/checkin/')
 
 createRoot(document.getElementById('root')!).render(
-  verify ? (
+  pricing ? (
+    <StrictMode>
+      <Suspense><PricingApp /></Suspense>
+    </StrictMode>
+  ) : verify ? (
     <StrictMode>
       <Suspense><VerifyApp /></Suspense>
     </StrictMode>

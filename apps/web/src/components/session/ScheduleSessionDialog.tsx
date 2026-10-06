@@ -2,7 +2,8 @@ import { CalendarPlusIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { useScheduleSession } from '@/api/queries'
+import { useExamEstimate, useScheduleSession } from '@/api/queries'
+import { formatMoney, QuoteSummary } from '@/components/billing/QuoteSummary'
 import { fromLocalInput, toLocalInput } from '@/components/format'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { Button } from '@proctorlab/ui/components/button'
@@ -28,6 +29,8 @@ export function ScheduleSessionDialog({ examId, examTitle, durationMinutes, disa
   const [title, setTitle] = useState('')
   const [opens, setOpens] = useState('')
   const [closes, setCloses] = useState('')
+  const [candidates, setCandidates] = useState(30)
+  const estimate = useExamEstimate(examId, candidates, open)
 
   function reset() {
     const start = new Date(Math.ceil(Date.now() / 300_000) * 300_000) // next 5-minute mark
@@ -79,6 +82,27 @@ export function ScheduleSessionDialog({ examId, examTitle, durationMinutes, disa
               <Label htmlFor="session-closes">Closes</Label>
               <Input id="session-closes" type="datetime-local" value={closes} required onChange={(e) => setCloses(e.target.value)} />
             </div>
+          </div>
+          <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Label htmlFor="session-candidates" className="font-medium">Price for</Label>
+              <div className="flex items-center gap-2">
+                <Input id="session-candidates" type="number" min={1} max={100000} value={candidates} className="h-8 w-24 tabular-nums"
+                  onChange={(e) => setCandidates(Math.max(1, Math.round(Number(e.target.value)) || 1))} />
+                <span className="text-sm text-muted-foreground">candidates</span>
+              </div>
+            </div>
+            {estimate.data && (estimate.data.plan === 'CONTRACT' ? (
+              <p className="text-sm text-muted-foreground">Included in your organization's contract: nothing to pay here.</p>
+            ) : (
+              <>
+                <QuoteSummary quote={estimate.data.quote} compact />
+                <p className="text-xs text-muted-foreground">
+                  {estimate.data.firstSession ? 'Your first session: up to 30 candidates are free. ' : ''}
+                  You pay for the candidates you invite, before the session opens ({formatMoney(Number(estimate.data.quote.perCandidate), estimate.data.quote.currency)} per candidate before discounts).
+                </p>
+              </>
+            ))}
           </div>
           <ProblemMessage error={schedule.error} />
           <DialogFooter>

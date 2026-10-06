@@ -693,3 +693,17 @@ export function useJoinAsCandidate() {
     mutationFn: async (organizationId: string) => unwrap(await api.POST('/api/onboarding/candidate', { body: { organizationId } })),
   })
 }
+
+// ── Prices ──
+
+export type ExamEstimate = Schemas['ExamEstimate']
+
+/** What a session of this exam would cost for this many candidates (and whether it is the organization's free first one). */
+export function useExamEstimate(examId: string, candidates: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ['exams', examId, 'estimate', candidates],
+    enabled: enabled && candidates > 0,
+    placeholderData: (previous) => previous,
+    queryFn: async () => unwrap(await api.POST('/api/exams/{id}/estimate', { params: { path: { id: examId } }, body: { candidates } })),
+  })
+}
