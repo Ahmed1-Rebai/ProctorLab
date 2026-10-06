@@ -133,12 +133,16 @@ final class Rules {
 		}
 	}
 
+	/** The sides as the phone names them to the candidate. */
+	private static final Map<String, String> SIDE_NAMES = Map.of("NORTH", "the wall in front of you", "EAST",
+			"the wall to your right", "SOUTH", "the wall behind you", "WEST", "the wall to your left", "DESK", "the desk");
+
 	/** The same side photographed twice (or the same photo sent again). */
 	static void notRepeated(long hash, Map<String, Long> others, Issues issues) {
 		others.forEach((side, other) -> {
 			if (Images.distance(hash, other) < SAME_SCENE) {
-				issues.add("SAME_AS_" + side, Status.FAILED, "This looks like the same view as the " + side.toLowerCase()
-						+ " side. Turn a quarter turn and photograph the next wall.");
+				issues.add("SAME_AS_" + side, Status.FAILED, "This looks like the same view as " + SIDE_NAMES.getOrDefault(side, "another side")
+						+ ". Turn a quarter turn and photograph the next wall.");
 			}
 		});
 	}

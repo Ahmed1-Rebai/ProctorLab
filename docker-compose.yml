@@ -91,6 +91,8 @@ services:
       # The check-in's models are in the image: never download at run time.
       PROCTORLAB_MODELS_DIR: /opt/proctorlab/models
       PROCTORLAB_MODELS_DOWNLOAD: "false"
+      # The QR code of the mobile check-in opens this address on the candidate's phone (phone-https below).
+      PROCTORLAB_PUBLIC_WEB_URL: https://${PROCTORLAB_PHONE_HOST:-localhost}:8443
     depends_on:
       postgres:
         condition: service_healthy
@@ -187,6 +189,21 @@ services:
       edge-gateway:
         condition: service_healthy
 
+  # HTTPS for phones (the mobile check-in): https://<this computer's address>:8443, set in .env as
+  # PROCTORLAB_PHONE_HOST. The certificate is Caddy's own; each phone accepts it once.
+  phone-https:
+    profiles: [app]
+    image: caddy:2.10-alpine
+    environment:
+      PROCTORLAB_PHONE_HOST: ${PROCTORLAB_PHONE_HOST:-127.0.0.1}
+    ports:
+      - "8443:8443"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - web
+
   # ── Monitoring (profile "monitoring"): docker compose --profile app --profile monitoring up -d ──
   prometheus:
     profiles: [monitoring]
@@ -233,3 +250,4 @@ volumes:
   registry-data:
   prometheus-data:
   grafana-data:
+  caddy-data:

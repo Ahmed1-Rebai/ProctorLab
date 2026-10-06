@@ -127,7 +127,8 @@ public class CheckInChecks {
 			}
 		}
 		UUID evidence = store(attemptId, institution, photo, EvidencePurpose.ROOM);
-		CheckInVision.RoomAnalysis analysis = vision.room(photo, side == RoomSide.DESK, others);
+		// The desk, and the wall in front of it, show the exam computer: one screen is allowed there.
+		CheckInVision.RoomAnalysis analysis = vision.room(photo, side == RoomSide.DESK || side == RoomSide.NORTH, others);
 		Map<String, Object> details = new LinkedHashMap<>();
 		details.put("fingerprint", analysis.fingerprint());
 		if (heading != null) {

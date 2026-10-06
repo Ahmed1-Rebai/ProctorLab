@@ -34,6 +34,7 @@ gateway on :8000 and rewrites `packages/api-client/src/schema.d.ts`). Commit the
 | | |
 |---|---|
 | Web app | http://localhost:5173 |
+| Phone check-in over HTTPS (`phone-https`, Caddy; `PROCTORLAB_PHONE_HOST` in `.env` = the LAN address for real phones) | https://localhost:8443 |
 | Gateway (API, `/ws`, Swagger UI at `/swagger-ui.html`) | http://localhost:8000 |
 | Keycloak (admin / admin), realm `proctorlab` | http://localhost:8081 |
 | RabbitMQ console (proctorlab / proctorlab) | http://localhost:15672 |

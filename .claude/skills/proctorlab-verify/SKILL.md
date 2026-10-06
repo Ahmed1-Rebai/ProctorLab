@@ -47,6 +47,18 @@ It creates an "E2E check" exam, starts the client headless with the video as the
 The script's header explains how to make the video with ffmpeg (a face for the first ~30 s is required). Remove the exams it created
 afterwards (proctorlab-stack skill). It shows what a still image or a recording triggers; real people do more, so say so when reporting.
 
+## The phone check-in end to end
+
+```bash
+node .claude/skills/proctorlab-verify/scripts/phone-checkin-e2e.mjs /tmp/phone   # light and dark screenshots of every screen
+FALLBACK=1 node .claude/skills/proctorlab-verify/scripts/phone-checkin-e2e.mjs   # plain HTTP: the camera-app fallback
+```
+
+It pairs a real Secure Client attempt through the API, opens the QR link in a 390 px Chrome over `phone-https` (:8443), shows the
+page photos from `platform-api/src/test/resources/verification` as its camera (selfie, a made-up card, room views, one with a phone
+that must be refused), checks the desk face and completes the check-in: exits 0 when the exam started by itself. Read the
+screenshots. Needs the stack with `phone-https`; remove the "E2E check" exams afterwards.
+
 ## UI changes
 
 Look at them: `node .claude/skills/proctorlab-ui/scripts/screens.mjs /tmp/shots teacher1 / /exams` writes light and dark screenshots at

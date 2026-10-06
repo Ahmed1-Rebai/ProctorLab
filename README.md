@@ -228,6 +228,67 @@ With the protocol registered, click **Open in Secure Client** in the web app whi
 `npm run build -w apps/exam-client`). Installers: `npm run dist -w apps/exam-client` builds an AppImage and a
 `.deb` in `apps/exam-client/release/` (a Windows installer is built on Windows, a macOS one on a Mac).
 
+## Mobile check-in
+
+Before a Secure Client exam, the candidate checks in **with their phone**: no app to install, no sign-in. The Secure
+Client shows a QR code and an 8-character code (`K7M2-Q9XD`); the phone opens the QR link, or the candidate types the
+code at `https://<host>:8443/checkin`. The code works once, for 15 minutes; the phone then gets a token that opens only
+this check-in (`/api/mobile-checkin/**`) for 45 minutes.
+
+On the phone, in about three minutes:
+
+1. **Live selfie.** An oval guides the face; the phone's own face detector (MediaPipe BlazeFace, 230 KB) takes the
+   photo when the face is straight, then asks the candidate to turn their head one way and the other and takes those
+   too. Three photos of the same live person, turned both ways: a printed photo cannot do it.
+2. **Identity document**: ID card, passport, student card or driving licence, the side with the photo, framed in a
+   card-shaped guide. The face on it is compared with the selfie.
+3. **The room** (if the exam asks for it): the wall in front of the desk, to the right, behind, to the left, then the
+   desk from above, guided by the compass when the phone has one. Each photo comes back with what was found outlined
+   on it: a person, a phone, a second screen, books or notes, a remote. Dark, blurry or repeated views are refused
+   too.
+4. **Done**: the candidate locks the phone, puts it face down behind them and goes back to the computer, which checks
+   that the person at the desk is the one in the selfie.
+
+Each photo gets a verdict at once: **passed**, **take it again** (with the reason in plain words, two retakes), or
+**a proctor will look** (uncertain, or the tries are used up; the candidate is never stuck). The verdict is the
+server's: the phone only guides. The Platform API runs three models from the
+[OpenCV model zoo](https://github.com/opencv/opencv_zoo) with ONNX Runtime, in Java, on the CPU:
+YuNet (face detection, MIT), SFace (face recognition, Apache-2.0, same person from cosine 0.363) and YOLOX-S (objects,
+Apache-2.0). They are downloaded and checked (SHA-256) when the API image is built, about 75 MB; on this laptop a face
+check takes about 12 ms and a room photo about 125 ms.
+
+Each exam chooses how the check-in ends (exam settings, **Check-in**): **a proctor approves every check-in**
+(default), or **the exam starts by itself when every check passed**; anything failed or uncertain still goes to a
+proctor, who sees every photo, score and finding. A candidate without a usable phone can still take the selfie and ID
+photo with the webcam; those are analysed too, and a proctor always decides.
+
+**Phones need HTTPS** to use the camera. The `phone-https` service (Caddy) serves the web app at
+`https://<this computer's address>:8443` with a certificate from its own authority:
+
+```bash
+ip -4 route get 1.1.1.1 | grep -o 'src [0-9.]*'      # this computer's address on the network, e.g. 192.168.1.24
+echo PROCTORLAB_PHONE_HOST=192.168.1.24 >> .env      # the QR codes then point there
+docker compose --profile app up -d                   # phone-https listens on 8443
+```
+
+The phone and the computer must be on the same network. The first time, the phone's browser warns about the
+certificate: accept it (Advanced, Proceed). Over plain HTTP, or if the camera is refused, the phone falls back to
+its camera app (`<input capture>`): the same steps, without the live guidance.
+
+Tested by `MobileCheckInApiTests` (pairing, what a phone token may open, each check on real photos, retakes,
+automatic start and proctor review) and `CheckInVisionTest`, and end to end in a phone-sized Chrome:
+
+```bash
+node .claude/skills/proctorlab-verify/scripts/phone-checkin-e2e.mjs /tmp/phone      # screenshots of every screen
+FALLBACK=1 node .claude/skills/proctorlab-verify/scripts/phone-checkin-e2e.mjs      # without a live camera
+```
+
+Limits, honestly: the document check proves that a document with the candidate's face is shown, not that the
+document is genuine (no hologram, chip or MRZ check). Turning the head defeats a printed photo, not a deepfake video
+fed to the browser. The object model has no class for earphones, sticky notes or smartwatches (the Secure Client's
+own detector watches for earphones during the exam), and a room photo shows one moment: the webcam stays the
+continuous control.
+
 ## Live proctor dashboard
 
 On a session page, **Live dashboard** shows every candidate as a seat, updated live over STOMP (WebSocket at `/ws`,
@@ -419,6 +480,7 @@ code is not prevented (the review screen shows their code against the starter, a
 | Service | URL |
 |---|---|
 | Web app | http://localhost:5173 |
+| Phone check-in (HTTPS, for phones on the network) | https://localhost:8443, https://`PROCTORLAB_PHONE_HOST`:8443 |
 | Edge Gateway | http://localhost:8000 |
 | Swagger UI (through the gateway) | http://localhost:8000/swagger-ui.html |
 | Platform API, development mode only | http://localhost:8080 |

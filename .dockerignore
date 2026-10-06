@@ -13,3 +13,4 @@ infra
 TODO.md
 *.log
 .env
+apps/web/public/mediapipe

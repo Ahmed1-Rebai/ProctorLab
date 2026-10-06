@@ -1,0 +1,18 @@
+# HTTPS for the candidates' phones on the local network: a phone's browser gives the camera only to
+# secure pages. Caddy's own certificate authority signs a certificate for localhost and for
+# PROCTORLAB_PHONE_HOST (the computer's address on the network); the phone accepts it once.
+{
+	local_certs
+	skip_install_trust
+	admin off
+	# Browsers send no server name when they connect to an IP address: serve that address's certificate.
+	default_sni {$PROCTORLAB_PHONE_HOST}
+}
+
+https://localhost:8443, https://{$PROCTORLAB_PHONE_HOST}:8443 {
+	tls internal
+	encode zstd gzip
+	reverse_proxy web:80 {
+		header_up X-Forwarded-Proto https
+	}
+}
