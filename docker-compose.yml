@@ -28,7 +28,12 @@ services:
     ports:
       - "8081:8081"
     volumes:
-      - ./infra/keycloak:/opt/keycloak/data/import:ro
+      - ./infra/keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+      # ProctorLab's sign-in pages (start-dev does not cache themes: edits show on reload).
+      - ./infra/keycloak/themes/proctorlab:/opt/keycloak/themes/proctorlab:ro
+      # Accounts people create by signing up. The realm is imported on the first start only: to import a changed
+      # realm-export.json, `docker compose rm -sf keycloak && docker volume rm proctorlab_keycloak-data`.
+      - keycloak-data:/opt/keycloak/data
 
   rabbitmq:
     image: rabbitmq:4.2-management
@@ -251,3 +256,4 @@ volumes:
   prometheus-data:
   grafana-data:
   caddy-data:
+  keycloak-data:

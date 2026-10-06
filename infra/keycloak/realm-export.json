@@ -3,7 +3,7 @@
   "displayName": "ProctorLab",
   "enabled": true,
   "sslRequired": "external",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
   "loginWithEmailAllowed": true,
   "roles": {
     "realm": [
@@ -79,6 +79,19 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "platform-api",
+      "name": "Platform API (service account)",
+      "description": "Creates the organization of a new account: its group, and the owner's roles.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "dev-platform-api-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocol": "openid-connect"
     }
   ],
   "users": [
@@ -165,6 +178,20 @@
       "groups": [
         "/second-school"
       ]
+    },
+    {
+      "username": "service-account-platform-api",
+      "enabled": true,
+      "serviceAccountClientId": "platform-api",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-groups",
+          "query-users",
+          "view-realm"
+        ]
+      }
     }
   ],
   "groups": [
@@ -174,5 +201,21 @@
     {
       "name": "second-school"
     }
-  ]
+  ],
+  "loginTheme": "proctorlab",
+  "registrationEmailAsUsername": true,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "verifyEmail": true,
+  "duplicateEmailsAllowed": false,
+  "passwordPolicy": "length(8)",
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@proctorlab.test",
+    "fromDisplayName": "ProctorLab",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  }
 }

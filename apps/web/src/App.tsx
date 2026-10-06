@@ -22,7 +22,9 @@ export default function App() {
     return <div className="grid min-h-svh place-items-center text-muted-foreground">Loading…</div>
   }
   if (!auth.isAuthenticated) {
-    return <SignInPage error={auth.error} onSignIn={() => auth.signinRedirect()} />
+    return <SignInPage error={auth.error} onSignIn={() => auth.signinRedirect()}
+      // OpenID Connect's prompt=create: Keycloak opens its sign-up page instead of the sign-in page.
+      onSignUp={() => auth.signinRedirect({ prompt: 'create' })} />
   }
 
   return (
