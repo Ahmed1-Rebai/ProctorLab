@@ -102,4 +102,18 @@ describe('GazeRules', () => {
     const rules = new GazeRules(calibration)
     expect([...hold(rules, looking(0, 35), 3, T0), ...hold(rules, undefined, 3, T0 + 3000), ...hold(rules, looking(0, 35), 3, T0 + 6000)]).toEqual([])
   })
+
+  it('dampens downward gaze when the candidate is actively typing', () => {
+    const rules = new GazeRules(calibration)
+    const holdTyping = (seconds: number, start: number) =>
+      Array.from({ length: seconds * 5 }, (_, i) => rules.frame(start + i * 200, looking(0, 35), { isTyping: true })).flat()
+
+    // 6 seconds of looking down while typing should not trigger (standard threshold is 5s, typing is 9s)
+    const duringTyping = holdTyping(6, T0)
+    expect(duringTyping).toEqual([])
+
+    // Looking down for 10 seconds while typing triggers with dampening
+    const longerTyping = holdTyping(4, T0 + 6000)
+    expect(longerTyping).toEqual([{ type: 'GAZE_AWAY', at: T0 + 9000, data: { direction: 'down', seconds: 9 }, photo: true }])
+  })
 })

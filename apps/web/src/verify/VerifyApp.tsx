@@ -6,6 +6,7 @@ import { Logo } from '@proctorlab/ui/brand/Logo'
 import { Button } from '@proctorlab/ui/components/button'
 import { Input } from '@proctorlab/ui/components/input'
 import { Skeleton } from '@proctorlab/ui/components/skeleton'
+import { ThemeToggle } from '@proctorlab/ui/components/ThemeToggle'
 
 type Verification = Schemas['Verification']
 
@@ -44,8 +45,11 @@ export function VerifyApp() {
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <header className="mx-auto flex w-full max-w-2xl items-center justify-between px-4 py-6">
-        <Logo className="h-8" />
-        <span className="text-sm text-muted-foreground">Certificate verification</span>
+        <a href="/" aria-label="ProctorLab home"><Logo className="h-8" /></a>
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-muted-foreground hidden sm:inline">Certificate verification</span>
+          <ThemeToggle />
+        </div>
       </header>
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-6 px-4 pb-12">
         {state.status === 'loading' && <Skeleton className="h-80 w-full rounded-2xl" />}

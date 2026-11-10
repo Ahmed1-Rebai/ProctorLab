@@ -172,3 +172,33 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@keyframes workflowFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes microPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 0.85;
+  }
+}
+
+.animate-workflow-fade {
+  animation: workflowFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-micro-pulse {
+  animation: microPulse 2.5s ease-in-out infinite;
+}

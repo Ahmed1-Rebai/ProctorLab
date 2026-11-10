@@ -1,6 +1,7 @@
 import { BadgeCheckIcon, CodeXmlIcon, ScanFaceIcon, type LucideIcon } from 'lucide-react'
 import { Logo } from '@proctorlab/ui/brand/Logo'
 import { Button } from '@proctorlab/ui/components/button'
+import { ThemeToggle } from '@proctorlab/ui/components/ThemeToggle'
 
 const POINTS: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: CodeXmlIcon, title: 'Real projects, not puzzles', text: 'Each candidate codes in their own VS Code, built from your environment, with no internet.' },
@@ -10,7 +11,10 @@ const POINTS: { icon: LucideIcon; title: string; text: string }[] = [
 
 export function SignInPage({ error, onSignIn, onSignUp }: { error?: Error; onSignIn: () => void; onSignUp: () => void }) {
   return (
-    <div className="grid min-h-svh bg-background lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div className="relative grid min-h-svh bg-background lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div className="absolute top-4 right-4 z-20 sm:top-6 sm:right-6">
+        <ThemeToggle />
+      </div>
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-sidebar p-12 text-sidebar-foreground lg:flex">
         <Logo onDark className="h-9 self-start" />
         <div className="max-w-md space-y-8">

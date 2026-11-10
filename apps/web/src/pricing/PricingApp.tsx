@@ -5,6 +5,7 @@ import { formatMoney, QuoteSummary, type Quote } from '@/components/billing/Quot
 import { Logo } from '@proctorlab/ui/brand/Logo'
 import { Button } from '@proctorlab/ui/components/button'
 import { Skeleton } from '@proctorlab/ui/components/skeleton'
+import { ThemeToggle } from '@proctorlab/ui/components/ThemeToggle'
 import { cn } from '@proctorlab/ui/lib/utils'
 
 type PriceList = Schemas['PriceListView']
@@ -43,9 +44,10 @@ export function PricingApp() {
     <div className="min-h-svh bg-background">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <a href="/" aria-label="ProctorLab"><Logo className="h-8" /></a>
-        <div className="flex gap-2">
-          <Button asChild variant="ghost"><a href="/">Sign in</a></Button>
-          <Button asChild><a href="/">Create an account</a></Button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Button asChild variant="ghost"><a href="/?signin=true">Sign in</a></Button>
+          <Button asChild><a href="/?signup=true">Create an account</a></Button>
         </div>
       </header>
 

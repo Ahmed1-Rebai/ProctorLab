@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { useAuth } from 'react-oidc-context'
 import { Layout } from '@/app/Layout'
@@ -16,6 +17,7 @@ import { MonitorPage } from '@/pages/MonitorPage'
 import { ReviewPage } from '@/pages/ReviewPage'
 import { SessionPage } from '@/pages/SessionPage'
 import { SignInPage } from '@/pages/SignInPage'
+import { WelcomePage } from '@/pages/WelcomePage'
 import { OnboardingPage } from '@/pages/OnboardingPage'
 import { useMe } from '@/api/queries'
 import { Skeleton } from '@proctorlab/ui/components/skeleton'
@@ -23,13 +25,29 @@ import { Skeleton } from '@proctorlab/ui/components/skeleton'
 export default function App() {
   const auth = useAuth()
 
+  useEffect(() => {
+    if (!auth.isAuthenticated && !auth.isLoading && !auth.error) {
+      const search = window.location.search
+      const pathname = window.location.pathname
+      const params = new URLSearchParams(search)
+      if (params.get('signup') === 'true' || params.has('signup') || pathname === '/signup') {
+        void auth.signinRedirect({ prompt: 'create' })
+      } else if (params.get('signin') === 'true' || params.has('signin') || pathname === '/signin') {
+        void auth.signinRedirect()
+      }
+    }
+  }, [auth.isAuthenticated, auth.isLoading, auth.error, auth])
+
   if (auth.isLoading) {
     return <div className="grid min-h-svh place-items-center text-muted-foreground">Loading…</div>
   }
   if (!auth.isAuthenticated) {
-    return <SignInPage error={auth.error} onSignIn={() => auth.signinRedirect()}
-      // OpenID Connect's prompt=create: Keycloak opens its sign-up page instead of the sign-in page.
-      onSignUp={() => auth.signinRedirect({ prompt: 'create' })} />
+    const onSignIn = () => auth.signinRedirect()
+    // OpenID Connect's prompt=create: Keycloak opens its sign-up page instead of the sign-in page.
+    const onSignUp = () => auth.signinRedirect({ prompt: 'create' })
+    // A failed sign-in says what went wrong; otherwise a visitor first sees what ProctorLab is.
+    if (auth.error) return <SignInPage error={auth.error} onSignIn={onSignIn} onSignUp={onSignUp} />
+    return <WelcomePage onSignIn={onSignIn} onSignUp={onSignUp} />
   }
 
   return <SignedIn />

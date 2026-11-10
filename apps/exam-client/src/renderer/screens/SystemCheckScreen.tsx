@@ -7,7 +7,21 @@ import { Label } from '@proctorlab/ui/components/label'
 import { Skeleton } from '@proctorlab/ui/components/skeleton'
 import { formatDateTime, formatDuration, plural } from '@proctorlab/ui/lib/format'
 import { cn } from '@proctorlab/ui/lib/utils'
-import { CheckCircle2Icon, CircleXIcon, LoaderIcon, PlayIcon, RefreshCwIcon, VideoOffIcon } from 'lucide-react'
+import {
+  CameraIcon,
+  CheckCircle2Icon,
+  CircleXIcon,
+  CpuIcon,
+  LoaderIcon,
+  LockIcon,
+  MicIcon,
+  MonitorIcon,
+  PlayIcon,
+  RefreshCwIcon,
+  ShieldAlertIcon,
+  ShieldCheckIcon,
+  VideoOffIcon,
+} from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { checkItems, deviceReport, type CheckItem, type DeviceReport } from '../../shared/system-check'
 import { useMediaCheck } from '../media'
@@ -50,8 +64,25 @@ export function SystemCheckScreen({ onStarted }: { onStarted: (attemptId: string
       <div className="grid gap-6 md:grid-cols-[1fr_320px]">
         <Card>
           <CardHeader>
-            <CardTitle>System check</CardTitle>
-            <CardDescription>Your computer is checked again every few seconds. Fix what is marked in red.</CardDescription>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle>System check</CardTitle>
+                <CardDescription>Your computer is checked again every few seconds. Fix what is marked in red.</CardDescription>
+              </div>
+              {items && (
+                ready ? (
+                  <Badge variant="secondary" className="border-success/30 bg-success/10 text-success gap-1">
+                    <ShieldCheckIcon className="size-3.5" />
+                    All {items.length} checks passed
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="border-destructive/30 bg-destructive/10 text-destructive gap-1">
+                    <ShieldAlertIcon className="size-3.5" />
+                    Action required ({items.filter(i => !i.ok).length})
+                  </Badge>
+                )
+              )}
+            </div>
           </CardHeader>
           <CardContent>
             {items ? (
@@ -92,17 +123,41 @@ export function SystemCheckScreen({ onStarted }: { onStarted: (attemptId: string
 }
 
 function CheckRow({ item }: { item: CheckItem }) {
+  const Icon = item.id === 'displays'
+    ? MonitorIcon
+    : item.id === 'programs'
+      ? ShieldAlertIcon
+      : item.id === 'virtual-machine'
+        ? CpuIcon
+        : item.id === 'camera'
+          ? CameraIcon
+          : MicIcon
+
   return (
-    <li className="flex gap-3 py-3" data-check={item.id} data-ok={item.ok}>
-      {item.ok
-        ? <CheckCircle2Icon className="mt-0.5 size-5 shrink-0 text-success" aria-label="Passed" />
-        : <CircleXIcon className="mt-0.5 size-5 shrink-0 text-destructive" aria-label="Failed" />}
+    <li
+      className={cn(
+        'flex gap-3 py-3 transition-colors',
+        !item.ok && 'rounded-lg bg-destructive/5 px-2 -mx-2'
+      )}
+      data-check={item.id}
+      data-ok={item.ok}
+    >
+      <div className="relative mt-0.5 shrink-0">
+        <Icon className={cn('size-5', item.ok ? 'text-muted-foreground' : 'text-destructive')} />
+        {item.ok ? (
+          <CheckCircle2Icon className="absolute -bottom-1 -right-1 size-3.5 text-success bg-background rounded-full" aria-label="Passed" />
+        ) : (
+          <CircleXIcon className="absolute -bottom-1 -right-1 size-3.5 text-destructive bg-background rounded-full" aria-label="Failed" />
+        )}
+      </div>
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="font-medium">{item.label}</p>
-          <p className={cn('text-sm', item.ok ? 'text-muted-foreground' : 'font-medium text-destructive')}>{item.found}</p>
+          <p className="font-medium text-sm">{item.label}</p>
+          <p className={cn('text-xs font-mono', item.ok ? 'text-muted-foreground' : 'font-medium text-destructive')}>
+            {item.found}
+          </p>
         </div>
-        {!item.ok && <p className="text-sm text-muted-foreground">{item.fix}</p>}
+        {!item.ok && <p className="text-xs text-destructive/90">{item.fix}</p>}
       </div>
     </li>
   )
@@ -137,6 +192,10 @@ function StartPanel({ ready, report, onStarted }: { ready: boolean; report: Devi
   return (
     <Card>
       <CardContent>
+        <div className="flex items-center gap-1.5 pb-3 text-xs text-muted-foreground">
+          <LockIcon className="size-3.5 text-success" />
+          <span>Kiosk Lockdown Active · Anti-Tamper Telemetry Online</span>
+        </div>
         <form onSubmit={submit} className="flex flex-wrap items-end gap-4">
           <div className="min-w-56 flex-1 space-y-2">
             <Label htmlFor="access-code">Access code</Label>

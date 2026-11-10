@@ -22,14 +22,23 @@ export async function collectSystemFacts(): Promise<SystemFacts> {
 export const countDisplays = () => screen.getAllDisplays().length
 
 export async function runningProcessNames(): Promise<string[]> {
-  return (await si.processes()).list.map((process) => process.name)
+  const procs = (await si.processes()).list
+  const names = new Set<string>()
+  for (const proc of procs) {
+    if (proc.name) names.add(proc.name)
+    if (proc.path) {
+      const base = proc.path.split(/[/\\]/).pop()
+      if (base) names.add(base)
+    }
+  }
+  return [...names]
 }
 
 async function isVirtualMachine(): Promise<boolean> {
   if (process.platform === 'linux') return linuxVirtualMachine()
   // Windows and macOS: the hardware model and manufacturer the firmware reports.
-  const system = await si.system()
-  return system.virtual || looksVirtual(system.model, system.manufacturer)
+  const [system, bios] = await Promise.all([si.system(), si.bios().catch(() => ({ vendor: '', version: '' }))])
+  return system.virtual || looksVirtual(system.model, system.manufacturer) || looksVirtual('', bios.vendor || '')
 }
 
 /**
@@ -45,8 +54,19 @@ async function linuxVirtualMachine(): Promise<boolean> {
   } catch (error) {
     if ((error as { code?: unknown }).code === 1) return false // "none"
   }
-  const [cpuinfo, vendor, product] = await Promise.all(
-    ['/proc/cpuinfo', '/sys/class/dmi/id/sys_vendor', '/sys/class/dmi/id/product_name'].map((file) => readFile(file, 'utf8').catch(() => '')),
+  const [cpuinfo, vendor, product, biosVendor, boardVendor] = await Promise.all(
+    [
+      '/proc/cpuinfo',
+      '/sys/class/dmi/id/sys_vendor',
+      '/sys/class/dmi/id/product_name',
+      '/sys/class/dmi/id/bios_vendor',
+      '/sys/class/dmi/id/board_vendor',
+    ].map((file) => readFile(file, 'utf8').catch(() => '')),
   )
-  return /^flags\s*:.*\bhypervisor\b/m.test(cpuinfo) || looksVirtual(product.trim(), vendor.trim())
+  return (
+    /^flags\s*:.*\bhypervisor\b/m.test(cpuinfo) ||
+    looksVirtual(product.trim(), vendor.trim()) ||
+    looksVirtual('', biosVendor.trim()) ||
+    looksVirtual('', boardVendor.trim())
+  )
 }

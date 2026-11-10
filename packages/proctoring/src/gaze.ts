@@ -56,6 +56,8 @@ export const GAZE_THRESHOLDS = {
   margin: 3,
   /** Away for this long: GAZE_AWAY. */
   awayMs: 5000,
+  /** When candidate is actively typing, glancing down at the keyboard requires this longer duration before GAZE_AWAY. */
+  typingDownwardAwayMs: 9000,
   /** Back on the screen for this long before it can be reported again, and before a look away stops counting. */
   backMs: 1000,
   /** No face for up to this long (the head turned so far that it is lost) does not interrupt a look away. */
@@ -103,7 +105,7 @@ export class GazeRules {
   }
 
   /** One face frame: the gaze of the candidate's face, or undefined when no face is seen. */
-  frame(at: number, sample: GazeSample | undefined): GazeEvent[] {
+  frame(at: number, sample: GazeSample | undefined, context?: { isTyping?: boolean }): GazeEvent[] {
     // Without a face, FACE_MISSING applies instead; a short gap (the head turned so far that the face is lost)
     // does not interrupt a look away, a long one does.
     if (!sample) {
@@ -124,7 +126,9 @@ export class GazeRules {
     this.#backSince = undefined
     this.#lastAwayAt = at
     this.#awaySince ??= at
-    if (this.#reported || at - this.#awaySince < this.#t.awayMs) return []
+
+    const threshold = context?.isTyping && direction.startsWith('down') ? this.#t.typingDownwardAwayMs : this.#t.awayMs
+    if (this.#reported || at - this.#awaySince < threshold) return []
     this.#reported = true
     return [{ type: 'GAZE_AWAY', at, data: { direction, seconds: Math.round((at - this.#awaySince) / 1000) }, photo: true }]
   }

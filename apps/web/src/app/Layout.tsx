@@ -5,12 +5,11 @@ import {
   LayoutDashboardIcon,
   LogOutIcon,
   MenuIcon,
-  MonitorIcon,
-  MoonIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
-  SunIcon,
-  type LucideIcon, ReceiptTextIcon } from 'lucide-react'
+  type LucideIcon,
+  ReceiptTextIcon,
+} from 'lucide-react'
 import { useEffect, useState, type ReactElement } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from 'react-oidc-context'
@@ -27,7 +26,7 @@ import {
 } from '@proctorlab/ui/components/dropdown-menu'
 import { Sheet, SheetContent, SheetTitle } from '@proctorlab/ui/components/sheet'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@proctorlab/ui/components/tooltip'
-import { useTheme, type ThemePreference } from '@proctorlab/ui/lib/color-scheme'
+import { ThemeToggle } from '@proctorlab/ui/components/ThemeToggle'
 import { cn } from '@proctorlab/ui/lib/utils'
 import { isStaff, roleLabel } from './roles'
 
@@ -96,12 +95,15 @@ export function Layout() {
         </aside>
 
         {/* Small screens: a top bar, and the sidebar as a drawer. */}
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-sidebar px-3 text-sidebar-foreground lg:hidden">
-          <Button variant="ghost" size="icon" className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-            aria-label="Open the menu" onClick={() => setDrawerOpen(true)}>
-            <MenuIcon />
-          </Button>
-          <NavLink to="/" aria-label="ProctorLab home"><Logo onDark className="h-7" /></NavLink>
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-sidebar px-3 text-sidebar-foreground lg:hidden">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              aria-label="Open the menu" onClick={() => setDrawerOpen(true)}>
+              <MenuIcon />
+            </Button>
+            <NavLink to="/" aria-label="ProctorLab home"><Logo onDark className="h-7" /></NavLink>
+          </div>
+          <ThemeToggle onDark />
         </header>
         <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
           <SheetContent side="left" className="w-72 border-none bg-sidebar p-0 text-sidebar-foreground" showCloseButton={false}>
@@ -110,7 +112,13 @@ export function Layout() {
           </SheetContent>
         </Sheet>
 
-        <main id="main" className="min-w-0 flex-1">
+        <main id="main" className="min-w-0 flex-1 flex flex-col">
+          {/* Large screens: a clean utility topbar with the theme toggle */}
+          <header className="sticky top-0 z-20 hidden h-14 items-center justify-end border-b border-border/40 bg-background/80 px-6 backdrop-blur sm:px-8 lg:flex">
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+            </div>
+          </header>
           <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 lg:py-10">
             <Outlet />
           </div>
@@ -134,7 +142,6 @@ function SidebarContents({ items, me, collapsed, onToggle }: { items: NavItem[];
       </nav>
 
       <div className="space-y-3 border-t border-sidebar-border p-3">
-        <ThemeSwitch collapsed={collapsed} />
         <AccountMenu me={me} collapsed={collapsed} />
         {onToggle && (
           <SidebarTip label={collapsed ? 'Expand the sidebar' : undefined}>
@@ -195,54 +202,6 @@ function SidebarLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
         )}
       </NavLink>
     </SidebarTip>
-  )
-}
-
-const THEMES: { value: ThemePreference; label: string; icon: LucideIcon }[] = [
-  { value: 'light', label: 'Light', icon: SunIcon },
-  { value: 'dark', label: 'Dark', icon: MoonIcon },
-  { value: 'system', label: 'System', icon: MonitorIcon },
-]
-
-/** Light, dark, or as the computer is set: three buttons; in the rail, one button that cycles. */
-function ThemeSwitch({ collapsed }: { collapsed: boolean }) {
-  const { preference, setPreference } = useTheme()
-  if (collapsed) {
-    const current = THEMES.find((t) => t.value === preference)!
-    const next = THEMES[(THEMES.indexOf(current) + 1) % THEMES.length]
-    const Icon = current.icon
-    const label = `Theme: ${current.label}. Switch to ${next.label.toLowerCase()}`
-    return (
-      <SidebarTip label={label}>
-        <button
-          type="button"
-          onClick={() => setPreference(next.value)}
-          aria-label={label}
-          className="flex h-9 w-full items-center justify-center rounded-md text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-sidebar-ring"
-        >
-          <Icon className="size-4" />
-        </button>
-      </SidebarTip>
-    )
-  }
-  return (
-    <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-1 rounded-lg bg-black/20 p-1">
-      {THEMES.map(({ value, label, icon: Icon }) => (
-        <button
-          key={value}
-          type="button"
-          role="radio"
-          aria-checked={preference === value}
-          onClick={() => setPreference(value)}
-          className={cn(
-            'flex h-8 items-center justify-center gap-1.5 rounded-md text-xs font-medium transition-colors focus-visible:outline-sidebar-ring',
-            preference === value ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' : 'text-sidebar-muted hover:text-sidebar-accent-foreground',
-          )}
-        >
-          <Icon className="size-3.5" /> {label}
-        </button>
-      ))}
-    </div>
   )
 }
 

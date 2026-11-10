@@ -29,3 +29,12 @@ dist/
 
 # Personal weekly plan (kept locally)
 TODO.md
+
+# AI agent skills & config (kept locally)
+.agents/
+.claude/
+skills-lock.json
+
+# Rendered doc page previews (generated locally)
+docs/png/pages/
+

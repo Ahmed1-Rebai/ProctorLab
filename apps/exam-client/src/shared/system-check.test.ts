@@ -9,7 +9,11 @@ describe('findBlockedApps', () => {
   })
 
   it('matches helper processes and macOS bundle names', () => {
-    expect(findBlockedApps(['Discord Helper (Renderer)', 'zoom.us'], BLOCKED)).toEqual(['discord', 'zoom'])
+    expect(findBlockedApps(['Discord Helper (Renderer)', 'zoom.us', 'discord-ptb', 'teamviewer-service'], BLOCKED)).toEqual(['discord', 'zoom', 'teamviewer'].filter(b => BLOCKED.includes(b)))
+  })
+
+  it('matches service daemons and canary builds', () => {
+    expect(findBlockedApps(['discord-canary', 'anydesk_service'], ['discord', 'anydesk'])).toEqual(['discord', 'anydesk'])
   })
 
   it('does not match programs that only share the beginning of the name', () => {
@@ -20,7 +24,8 @@ describe('findBlockedApps', () => {
 describe('virtual machines and cameras', () => {
   it.each([
     ['VirtualBox', 'innotek GmbH'], ['VMware Virtual Platform', 'VMware, Inc.'], ['Standard PC (Q35 + ICH9, 2009)', 'QEMU'],
-    ['Virtual Machine', 'Microsoft Corporation'], ['KVM', 'Red Hat'],
+    ['Virtual Machine', 'Microsoft Corporation'], ['KVM', 'Red Hat'], ['Hyper-V Virtual Machine', 'Microsoft Corporation'],
+    ['Standard PC (i440FX + PIIX, 1996)', 'Proxmox'],
   ])('recognises %s', (model, manufacturer) => {
     expect(looksVirtual(model, manufacturer)).toBe(true)
   })
@@ -34,6 +39,8 @@ describe('virtual machines and cameras', () => {
     expect(isVirtualCamera('OBS Virtual Camera')).toBe(true)
     expect(isVirtualCamera('Dummy video device (0x0000)')).toBe(true)
     expect(isVirtualCamera('ManyCam Virtual Webcam')).toBe(true)
+    expect(isVirtualCamera('Iriun Webcam')).toBe(true)
+    expect(isVirtualCamera('AlterCam Virtual Camera')).toBe(true)
     expect(isVirtualCamera('Integrated Camera (04f2:b6dd)')).toBe(false)
     expect(isVirtualCamera('Logitech BRIO')).toBe(false)
   })

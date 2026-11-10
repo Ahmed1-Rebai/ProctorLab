@@ -155,12 +155,10 @@ export type SessionDetails = Schemas['SessionDetails']
 export type SessionRequest = Schemas['SessionRequest']
 export type SessionStatus = SessionDetails['status']
 export type InviteResult = Schemas['InviteResult']
-export type ResultRow = Schemas['ResultRow']
 
 const sessionKeys = {
   forExam: (examId: string) => ['exams', examId, 'sessions'] as const,
   session: (id: string) => ['sessions', id] as const,
-  results: (id: string) => ['sessions', id, 'results'] as const,
 }
 
 export function useExamSessions(examId: string) {
@@ -227,29 +225,6 @@ export function useCandidateMutations(sessionId: string) {
   }
 }
 
-export function useResults(sessionId: string, live: boolean) {
-  return useQuery({
-    queryKey: sessionKeys.results(sessionId),
-    queryFn: async () => unwrap(await api.GET('/api/sessions/{id}/results', { params: { path: { id: sessionId } } })) as ResultRow[],
-    // While the session is open, results change as candidates start and submit.
-    refetchInterval: live ? 10_000 : false,
-  })
-}
-
-/** Downloads the results as a CSV file (the API answers text/csv when asked for it). */
-export async function downloadResultsCsv(sessionId: string, fileName: string) {
-  const { data, response } = await api.GET('/api/sessions/{id}/results', {
-    params: { path: { id: sessionId } },
-    headers: { Accept: 'text/csv' },
-    parseAs: 'blob',
-  })
-  if (!response.ok || !data) throw new Error(`The download failed (${response.status}).`)
-  const url = URL.createObjectURL(data as Blob)
-  const link = Object.assign(document.createElement('a'), { href: url, download: fileName })
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
 // ── Taking an exam (candidate) ───────────────────────────────────────────
 // The attempt itself (questions, answers, submit) is shared with the Secure Client: see @proctorlab/api-client.
 
@@ -307,7 +282,7 @@ export function useReviewCheckIn(sessionId: string) {
   const queryClient = useQueryClient()
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: checkInKeys.forSession(sessionId) })
-    queryClient.invalidateQueries({ queryKey: sessionKeys.results(sessionId) })
+    queryClient.invalidateQueries({ queryKey: gradingKeys.gradebook(sessionId) })
   }
   return {
     approve: useMutation({
@@ -330,7 +305,6 @@ export type MonitorSnapshot = Schemas['MonitorSnapshot']
 export type Seat = Schemas['Seat']
 export type Alert = Schemas['Alert']
 export type EventView = Schemas['EventView']
-export type ReviewStatus = Alert['review']
 
 export const monitorKeys = {
   snapshot: (sessionId: string) => ['sessions', sessionId, 'monitor'] as const,
@@ -564,7 +538,6 @@ export function useRejudge(sessionId: string, attemptId?: string) {
 
 export type CertificateTemplate = Schemas['CertificateTemplateView']
 export type CertificateField = Schemas['CertificateField']
-export type Placeholder = Schemas['CertificatePlaceholder']
 export type MyCertificate = Schemas['CertificateView']
 export type IssuedCertificate = Schemas['IssuedCertificate']
 

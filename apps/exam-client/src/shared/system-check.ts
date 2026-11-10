@@ -45,22 +45,37 @@ const normalize = (name: string) => name.trim().toLowerCase().replace(/\.(exe|ap
 
 /**
  * The blocked programs that are running, by their name in the blocklist. A process matches when its
- * name is the blocked name, or starts with it followed by a space or a dot ("zoom.us", "Slack Helper").
+ * name is the blocked name, starts with it followed by a space or a dot ("zoom.us", "Slack Helper"),
+ * or matches a common service/client suffix (e.g. "teamviewer-service", "discord-ptb").
  */
 export function findBlockedApps(processNames: readonly string[], blocked: readonly string[]): string[] {
   const running = new Set(processNames.map(normalize))
   return blocked.filter((name) => {
     const target = normalize(name)
-    return [...running].some((process) => process === target || process.startsWith(`${target} `) || process.startsWith(`${target}.`))
+    return [...running].some((process) => {
+      if (process === target) return true
+      if (process.startsWith(`${target} `) || process.startsWith(`${target}.`)) return true
+      if (
+        process.startsWith(`${target}-service`) ||
+        process.startsWith(`${target}_service`) ||
+        process.startsWith(`${target}-helper`) ||
+        process.startsWith(`${target}_helper`) ||
+        process.startsWith(`${target}-ptb`) ||
+        process.startsWith(`${target}-canary`)
+      ) {
+        return true
+      }
+      return false
+    })
   })
 }
 
-const VIRTUAL_MODELS = /virtualbox|vmware|kvm|qemu|bochs|parallels|xen|hvm domu|virtual machine|standard pc \(/i
+const VIRTUAL_MODELS = /virtualbox|vmware|kvm|qemu|bochs|parallels|xen|hvm domu|virtual machine|standard pc \(|hyper-v|bhyve|vbox|proxmox/i
 
 /** Hardware model names reported inside common hypervisors. */
 export const looksVirtual = (model: string, manufacturer: string) => VIRTUAL_MODELS.test(`${manufacturer} ${model}`)
 
-const VIRTUAL_CAMERAS = /virtual|obs|v4l2 ?loopback|dummy|manycam|xsplit|snap camera|mmhmm|camtwist|splitcam|e2esoft|droidcam|epoccam|nvidia broadcast|camo\b/i
+const VIRTUAL_CAMERAS = /virtual|obs|v4l2 ?loopback|dummy|manycam|xsplit|snap camera|mmhmm|camtwist|splitcam|e2esoft|droidcam|epoccam|nvidia broadcast|camo\b|iriun|altercam|fake/i
 
 /** Cameras that show a video feed instead of the real camera (streaming and phone-camera apps). */
 export const isVirtualCamera = (label: string) => VIRTUAL_CAMERAS.test(label)
@@ -132,7 +147,8 @@ const APP_NAMES: Record<string, string> = {
   zoom: 'Zoom', teams: 'Microsoft Teams', 'ms-teams': 'Microsoft Teams', anydesk: 'AnyDesk', teamviewer: 'TeamViewer',
   rustdesk: 'RustDesk', parsec: 'Parsec', 'chrome-remote-desktop-host': 'Chrome Remote Desktop', obs: 'OBS Studio',
   obs64: 'OBS Studio', 'obs-studio': 'OBS Studio', sharex: 'ShareX', bandicam: 'Bandicam', camtasia: 'Camtasia',
-  loom: 'Loom', chatgpt: 'ChatGPT', cluely: 'Cluely',
+  loom: 'Loom', chatgpt: 'ChatGPT', cluely: 'Cluely', remmina: 'Remmina Remote Desktop',
+  tigervnc: 'TigerVNC', vncviewer: 'VNC Viewer', tightvnc: 'TightVNC', ultravnc: 'UltraVNC',
 }
 
 /** "anydesk" → "AnyDesk" */

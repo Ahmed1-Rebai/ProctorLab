@@ -36,7 +36,6 @@ import com.proctorlab.platform.exam.ExamSnapshot;
 import com.proctorlab.platform.grading.GradingApi.FileChange;
 import com.proctorlab.platform.grading.GradingApi.Gradebook;
 import com.proctorlab.platform.grading.GradingApi.GradebookRow;
-import com.proctorlab.platform.grading.GradingApi.GradingStatus;
 import com.proctorlab.platform.grading.GradingApi.GradingView;
 import com.proctorlab.platform.grading.GradingApi.Review;
 import com.proctorlab.platform.grading.GradingApi.ReviewFile;

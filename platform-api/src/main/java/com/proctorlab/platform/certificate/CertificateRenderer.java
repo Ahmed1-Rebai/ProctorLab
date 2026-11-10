@@ -39,7 +39,6 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 import com.proctorlab.platform.common.PdfFonts;
-import com.proctorlab.platform.certificate.CertificateApi.Align;
 import com.proctorlab.platform.certificate.CertificateApi.CertificateField;
 import com.proctorlab.platform.certificate.CertificateApi.FieldType;
 import com.proctorlab.platform.certificate.CertificateApi.FontFamily;

@@ -11,6 +11,7 @@ import { Button } from '@proctorlab/ui/components/button'
 import { Input } from '@proctorlab/ui/components/input'
 import { Label } from '@proctorlab/ui/components/label'
 import { Skeleton } from '@proctorlab/ui/components/skeleton'
+import { ThemeToggle } from '@proctorlab/ui/components/ThemeToggle'
 import { cn } from '@proctorlab/ui/lib/utils'
 
 const TYPES: { type: OrganizationType; icon: LucideIcon; title: string; text: string; nameLabel: string; placeholder: string }[] = [
@@ -40,8 +41,11 @@ export function OnboardingPage({ me }: { me: Me }) {
   return (
     <div className="min-h-svh bg-background">
       <header className="mx-auto flex max-w-3xl items-center justify-between px-6 py-6">
-        <Logo className="h-8" />
-        <Button variant="ghost" size="sm" onClick={() => void auth.signoutRedirect()}><LogOutIcon /> Sign out</Button>
+        <a href="/" aria-label="ProctorLab home"><Logo className="h-8" /></a>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Button variant="ghost" size="sm" onClick={() => void auth.signoutRedirect()}><LogOutIcon /> Sign out</Button>
+        </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-10 px-6 pb-16">
         <div className="space-y-2">
