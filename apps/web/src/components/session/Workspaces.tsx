@@ -1,9 +1,10 @@
-import { CpuIcon, FlameIcon } from 'lucide-react'
+import { FlameIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePrewarm, useSessionWorkspaces } from '@/api/queries'
 import { Badge } from '@proctorlab/ui/components/badge'
 import { Button } from '@proctorlab/ui/components/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@proctorlab/ui/components/card'
+import { Section } from '@proctorlab/ui/components/Section'
+import { Stat, StatRow } from '@proctorlab/ui/components/Stat'
 import { formatDateTime } from '@proctorlab/ui/lib/format'
 import { Progress } from '@proctorlab/ui/components/progress'
 
@@ -19,37 +20,19 @@ export function Workspaces({ sessionId, live, canPrewarm }: { sessionId: string;
   const percent = Math.min(100, (data.capacity.used / Math.max(1, data.capacity.limit)) * 100)
 
   return (
-    <Card data-testid="workspaces">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2"><CpuIcon className="size-5" /> Workspaces</CardTitle>
-        <CardDescription>
-          Each candidate codes in their own VS Code without internet. Workspaces are light: their code runs on a pool of
-          machines shared by everyone, so a whole class fits where one big machine per candidate would not.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-          {[
-            ['Invited', data.invited],
-            ['Warm', data.warm],
-            ['Starting', data.provisioning],
-            ['In use', data.inUse],
-            ['Closed', data.frozen],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="space-y-1">
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Capacity</span>
-            <span>{data.capacity.used} of {data.capacity.limit} workspaces</span>
-          </div>
-          <Progress value={percent} className="h-1.5" />
-        </div>
-        {data.failed > 0 && <Badge variant="outline" className="border-destructive/50 text-destructive">{data.failed} failed to start</Badge>}
+    <Section id="session-workspaces" title="Workspaces"
+      description="Each candidate codes in their own VS Code without internet. They start by themselves 15 minutes before the session.">
+      <div data-testid="workspaces" className="space-y-4">
+        <StatRow>
+          <Stat label="Invited" value={data.invited} />
+          <Stat label="Warm" value={data.warm} hint="started, waiting" />
+          <Stat label="Starting" value={data.provisioning} />
+          <Stat label="In use" value={data.inUse} />
+          <Stat label="Closed" value={data.frozen} hint="saved" />
+          <Stat label="Capacity" value={<>{data.capacity.used}<span className="text-base font-normal text-muted-foreground"> of {data.capacity.limit}</span></>}
+            hint={<Progress value={percent} className="mt-1.5 h-1.5" aria-label="Workspaces in use" />} />
+        </StatRow>
+        {data.failed > 0 && <Badge variant="destructive">{data.failed} failed to start</Badge>}
         {canPrewarm && (
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" disabled={prewarm.isPending}
@@ -59,12 +42,10 @@ export function Workspaces({ sessionId, live, canPrewarm }: { sessionId: string;
               })}>
               <FlameIcon /> {prewarm.isPending ? 'Starting…' : 'Start workspaces now'}
             </Button>
-            <span className="text-sm text-muted-foreground">
-              {data.prewarmedAt ? `Prepared ${formatDateTime(data.prewarmedAt)}.` : 'They start by themselves 15 minutes before the session.'}
-            </span>
+            {data.prewarmedAt && <span className="text-sm text-muted-foreground">Prepared {formatDateTime(data.prewarmedAt)}.</span>}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   )
 }

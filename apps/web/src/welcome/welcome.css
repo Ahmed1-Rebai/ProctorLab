@@ -1,0 +1,66 @@
+/*
+ * The welcome page's stage: two screens of the same exam facing each other, the candidate's and the proctor's. The page
+ * sets --out (0 to 1 as the hero scrolls away: the screens straighten) and the stage sets --px/--py (the pointer, -1 to 1).
+ */
+.welcome-stage {
+  perspective: 2400px;
+  perspective-origin: 50% 30%;
+}
+.welcome-stage-inner {
+  transform-style: preserve-3d;
+  transform:
+    rotateX(calc(9deg - var(--out, 0) * 9deg + var(--py, 0) * -2.5deg))
+    rotateY(calc(var(--px, 0) * 3deg));
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.welcome-plane {
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.welcome-plane-candidate {
+  transform-origin: 100% 50%;
+  transform: rotateY(calc(26deg - var(--out, 0) * 20deg)) translateZ(-40px);
+}
+.welcome-plane-proctor {
+  transform-origin: 0% 50%;
+  transform: rotateY(calc(-26deg + var(--out, 0) * 20deg)) translateZ(10px);
+}
+.welcome-float {
+  transform: translateZ(90px);
+}
+.welcome-float-far {
+  transform: translateZ(150px);
+}
+
+/* A flag arriving: it rises out of the screen. */
+@keyframes welcome-rise {
+  from { opacity: 0; transform: translateZ(150px) translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateZ(150px) translateY(0) scale(1); }
+}
+.welcome-rise {
+  animation: welcome-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* The signal crossing from the candidate's computer to the proctor's dashboard. */
+@keyframes welcome-signal {
+  from { stroke-dashoffset: 0; opacity: 1; }
+  80% { opacity: 1; }
+  to { stroke-dashoffset: -1.05; opacity: 0; }
+}
+.welcome-signal {
+  stroke-dasharray: 0.16 2;
+  animation: welcome-signal 1.1s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+/* The story's screens: the one that arrives turns in from the side. */
+.welcome-frame {
+  transition: opacity 0.55s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.welcome-frame[data-state='before'] { opacity: 0; transform: rotateY(-14deg) translateZ(-120px) translateX(40px); }
+.welcome-frame[data-state='after'] { opacity: 0; transform: rotateY(10deg) translateZ(-160px) translateX(-40px); }
+.welcome-frame[data-state='current'] { opacity: 1; transform: rotateY(-7deg) rotateX(3deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-stage-inner, .welcome-plane, .welcome-frame { transition: none; }
+  .welcome-rise, .welcome-signal { animation: none; }
+}

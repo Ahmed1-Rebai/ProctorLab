@@ -9,7 +9,9 @@ import { CodingEditor } from '@/components/exam/CodingEditor'
 import { ExamForm } from '@/components/exam/ExamForm'
 import { QuestionCard } from '@/components/exam/QuestionCard'
 import { QuestionEditor } from '@/components/exam/QuestionEditor'
-import { formatDuration, formatPoints, SECURITY_LEVELS } from '@/components/format'
+import { formatDuration, formatPoints, plural, SECURITY_LEVELS } from '@/components/format'
+import { EmptyState } from '@proctorlab/ui/components/EmptyState'
+import { Section } from '@proctorlab/ui/components/Section'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { ExamSessions } from '@/components/session/ExamSessions'
 import { Button } from '@proctorlab/ui/components/button'
@@ -48,7 +50,7 @@ export function ExamEditorPage() {
   return (
     <div className="space-y-8">
       {exam.archived && (
-        <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-[0.9375rem]">
           <ArchiveIcon className="size-4 shrink-0 text-warning" />
           <p className="flex-1">This exam is archived: it is not in the list of exams, and its sessions and results are kept.</p>
           <Button size="sm" variant="outline" disabled={restore.isPending}
@@ -78,7 +80,7 @@ export function ExamEditorPage() {
             <span className="inline-flex items-center gap-1.5"><ClockIcon className="size-4" /> {formatDuration(exam.durationMinutes)}</span>
             <span className="inline-flex items-center gap-1.5"><ShieldCheckIcon className="size-4" /> {SECURITY_LEVELS[exam.securityLevel].label}</span>
             <span className="inline-flex items-center gap-1.5"><ListChecksIcon className="size-4" />
-              {exam.items.length} {exam.items.length === 1 ? 'question' : 'questions'}, {formatPoints(exam.totalPoints)}</span>
+              {plural(exam.items.length, 'question')}, {formatPoints(exam.totalPoints)}</span>
             {exam.result.passingScore != null && (
               <span className="inline-flex items-center gap-1.5"><AwardIcon className="size-4" />
                 Pass at {exam.result.passingScore}%{exam.result.certificate ? ', with a certificate' : ''}</span>
@@ -98,12 +100,12 @@ export function ExamEditorPage() {
       <RemoveExamDialog exam={exam} open={removing} onOpenChange={setRemoving}
         onRemoved={(outcome) => { setRemoving(false); if (outcome === 'DELETED') navigate('/exams') }} />
 
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Questions</h2>
+      <Section id="exam-questions" title="Questions"
+        description={exam.items.length > 0 ? `${plural(exam.items.length, 'question')}, ${formatPoints(exam.totalPoints)} in all.` : undefined}>
         {exam.items.length === 0 && editing?.kind !== 'new-question' && editing?.kind !== 'new-coding' && (
-          <p className="rounded-xl border border-dashed bg-card p-8 text-center text-muted-foreground">
-            No questions yet. Add the first one below.
-          </p>
+          <EmptyState compact title="No questions yet">
+            Add a multiple-choice question, or a coding task that candidates solve in their own editor.
+          </EmptyState>
         )}
         {exam.items.map((item) =>
           editing?.kind === 'question' && editing.id === item.id ? (
@@ -151,7 +153,7 @@ export function ExamEditorPage() {
             </Button>
           </div>
         )}
-      </section>
+      </Section>
 
       <ExamSessions examId={exam.id} examTitle={exam.title} durationMinutes={exam.durationMinutes}
         questionCount={exam.items.length} />

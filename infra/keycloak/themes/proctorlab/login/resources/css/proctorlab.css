@@ -1,39 +1,49 @@
 /*
  * ProctorLab sign-in pages (Keycloak). The web app's tokens (packages/ui/src/theme.css): navy #11234A and signal blue
- * #0A5EF8, Geist; light and dark follow the system, as the app does by default.
+ * #0A5EF8, IBM Plex Sans; light and dark follow the system, as the app does by default.
  */
 @font-face {
-  font-family: 'Geist';
+  font-family: 'IBM Plex Sans';
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 100 700;
   font-display: swap;
-  src: url('../fonts/geist-latin-wght-normal.woff2') format('woff2');
+  src: url('../fonts/ibm-plex-sans-latin-wght-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Geist';
+  font-family: 'IBM Plex Sans';
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 100 700;
   font-display: swap;
-  src: url('../fonts/geist-latin-ext-wght-normal.woff2') format('woff2');
+  src: url('../fonts/ibm-plex-sans-latin-ext-wght-normal.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* The timer, read character by character. */
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
 }
 
 :root {
   color-scheme: light;
-  --background: oklch(0.982 0.004 264.5);
+  --background: oklch(0.975 0.006 264.5);
   --foreground: oklch(0.255 0.07 264);
   --card: oklch(1 0 0);
-  --muted-foreground: oklch(0.49 0.04 265);
+  --muted: oklch(0.955 0.011 262);
+  --muted-foreground: oklch(0.47 0.045 265);
   --primary: oklch(0.543 0.241 261.9);
   --primary-hover: oklch(0.5 0.23 262);
   --primary-foreground: oklch(0.99 0.004 264);
-  --border: oklch(0.912 0.014 263);
-  --input: oklch(0.89 0.018 263);
+  --border: oklch(0.905 0.016 263);
+  --input: oklch(0.66 0.035 263);
   --ring: oklch(0.543 0.241 261.9 / 0.35);
-  --destructive: oklch(0.567 0.215 27);
-  --success: oklch(0.56 0.13 158);
-  --warning: oklch(0.62 0.15 70);
+  --destructive: oklch(0.55 0.215 27);
+  --success: oklch(0.5 0.125 158);
+  --warning: oklch(0.52 0.125 62);
   --shadow: 0 1px 2px oklch(0.255 0.07 264 / 6%), 0 0 0 1px oklch(0.255 0.07 264 / 6%), 0 12px 40px -12px oklch(0.255 0.07 264 / 18%);
   --brand: oklch(0.225 0.072 264.5);
   --brand-accent: oklch(0.29 0.075 264.5);
@@ -42,27 +52,61 @@
   --brand-primary: oklch(0.67 0.18 259);
 }
 
+/*
+ * Dark: the person's choice in the app (light, dark, or the system's), brought here by the sign-in redirect and kept on
+ * <html data-theme> by template.ftl. Without a choice, the system's setting decides.
+ */
+:root .pl-only-dark { display: none; }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: oklch(0.175 0.045 266);
+  --foreground: oklch(0.945 0.012 264.5);
+  --card: oklch(0.214 0.052 265.5);
+  --muted: oklch(0.262 0.058 265.5);
+  --muted-foreground: oklch(0.74 0.035 265);
+  --primary: oklch(0.69 0.17 259);
+  --primary-hover: oklch(0.74 0.15 259);
+  --primary-foreground: oklch(0.16 0.05 266);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 36%);
+  --ring: oklch(0.67 0.18 259 / 0.4);
+  --destructive: oklch(0.72 0.17 22);
+  --success: oklch(0.77 0.15 158);
+  --warning: oklch(0.82 0.14 78);
+  --shadow: 0 0 0 1px oklch(1 0 0 / 7%), 0 16px 48px -16px oklch(0 0 0 / 60%);
+  --brand: oklch(0.145 0.042 266);
+  --brand-accent: oklch(0.22 0.055 265.5);
+}
+:root[data-theme='dark'] .pl-card-logo { content: url('../img/logo-on-dark.svg'); }
+:root[data-theme='dark'] .pl-brand { box-shadow: inset -1px 0 0 oklch(1 0 0 / 7%); }
+:root[data-theme='dark'] .pl-only-light { display: none; }
+:root[data-theme='dark'] .pl-only-dark { display: block; }
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     color-scheme: dark;
     --background: oklch(0.175 0.045 266);
     --foreground: oklch(0.945 0.012 264.5);
     --card: oklch(0.214 0.052 265.5);
-    --muted-foreground: oklch(0.73 0.035 265);
-    --primary: oklch(0.67 0.18 259);
-    --primary-hover: oklch(0.72 0.16 259);
+    --muted: oklch(0.262 0.058 265.5);
+    --muted-foreground: oklch(0.74 0.035 265);
+    --primary: oklch(0.69 0.17 259);
+    --primary-hover: oklch(0.74 0.15 259);
     --primary-foreground: oklch(0.16 0.05 266);
-    --border: oklch(1 0 0 / 9%);
-    --input: oklch(1 0 0 / 14%);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 36%);
     --ring: oklch(0.67 0.18 259 / 0.4);
-    --destructive: oklch(0.69 0.19 22);
-    --success: oklch(0.73 0.15 158);
-    --warning: oklch(0.8 0.14 78);
+    --destructive: oklch(0.72 0.17 22);
+    --success: oklch(0.77 0.15 158);
+    --warning: oklch(0.82 0.14 78);
     --shadow: 0 0 0 1px oklch(1 0 0 / 7%), 0 16px 48px -16px oklch(0 0 0 / 60%);
     --brand: oklch(0.145 0.042 266);
     --brand-accent: oklch(0.22 0.055 265.5);
   }
-  .pl-card-logo { content: url('../img/logo-on-dark.svg'); }
+  :root:not([data-theme='light']) .pl-card-logo { content: url('../img/logo-on-dark.svg'); }
+  :root:not([data-theme='light']) .pl-brand { box-shadow: inset -1px 0 0 oklch(1 0 0 / 7%); }
+  :root:not([data-theme='light']) .pl-only-light { display: none; }
+  :root:not([data-theme='light']) .pl-only-dark { display: block; }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -70,7 +114,7 @@
 html, body { margin: 0; min-height: 100%; }
 
 body.pl-body {
-  font-family: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.5;
   color: var(--foreground);
@@ -95,85 +139,218 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 }
 
 .pl-brand {
+  position: sticky;
+  top: 0;
+  height: 100svh;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 3rem;
-  padding: 3rem;
+  gap: 2.5rem;
+  padding: 2.5rem 3rem 2.25rem;
   background: var(--brand);
   color: var(--brand-muted);
-  position: relative;
   overflow: hidden;
+  isolation: isolate;
 }
 
-/* The one decoration: a faint grid, the texture of an exam paper, fading towards the text. */
+/* The exam room from above (a faint grid), lit from behind the screen. */
 .pl-brand::before {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: -1;
   background-image:
-    linear-gradient(oklch(1 0 0 / 4%) 1px, transparent 1px),
-    linear-gradient(90deg, oklch(1 0 0 / 4%) 1px, transparent 1px);
-  background-size: 32px 32px;
-  mask-image: linear-gradient(160deg, black 0%, transparent 60%);
+    linear-gradient(oklch(1 0 0 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(1 0 0 / 5%) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 85% 70% at 60% 65%, black, transparent);
+}
+.pl-brand::after {
+  content: '';
+  position: absolute;
+  inset: 30% -20% -20% -10%;
+  z-index: -1;
+  background: radial-gradient(ellipse at 55% 55%, oklch(0.57 0.225 261.5 / 0.32), transparent 65%);
   pointer-events: none;
 }
 
-.pl-brand > * { position: relative; }
 .pl-brand-logo { height: 2.25rem; width: auto; align-self: flex-start; }
-.pl-brand-body { max-width: 28rem; }
+/* The logo as a link home: the same place and size, with a focus ring that shows on the navy panel. */
+.pl-brand-home { align-self: flex-start; display: inline-flex; border-radius: 0.375rem; }
+.pl-brand-home .pl-brand-logo { display: block; }
+.pl-brand-home:focus-visible { outline-color: var(--brand-primary); outline-offset: 4px; }
 
 .pl-brand-claim {
-  margin: 0 0 2rem;
-  font-size: 2rem;
-  line-height: 1.15;
+  margin: 0;
+  max-width: 30rem;
+  font-size: clamp(2rem, 2.6vw, 2.625rem);
+  line-height: 1.05;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
   color: var(--brand-foreground);
   text-wrap: balance;
 }
 
-.pl-brand-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
-.pl-brand-points li { display: flex; gap: 1rem; font-size: 0.875rem; line-height: 1.55; }
-.pl-brand-points strong { display: block; color: var(--brand-foreground); font-size: 0.9375rem; font-weight: 500; margin-bottom: 0.125rem; }
+/* ── The stage: the candidate's exam, tilted in space, with what happens around it ── */
 
-.pl-brand-icon {
+.pl-stage {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -1rem 0 0;
   display: grid;
-  place-items: center;
-  flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 0.625rem;
-  background: var(--brand-accent);
-  color: var(--brand-primary);
+  align-items: center;
+  perspective: 1800px;
 }
-.pl-brand-icon svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pl-stage-plane {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(10deg) rotateY(-16deg) rotateZ(1.5deg);
+  transform-origin: 30% 50%;
+}
+.pl-window {
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: var(--card);
+  box-shadow: 0 0 0 1px oklch(1 0 0 / 10%), 0 40px 80px -20px oklch(0.1 0.04 266 / 0.7);
+}
+.pl-window-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.75rem;
+  padding: 0 0.75rem;
+  background: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+.pl-window-bar span { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: oklch(0.6 0.03 265 / 0.35); }
+.pl-window-bar em { margin: 0 auto; padding-right: 2rem; font-style: normal; font-size: 0.6875rem; color: var(--muted-foreground); }
+.pl-window img { display: block; width: 100%; height: auto; }
 
-.pl-brand-foot { margin: 0; font-size: 0.75rem; }
+.pl-chip {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.75rem;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  box-shadow: 0 0 0 1px oklch(0.255 0.07 264 / 8%), 0 18px 40px -12px oklch(0.1 0.04 266 / 0.55);
+  transform: translateZ(70px);
+  animation: pl-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.pl-chip strong { display: block; font-weight: 600; }
+.pl-chip-timer {
+  top: -1.25rem;
+  right: 12%;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 1.125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  animation-delay: 0.15s;
+}
+.pl-chip-icon { width: 1rem; height: 1rem; color: var(--muted-foreground); }
+.pl-chip-checkin { left: -1.5rem; bottom: 22%; line-height: 1.3; color: var(--muted-foreground); animation-delay: 0.35s; }
+.pl-chip-checkin strong { color: var(--foreground); }
+.pl-chip-dot {
+  position: relative;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: color-mix(in oklch, var(--success) 14%, transparent);
+}
+.pl-chip-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0.4rem;
+  background: var(--success);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.pl-chip-score {
+  right: -0.5rem;
+  bottom: -2.25rem;
+  width: 34%;
+  padding: 0;
+  overflow: hidden;
+  transform: translateZ(110px);
+  animation-delay: 0.55s;
+}
+.pl-chip-score img { display: block; width: 100%; height: auto; }
+
+/* The moments around the exam arrive one after the other: the page's one animation. */
+@keyframes pl-rise {
+  from { opacity: 0; translate: 0 14px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+.pl-brand-facts {
+  list-style: none;
+  margin: 0;
+  padding: 1.5rem 0 0;
+  border-top: 1px solid oklch(1 0 0 / 9%);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--brand-foreground);
+}
+.pl-brand-facts li { padding-left: 0.875rem; border-left: 2px solid var(--brand-primary); }
 
 .pl-main {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.5rem;
-  padding: 3rem 1.5rem;
+  gap: 2rem;
+  padding: 3rem 1.5rem 2rem;
 }
 
 .pl-card {
   width: 100%;
-  max-width: 26rem;
+  max-width: 25rem;
+  margin: auto 0;
+}
+
+/* Sign in or create an account: one switch above both forms. */
+.pl-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin: 0 0 2.25rem;
+  border-radius: 0.75rem;
+  background: var(--muted);
+}
+.pl-switch a {
+  display: grid;
+  place-items: center;
+  height: 2.375rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  transition: background-color 0.15s, color 0.15s;
+}
+.pl-switch a:hover { color: var(--foreground); text-decoration: none; }
+.pl-switch a[aria-current='page'] {
+  color: var(--foreground);
+  background: var(--card);
+  box-shadow: 0 1px 2px oklch(0.255 0.07 264 / 8%), 0 0 0 1px oklch(0.255 0.07 264 / 6%);
 }
 
 .pl-card-logo { display: none; height: 2.25rem; width: auto; margin-bottom: 2rem; }
+.pl-card-home { display: none; width: fit-content; border-radius: 0.375rem; margin-bottom: 2rem; }
+.pl-card-home .pl-card-logo { margin-bottom: 0; }
 
 .pl-card-header { margin-bottom: 1.75rem; }
 .pl-card-header h1 {
   margin: 0;
-  font-size: 1.75rem;
-  line-height: 1.2;
+  font-size: 2rem;
+  line-height: 1.1;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 .pl-lead { margin: 0.5rem 0 0; color: var(--muted-foreground); }
 .pl-required-note { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--muted-foreground); }
@@ -192,7 +369,20 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 }
 .pl-attempted a { font-size: 0.8125rem; }
 
-.pl-legal { margin: 0; max-width: 26rem; width: 100%; font-size: 0.75rem; color: var(--muted-foreground); }
+.pl-legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  width: 100%;
+  max-width: 25rem;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+.pl-legal p { margin: 0; }
+.pl-legal nav { display: flex; gap: 1.25rem; }
+.pl-legal a { color: var(--muted-foreground); font-weight: 400; }
+.pl-legal a:hover { color: var(--foreground); }
 
 /* ── Forms ── */
 
@@ -207,13 +397,14 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 
 .pl-input {
   width: 100%;
-  height: 2.75rem;
-  padding: 0 0.875rem;
+  height: 3rem;
+  padding: 0 1rem;
   font: inherit;
+  font-size: 0.9375rem;
   color: var(--foreground);
   background: var(--card);
   border: 1px solid var(--input);
-  border-radius: 0.625rem;
+  border-radius: 0.75rem;
   box-shadow: 0 1px 2px oklch(0.255 0.07 264 / 4%);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -231,15 +422,15 @@ textarea.pl-input { height: auto; min-height: 6rem; padding: 0.625rem 0.875rem; 
   position: absolute;
   top: 0;
   right: 0;
-  height: 2.75rem;
-  width: 2.75rem;
+  height: 3rem;
+  width: 3rem;
   display: grid;
   place-items: center;
   border: 0;
   background: none;
   color: var(--muted-foreground);
   cursor: pointer;
-  border-radius: 0 0.625rem 0.625rem 0;
+  border-radius: 0 0.75rem 0.75rem 0;
 }
 .pl-reveal:hover { color: var(--foreground); }
 
@@ -265,11 +456,11 @@ input[type='checkbox'] { width: 1rem; height: 1rem; accent-color: var(--primary)
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  height: 2.75rem;
+  height: 3rem;
   padding: 0 1.25rem;
   font: inherit;
-  font-weight: 500;
-  border-radius: 0.625rem;
+  font-weight: 600;
+  border-radius: 0.75rem;
   border: 1px solid transparent;
   cursor: pointer;
   transition: background-color 0.15s, transform 0.1s;
@@ -278,13 +469,13 @@ input[type='checkbox'] { width: 1rem; height: 1rem; accent-color: var(--primary)
 .pl-button-primary {
   color: var(--primary-foreground);
   background: var(--primary);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(13 24 56 / 0.18);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(13 24 56 / 0.18), 0 10px 24px -10px oklch(0.543 0.241 261.9 / 0.6);
 }
 .pl-button-primary:hover { background: var(--primary-hover); }
 .pl-button-secondary { color: var(--foreground); background: var(--card); border-color: var(--border); }
 .pl-button-secondary:hover { border-color: var(--input); }
 .pl-button-block { width: 100%; }
-#kc-form-buttons { margin-top: 0.25rem; }
+#kc-form-buttons { margin-top: 0.5rem; }
 .pl-link-button { border: 0; background: none; padding: 0; font: inherit; color: var(--primary); cursor: pointer; font-weight: 500; }
 
 /* ── Sign up / sign in switch under the form ── */
@@ -297,6 +488,9 @@ input[type='checkbox'] { width: 1rem; height: 1rem; accent-color: var(--primary)
   font-size: 0.9375rem;
   color: var(--muted-foreground);
 }
+
+/* On the two pages with the switch, it replaces the "New to ProctorLab?" and "Back to sign in" lines. */
+.pl-card:has(.pl-switch) .pl-signup, .pl-card:has(.pl-switch) #kc-register-form .pl-options { display: none; }
 
 /* ── Messages ── */
 
@@ -327,6 +521,7 @@ input[type='checkbox'] { width: 1rem; height: 1rem; accent-color: var(--primary)
 .pl-icon-alert { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 8v4'/%3E%3Cpath d='M12 16h.01'/%3E%3C/svg%3E"); }
 .pl-icon-check { color: var(--success); --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E"); }
 .pl-icon-info { color: var(--primary); --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E"); }
+.pl-icon-clock { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E"); }
 .pl-icon-back { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E"); }
 
 /* Info pages (email sent, link expired...): their text and links. */
@@ -335,13 +530,22 @@ input[type='checkbox'] { width: 1rem; height: 1rem; accent-color: var(--primary)
 
 /* ── Phone width: the form alone, with its logo ── */
 
+/* A narrower panel on laptops: the facts go first. */
+@media (max-width: 1200px) {
+  .pl-brand { padding: 2rem 2.25rem; }
+  .pl-brand-facts { display: none; }
+  .pl-chip-checkin { left: -0.5rem; }
+}
+
 @media (max-width: 960px) {
   .pl-page { grid-template-columns: 1fr; }
   .pl-brand { display: none; }
   .pl-card-logo { display: block; }
+  .pl-card-home { display: block; }
   .pl-main { justify-content: flex-start; padding: 2.5rem 1.25rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+  .pl-chip { animation: none; }
 }

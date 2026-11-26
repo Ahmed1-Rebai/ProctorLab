@@ -5,18 +5,19 @@ import { toast } from 'sonner'
 import { downloadGradebookCsv, useCandidateMutations, useGradebook, useRejudge, useSessionCertificates, type GradebookRow } from '@/api/queries'
 import { ConfirmDelete } from '@/components/exam/ConfirmDelete'
 import { formatDateTime, formatPoints, plural } from '@/components/format'
+import { EmptyState } from '@proctorlab/ui/components/EmptyState'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { Badge } from '@proctorlab/ui/components/badge'
 import { Button } from '@proctorlab/ui/components/button'
 import { Skeleton } from '@proctorlab/ui/components/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@proctorlab/ui/components/table'
 
-const STATUS: Record<GradebookRow['status'], { label: string; variant: 'default' | 'secondary' | 'outline' }> = {
+const STATUS: Record<GradebookRow['status'], { label: string; variant: 'outline' | 'info' | 'warning' | 'success' | 'destructive' }> = {
   NOT_STARTED: { label: 'Not started', variant: 'outline' },
-  CHECKING_IN: { label: 'Checking in', variant: 'outline' },
-  IN_PROGRESS: { label: 'In progress', variant: 'secondary' },
-  SUBMITTED: { label: 'Submitted', variant: 'default' },
-  TERMINATED: { label: 'Ended by proctor', variant: 'outline' },
+  CHECKING_IN: { label: 'Checking in', variant: 'warning' },
+  IN_PROGRESS: { label: 'In progress', variant: 'info' },
+  SUBMITTED: { label: 'Submitted', variant: 'success' },
+  TERMINATED: { label: 'Ended by proctor', variant: 'destructive' },
 }
 
 /**
@@ -60,10 +61,10 @@ export function ResultsTable({ sessionId, live, fileName, passingScore }: {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          {plural(rows.length, 'candidate')} · {submitted} submitted
-          {gradebook.average !== null && gradebook.average !== undefined && <> · average {Number(gradebook.average)} / {formatPoints(rows[0]?.maxScore ?? 0)}</>}
-          {gradebook.pending > 0 && ` · ${gradebook.pending} being graded`}
-          {passingScore !== undefined && ` · ${passes} passed (${passingScore}%)`}
+          {plural(rows.length, 'candidate')}, {submitted} submitted
+          {gradebook.average !== null && gradebook.average !== undefined && <>, average {Number(gradebook.average)} / {formatPoints(rows[0]?.maxScore ?? 0)}</>}
+          {gradebook.pending > 0 && `, ${gradebook.pending} being graded`}
+          {passingScore !== undefined && `, ${passes} passed (pass mark ${passingScore}%)`}
         </p>
         <div className="flex gap-2">
           {gradebook.coding && (
@@ -82,11 +83,9 @@ export function ResultsTable({ sessionId, live, fileName, passingScore }: {
         </div>
       </div>
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed bg-card p-6 text-center text-sm text-muted-foreground">
-          No candidates yet. Invite them above.
-        </p>
+        <EmptyState compact title="No candidates yet">Invite them by email, or import a CSV file.</EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="sheet overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow>

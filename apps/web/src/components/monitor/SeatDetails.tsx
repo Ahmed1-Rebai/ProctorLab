@@ -56,7 +56,7 @@ function Details({ sessionId, seat }: { sessionId: string; seat: Seat }) {
             <Button size="sm" variant="outline" disabled={!text.trim() || actions.message.isPending} onClick={() => send('MESSAGE')}>
               <MessageSquareIcon /> Send
             </Button>
-            <Button size="sm" variant="outline" className="text-amber-700 dark:text-amber-400" disabled={!text.trim() || actions.message.isPending}
+            <Button size="sm" variant="outline" className="text-warning" disabled={!text.trim() || actions.message.isPending}
               onClick={() => send('WARNING')}>
               <TriangleAlertIcon /> Warn
             </Button>
@@ -96,7 +96,7 @@ function TimelineItem({ event, review }: { event: EventView; review: (status: 'C
     <li data-event={event.type} data-review={event.review} className={cn('space-y-2 rounded-lg border p-3', event.review === 'DISMISSED' && 'opacity-60')}>
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className={cn('text-sm font-medium', event.severity === 'HIGH' && 'text-destructive', event.severity === 'MEDIUM' && 'text-amber-600 dark:text-amber-400')}>
+          <p className={cn('text-sm font-medium', event.severity === 'HIGH' && 'text-destructive', event.severity === 'MEDIUM' && 'text-warning')}>
             {EVENT_LABELS[event.type] ?? event.type}
           </p>
           <p className="text-xs text-muted-foreground">{formatDateTime(event.occurredAt)}{details.length > 0 && ` · ${details.join(' · ')}`}</p>

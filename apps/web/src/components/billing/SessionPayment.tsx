@@ -4,17 +4,17 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { downloadInvoice, useCheckout, useSessionBilling } from '@/api/queries'
 import { formatMoney, QuoteSummary } from '@/components/billing/QuoteSummary'
-import { formatDateTime } from '@/components/format'
+import { formatDateTime, plural } from '@/components/format'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { Badge } from '@proctorlab/ui/components/badge'
 import { Button } from '@proctorlab/ui/components/button'
 import { Skeleton } from '@proctorlab/ui/components/skeleton'
 import { cn } from '@proctorlab/ui/lib/utils'
 
-const STATUS: Record<string, { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' }> = {
+const STATUS: Record<string, { label: string; variant: 'success' | 'outline' | 'destructive' }> = {
   DUE: { label: 'To pay', variant: 'destructive' },
-  PAID: { label: 'Paid', variant: 'secondary' },
-  FREE: { label: 'Free', variant: 'secondary' },
+  PAID: { label: 'Paid', variant: 'success' },
+  FREE: { label: 'Free', variant: 'success' },
   NO_CANDIDATES: { label: 'No candidates yet', variant: 'outline' },
   CONTRACT: { label: 'Under contract', variant: 'outline' },
 }
@@ -40,7 +40,7 @@ export function SessionPayment({ sessionId }: { sessionId: string }) {
 
   return (
     <section aria-labelledby="payment-title"
-      className={cn('overflow-hidden rounded-xl border bg-card shadow-sheet', due && 'border-destructive/40')}>
+      className={cn('sheet overflow-hidden', due && 'ring-1 ring-destructive/40')}>
       <div className="flex flex-wrap items-center gap-4 p-5">
         <span className={cn('grid size-11 shrink-0 place-items-center rounded-full',
           due ? 'bg-destructive/10 text-destructive' : billing.status === 'FREE' ? 'bg-success/15 text-success' : 'bg-accent text-primary')}>
@@ -54,7 +54,7 @@ export function SessionPayment({ sessionId }: { sessionId: string }) {
           </div>
           <p className="text-sm text-muted-foreground">
             {billing.status === 'NO_CANDIDATES' && 'Invite the candidates: the price depends on how many sit the exam.'}
-            {billing.status === 'FREE' && `Your first session: its ${billing.quote.candidates} candidates are free.`}
+            {billing.status === 'FREE' && `Your first session: ${billing.quote.candidates === 1 ? 'its candidate is' : `its ${plural(billing.quote.candidates, 'candidate')} are`} free.`}
             {billing.status === 'PAID' && `Paid for ${billing.quote.candidates} candidates. They can start when the session opens.`}
             {due && (paidSomething
               ? `${billing.quote.candidates} candidates now: pay the difference so that every one of them can start.`

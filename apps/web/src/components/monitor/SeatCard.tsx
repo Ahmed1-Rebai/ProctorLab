@@ -10,28 +10,34 @@ export function SeatCard({ seat, now, onOpen }: { seat: Seat; now: number; onOpe
   return (
     <button type="button" onClick={onOpen} disabled={!seat.attemptId}
       data-seat={seat.attemptId ?? seat.email} data-level={seat.level}
-      className={cn('flex min-h-32 flex-col gap-2 rounded-xl border-2 bg-card p-3 text-left transition-colors hover:bg-accent disabled:cursor-default disabled:hover:bg-card',
-        seat.attemptId ? style.ring : 'border-dashed opacity-70')}>
+      className={cn('relative flex min-h-28 flex-col gap-1.5 overflow-hidden rounded-xl p-3.5 pl-5 text-left transition-colors',
+        seat.attemptId
+          ? cn('bg-card shadow-sheet hover:bg-accent/60', style.card)
+          : 'cursor-default border border-dashed text-muted-foreground')}>
+      {seat.attemptId && <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1.5', style.edge)} />}
       <div className="flex w-full items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate font-medium">{seat.name ?? seat.email}</p>
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            {running && (
-              <span className={cn('size-2 rounded-full', seat.online ? 'bg-success' : 'bg-destructive')}
-                title={seat.online ? 'Secure Client connected' : 'Secure Client silent'} />
-            )}
-            {SEAT_STATUS[seat.status]}
-          </p>
-        </div>
-        {seat.attemptId && <span className={cn('rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums', style.badge)} title={style.label}>{seat.risk}</span>}
+        <p className="min-w-0 truncate font-medium">{seat.name ?? seat.email}</p>
+        {seat.attemptId && (
+          <span className={cn('shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums', style.badge)}
+            title={`${style.label}: score ${seat.risk}`} aria-label={`${style.label}, score ${seat.risk}`}>
+            {seat.risk}
+          </span>
+        )}
       </div>
+      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        {running && (
+          <span className={cn('size-2 shrink-0 rounded-full', seat.online ? 'bg-success' : 'bg-destructive')}
+            title={seat.online ? 'Secure Client connected' : 'Secure Client silent'} />
+        )}
+        {SEAT_STATUS[seat.status]}
+      </p>
       {seat.phone && (
-        <p data-phone-step className={cn('text-xs', seat.phone.toRetake ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>{phoneStep(seat.phone)}</p>
+        <p data-phone-step className={cn('text-xs', seat.phone.toRetake ? 'text-warning' : 'text-muted-foreground')}>{phoneStep(seat.phone)}</p>
       )}
       {seat.lastFlag && (
-        <p className="mt-auto text-xs">
+        <p className="mt-auto pt-1 text-xs">
           <span className="font-medium">{EVENT_LABELS[seat.lastFlag.type] ?? seat.lastFlag.type}</span>
-          <span className="text-muted-foreground"> · {timeAgo(seat.lastFlag.receivedAt, now)}{seat.flags > 1 ? ` · ${seat.flags} flags` : ''}</span>
+          <span className="text-muted-foreground">, {timeAgo(seat.lastFlag.receivedAt, now)}{seat.flags > 1 ? ` (${seat.flags} flags)` : ''}</span>
         </p>
       )}
     </button>

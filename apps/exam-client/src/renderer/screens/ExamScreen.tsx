@@ -76,7 +76,7 @@ function SelfView({ stream }: { stream: MediaStream }) {
     if (video.current) video.current.srcObject = stream
   }, [stream])
   return (
-    <div className="fixed right-4 bottom-4 z-40 overflow-hidden rounded-lg border bg-black shadow-lg" aria-label="Your camera">
+    <div className="fixed right-4 bottom-4 z-40 overflow-hidden rounded-lg bg-black shadow-raised" aria-label="Your camera">
       <video ref={video} autoPlay muted playsInline className="block h-24 w-32 -scale-x-100 object-cover" />
     </div>
   )
@@ -84,10 +84,10 @@ function SelfView({ stream }: { stream: MediaStream }) {
 
 function MonitorBadge({ state }: { state: MonitorState }) {
   if (state.status === 'connected') {
-    return <Badge variant="secondary" className="gap-1"><ShieldCheckIcon className="text-success" /> Monitored</Badge>
+    return <Badge variant="success"><ShieldCheckIcon /> Monitored</Badge>
   }
   if (state.status === 'reconnecting') {
-    return <Badge variant="outline" className="gap-1 border-destructive/40 text-destructive"><LoaderIcon className="animate-spin" /> Reconnecting…</Badge>
+    return <Badge variant="destructive"><LoaderIcon className="animate-spin" /> Reconnecting…</Badge>
   }
   return <Badge variant="outline" className="gap-1"><LoaderIcon className="animate-spin" /> Starting monitoring…</Badge>
 }
@@ -100,7 +100,7 @@ function PauseOverlay({ state, camera }: { state: MonitorState; camera: CameraSt
   if (!extraScreens && programs.length === 0 && !noCamera) return null
   return (
     <div role="alertdialog" aria-labelledby="pause-title" className="fixed inset-0 z-50 grid place-items-center bg-background/95 p-6 backdrop-blur">
-      <div className="w-full max-w-lg space-y-5 rounded-xl border bg-card p-6 shadow-lg">
+      <div className="w-full max-w-lg space-y-5 rounded-xl bg-card p-6 shadow-raised">
         <div className="flex items-center gap-3">
           <TriangleAlertIcon className="size-7 shrink-0 text-destructive" />
           <h2 id="pause-title" className="text-lg font-semibold">Your exam is hidden until you fix this</h2>

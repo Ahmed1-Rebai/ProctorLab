@@ -14,6 +14,8 @@ import { useEffect, useState, type ReactElement } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from 'react-oidc-context'
 import { useMe, type Me } from '@/api/queries'
+import { CommandMenu } from './CommandMenu'
+import { TrailSlot } from './trail'
 import { Logo } from '@proctorlab/ui/brand/Logo'
 import { Button } from '@proctorlab/ui/components/button'
 import {
@@ -60,6 +62,8 @@ export function Layout() {
   const { data: me } = useMe()
   const [collapsed, setCollapsed] = useState(initialCollapsed)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  // The top bar's place for the page's trail (PageHeader fills it).
+  const [trailSlot, setTrailSlot] = useState<HTMLElement | null>(null)
   const location = useLocation()
   const items = navigation(me)
 
@@ -103,7 +107,9 @@ export function Layout() {
             </Button>
             <NavLink to="/" aria-label="ProctorLab home"><Logo onDark className="h-7" /></NavLink>
           </div>
-          <ThemeToggle onDark />
+          <div className="flex items-center gap-1">
+            <ThemeToggle onDark />
+          </div>
         </header>
         <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
           <SheetContent side="left" className="w-72 border-none bg-sidebar p-0 text-sidebar-foreground" showCloseButton={false}>
@@ -112,15 +118,19 @@ export function Layout() {
           </SheetContent>
         </Sheet>
 
-        <main id="main" className="min-w-0 flex-1 flex flex-col">
-          {/* Large screens: a clean utility topbar with the theme toggle */}
-          <header className="sticky top-0 z-20 hidden h-14 items-center justify-end border-b border-border/40 bg-background/80 px-6 backdrop-blur sm:px-8 lg:flex">
-            <div className="flex items-center gap-2">
+        <main id="main" className="flex min-w-0 flex-1 flex-col">
+          {/* Large screens: where you are, the search, and the theme. */}
+          <header className="sticky top-0 z-20 hidden h-14 items-center gap-6 border-b border-border/60 bg-background/85 px-8 backdrop-blur lg:flex">
+            <div ref={setTrailSlot} className="min-w-0 flex-1" />
+            <div className="flex items-center gap-1.5">
+              {me && isStaff(me) && <CommandMenu me={me} />}
               <ThemeToggle />
             </div>
           </header>
           <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 lg:py-10">
-            <Outlet />
+            <TrailSlot value={trailSlot}>
+              <Outlet />
+            </TrailSlot>
           </div>
         </main>
       </div>

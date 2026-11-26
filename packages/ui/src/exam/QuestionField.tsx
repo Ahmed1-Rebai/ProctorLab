@@ -1,8 +1,7 @@
 import { CheckIcon, CircleAlertIcon, LoaderIcon } from 'lucide-react'
 import { useQuestionImage, type Question } from '@proctorlab/api-client'
 import { QuestionPicture } from '@proctorlab/ui/exam/QuestionPicture'
-import { formatPoints } from '@proctorlab/ui/lib/format'
-import { Badge } from '@proctorlab/ui/components/badge'
+import { QuestionSheet } from '@proctorlab/ui/exam/QuestionSheet'
 import { Checkbox } from '@proctorlab/ui/components/checkbox'
 import { Label } from '@proctorlab/ui/components/label'
 import { RadioGroup, RadioGroupItem } from '@proctorlab/ui/components/radio-group'
@@ -29,45 +28,39 @@ function SaveIndicator({ state }: { state?: SaveState }) {
 export function QuestionField({ attemptId, question, number, selected, saveState, onChange }: Props) {
   const name = `question-${question.id}`
   const picture = useQuestionImage(attemptId, question.id, question.hasImage)
+  const option = 'flex cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-3 text-[0.9375rem] font-normal transition-colors hover:border-input hover:bg-accent/40 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent'
   return (
-    <fieldset className="space-y-4 rounded-xl border bg-card p-5">
+    <fieldset id={`question-${number}`} data-question={number} className="min-w-0 scroll-mt-28">
       <legend className="sr-only">Question {number}</legend>
-      <div className="flex items-start gap-4">
-        <span className="grid size-7 shrink-0 place-items-center rounded-md bg-accent text-sm font-semibold">{number}</span>
-        <p className="flex-1 font-medium whitespace-pre-line">{question.prompt}</p>
-        <Badge variant="secondary">{formatPoints(question.points)}</Badge>
-      </div>
-      {question.hasImage && (
-        <div className="pl-11">
+      <QuestionSheet number={number} prompt={question.prompt} points={question.points}>
+        {question.hasImage && (
           <QuestionPicture src={picture.data} loading={picture.isPending} failed={picture.isError} label={`Picture for question ${number}`} />
-        </div>
-      )}
-      <div className="space-y-2 pl-11">
-        <p className="text-xs text-muted-foreground">{question.multipleAnswers ? 'Select every correct answer.' : 'Select one answer.'}</p>
-        {question.multipleAnswers ? (
-          question.options.map((option) => (
-            <Label key={option.id} htmlFor={`${name}-${option.id}`}
-              className="flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent">
-              <Checkbox id={`${name}-${option.id}`} checked={selected.includes(option.id)}
-                onCheckedChange={(checked) => onChange(checked === true
-                  ? [...selected, option.id]
-                  : selected.filter((id) => id !== option.id))} />
-              {option.text}
-            </Label>
-          ))
-        ) : (
-          <RadioGroup value={selected[0] ?? ''} onValueChange={(value) => onChange([value])} className="gap-2">
-            {question.options.map((option) => (
-              <Label key={option.id} htmlFor={`${name}-${option.id}`}
-                className="flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent">
-                <RadioGroupItem id={`${name}-${option.id}`} value={option.id} />
-                {option.text}
-              </Label>
-            ))}
-          </RadioGroup>
         )}
-        <div className="h-4"><SaveIndicator state={saveState} /></div>
-      </div>
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">{question.multipleAnswers ? 'Select every correct answer.' : 'Select one answer.'}</p>
+          {question.multipleAnswers ? (
+            question.options.map((o) => (
+              <Label key={o.id} htmlFor={`${name}-${o.id}`} className={option}>
+                <Checkbox id={`${name}-${o.id}`} checked={selected.includes(o.id)}
+                  onCheckedChange={(checked) => onChange(checked === true
+                    ? [...selected, o.id]
+                    : selected.filter((id) => id !== o.id))} />
+                {o.text}
+              </Label>
+            ))
+          ) : (
+            <RadioGroup value={selected[0] ?? ''} onValueChange={(value) => onChange([value])} className="gap-2">
+              {question.options.map((o) => (
+                <Label key={o.id} htmlFor={`${name}-${o.id}`} className={option}>
+                  <RadioGroupItem id={`${name}-${o.id}`} value={o.id} />
+                  {o.text}
+                </Label>
+              ))}
+            </RadioGroup>
+          )}
+          <div className="h-4" aria-live="polite"><SaveIndicator state={saveState} /></div>
+        </div>
+      </QuestionSheet>
     </fieldset>
   )
 }

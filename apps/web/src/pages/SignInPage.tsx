@@ -16,7 +16,7 @@ export function SignInPage({ error, onSignIn, onSignUp }: { error?: Error; onSig
         <ThemeToggle />
       </div>
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-sidebar p-12 text-sidebar-foreground lg:flex">
-        <Logo onDark className="h-9 self-start" />
+        <a href="/" aria-label="ProctorLab home" className="self-start rounded-md"><Logo onDark className="h-9" /></a>
         <div className="max-w-md space-y-8">
           <h2 className="text-[2rem] leading-tight font-semibold tracking-[-0.02em] text-sidebar-accent-foreground">
             Proctored exams in real development environments.
@@ -40,9 +40,9 @@ export function SignInPage({ error, onSignIn, onSignUp }: { error?: Error; onSig
 
       <main className="flex flex-col items-center justify-center p-6 sm:p-12">
         <div className="w-full max-w-sm space-y-8">
-          <Logo className="h-9 lg:hidden" />
+          <a href="/" aria-label="ProctorLab home" className="w-fit rounded-md lg:hidden"><Logo className="h-9" /></a>
           <div className="space-y-2">
-            <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em]">Welcome to ProctorLab</h1>
+            <h1 className="type-title">Welcome to ProctorLab</h1>
             <p className="text-muted-foreground">Create exams, watch a session live, or take the exam you were invited to.</p>
           </div>
           {error && (

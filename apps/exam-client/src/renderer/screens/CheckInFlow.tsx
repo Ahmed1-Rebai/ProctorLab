@@ -86,13 +86,14 @@ export function CheckInFlow({ attemptId }: { attemptId: string }) {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold">Check-in</h1>
+        <h1 className="type-title">Check-in</h1>
         <ol className="flex flex-wrap gap-2 text-sm" aria-label="Check-in steps">
           {steps.map((s, i) => {
             const index = steps.findIndex((x) => x.id === step)
             return (
-              <li key={s.id} className={cn('flex items-center gap-1.5 rounded-full border px-3 py-1',
-                i === index && 'border-primary bg-primary/10 font-medium text-primary', i < index && 'text-muted-foreground')}>
+              <li key={s.id} aria-current={i === index ? 'step' : undefined}
+                className={cn('flex h-8 items-center gap-1.5 rounded-full px-3',
+                  i === index ? 'bg-primary font-medium text-primary-foreground' : 'bg-muted text-muted-foreground')}>
                 {i < index ? <CheckIcon className="size-3.5 text-success" /> : <span className="tabular-nums">{i + 1}</span>} {s.label}
               </li>
             )

@@ -33,7 +33,7 @@ export function StartExamDialog({ session }: { session: MySession }) {
   return (
     <Dialog onOpenChange={() => { setCode(''); start.reset() }}>
       <DialogTrigger asChild>
-        <Button><PlayIcon /> Start</Button>
+        <Button size="lg"><PlayIcon /> Start</Button>
       </DialogTrigger>
       <DialogContent>
         <form onSubmit={submit} className="space-y-5">

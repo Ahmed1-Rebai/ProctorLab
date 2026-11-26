@@ -33,7 +33,7 @@ export function InviteCandidates({ sessionId }: { sessionId: string }) {
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <Label htmlFor="invite-emails">Invite candidates</Label>
+      <Label htmlFor="invite-emails" className="text-base font-semibold">Invite candidates</Label>
       <Textarea id="invite-emails" rows={3} value={emails} onChange={(e) => setEmails(e.target.value)}
         placeholder={'amira@university.tn\nsami@university.tn'} />
       <p className="text-xs text-muted-foreground">

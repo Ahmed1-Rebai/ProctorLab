@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { attemptKeys } from '@proctorlab/api-client'
 import { api, unwrap, type Schemas } from './client'
 
@@ -166,6 +166,33 @@ export function useExamSessions(examId: string) {
     queryKey: sessionKeys.forExam(examId),
     queryFn: async () => unwrap(await api.GET('/api/exams/{examId}/sessions', { params: { path: { examId } } })),
   })
+}
+
+/** How many exams the overview asks about their sessions (the ones changed last). */
+const OVERVIEW_EXAMS = 12
+
+/**
+ * The sessions that are open or scheduled, across the organization's exams, soonest first: what the overview shows.
+ * It asks each recent exam that has sessions, so it stays one small request per exam.
+ */
+export function useCurrentSessions() {
+  const exams = useExams()
+  const withSessions = (exams.data ?? []).filter((exam) => exam.sessionCount > 0).slice(0, OVERVIEW_EXAMS)
+  const results = useQueries({
+    queries: withSessions.map((exam) => ({
+      queryKey: sessionKeys.forExam(exam.id),
+      queryFn: async () => unwrap(await api.GET('/api/exams/{examId}/sessions', { params: { path: { examId: exam.id } } })),
+    })),
+  })
+  const sessions = results.flatMap((result, index) =>
+    (result.data ?? []).map((session) => ({ ...session, examId: withSessions[index].id, examTitle: withSessions[index].title })))
+    .filter((session) => session.status !== 'CLOSED')
+    .sort((a, b) => (a.status === b.status ? Date.parse(a.startsAt) - Date.parse(b.startsAt) : a.status === 'OPEN' ? -1 : 1))
+  return {
+    sessions,
+    isPending: exams.isPending || results.some((result) => result.isPending),
+    error: exams.error ?? results.find((result) => result.error)?.error ?? null,
+  }
 }
 
 export function useSession(id: string) {

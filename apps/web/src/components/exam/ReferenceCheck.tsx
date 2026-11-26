@@ -1,3 +1,4 @@
+import { plural } from '@/components/format'
 import { CheckCircle2Icon, CircleAlertIcon, FlaskConicalIcon, LoaderIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { useCheckReference, useReferenceCheck, type ItemView } from '@/api/queries'
@@ -32,10 +33,10 @@ export function ReferenceCheck({ examId, item }: { examId: string; item: ItemVie
   }
 
   return (
-    <div className="space-y-3 pl-11" data-testid="reference-check">
+    <div className="space-y-3" data-testid="reference-check">
       <p className="text-sm text-muted-foreground">
-        {Object.keys(item.content.type === 'CODING' ? item.content.hiddenTests : {}).length} hidden test file(s) ·{' '}
-        {Object.keys(item.content.type === 'CODING' ? item.content.solution : {}).length} solution file(s)
+        {plural(Object.keys(item.content.type === 'CODING' ? item.content.hiddenTests : {}).length, 'hidden test file')} and{' '}
+        {plural(Object.keys(item.content.type === 'CODING' ? item.content.solution : {}).length, 'solution file')}
       </p>
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <Button variant="outline" size="sm" disabled={running}

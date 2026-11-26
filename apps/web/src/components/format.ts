@@ -10,9 +10,10 @@ export const SECURITY_LEVELS: Record<SecurityLevel, { label: string; hint: strin
   },
 }
 
-export const SESSION_STATUS: Record<SessionStatus, { label: string; variant: 'default' | 'secondary' | 'outline' }> = {
-  SCHEDULED: { label: 'Scheduled', variant: 'secondary' },
-  OPEN: { label: 'Open', variant: 'default' },
+/** Scheduled is waiting (blue), open is happening (green), closed is over (quiet). */
+export const SESSION_STATUS: Record<SessionStatus, { label: string; variant: 'info' | 'success' | 'outline' }> = {
+  SCHEDULED: { label: 'Scheduled', variant: 'info' },
+  OPEN: { label: 'Open now', variant: 'success' },
   CLOSED: { label: 'Closed', variant: 'outline' },
 }
 
@@ -51,10 +52,23 @@ export const EVENT_LABELS: Record<string, string> = {
   ATTEMPT_TERMINATED: 'Attempt ended',
 }
 
-/** "just now", "3 min ago", "2 h ago" */
+/** "just now", "3 min ago", "2 h ago", "5 days ago", then the date: nobody counts in hundreds of hours. */
 export function timeAgo(iso: string, now = Date.now()) {
   const seconds = Math.max(0, Math.round((now - Date.parse(iso)) / 1000))
   if (seconds < 45) return 'just now'
   if (seconds < 3600) return `${Math.round(seconds / 60)} min ago`
-  return `${Math.round(seconds / 3600)} h ago`
+  if (seconds < 36 * 3600) return `${Math.round(seconds / 3600)} h ago`
+  const days = Math.round(seconds / 86_400)
+  if (days < 14) return `${days} days ago`
+  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+/** "in 20 min", "in 3 h", "tomorrow", "in 5 days": how long until a session opens. */
+export function timeUntil(iso: string, now = Date.now()) {
+  const seconds = Math.round((Date.parse(iso) - now) / 1000)
+  if (seconds <= 0) return 'now'
+  if (seconds < 3600) return `in ${Math.max(1, Math.round(seconds / 60))} min`
+  if (seconds < 20 * 3600) return `in ${Math.round(seconds / 3600)} h`
+  const days = Math.round(seconds / 86_400)
+  return days <= 1 ? 'tomorrow' : `in ${days} days`
 }

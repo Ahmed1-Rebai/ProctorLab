@@ -58,7 +58,7 @@ export function VerifyApp() {
           <div role="alert" className="flex gap-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-6">
             <ShieldAlertIcon className="size-8 shrink-0 text-destructive" />
             <div className="space-y-1">
-              <h1 className="text-lg font-semibold">{state.status === 'missing' ? 'No certificate has this ID' : 'The check could not be made'}</h1>
+              <h1 className="type-heading">{state.status === 'missing' ? 'No certificate has this ID' : 'The check could not be made'}</h1>
               <p className="text-sm text-muted-foreground">
                 {state.status === 'missing'
                   ? 'ProctorLab never issued a certificate with this ID. Check it against the certificate (it starts with PL-), or ask its holder for the link.'

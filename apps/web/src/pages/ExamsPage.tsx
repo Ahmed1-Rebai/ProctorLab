@@ -1,11 +1,14 @@
-import { ArchiveRestoreIcon, FilePlus2Icon, GlobeIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react'
+import { ArchiveRestoreIcon, FilePlus2Icon, GlobeIcon, MoreHorizontalIcon, PencilIcon, PlusIcon, SearchIcon, ShieldCheckIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useExams, useMe, useRestoreExam, type ExamSummary } from '@/api/queries'
 import { PageHeader } from '@/components/PageHeader'
 import { RemoveExamDialog } from '@/components/exam/RemoveExamDialog'
-import { formatDateTime, formatDuration, formatPoints, SECURITY_LEVELS } from '@/components/format'
+import { formatDuration, formatPoints, SECURITY_LEVELS, timeAgo } from '@/components/format'
+import { EmptyState } from '@proctorlab/ui/components/EmptyState'
+import { Segmented } from '@proctorlab/ui/components/Segmented'
+import { Input } from '@proctorlab/ui/components/input'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { Button } from '@proctorlab/ui/components/button'
 import {
@@ -21,34 +24,29 @@ import { cn } from '@proctorlab/ui/lib/utils'
 export function ExamsPage() {
   const { data: me } = useMe()
   const [archived, setArchived] = useState(false)
+  const [search, setSearch] = useState('')
   const { data: exams, error, isPending } = useExams(archived)
   const [removing, setRemoving] = useState<ExamSummary>()
+  const words = search.trim().toLowerCase()
+  const found = exams?.filter((exam) => exam.title.toLowerCase().includes(words))
 
   return (
     <div className="space-y-8">
       <PageHeader
         title="Exams"
-        description={`Everyone who creates exams at ${me?.organization?.name ?? me?.institution ?? 'your organization'} can see and edit these exams.`}
+        description={`Everyone who creates exams at ${me?.organization?.name ?? me?.institution ?? 'your organization'} can see and edit these.`}
         actions={<Button asChild><Link to="/exams/new"><PlusIcon /> New exam</Link></Button>}
       />
 
       <div className="space-y-4">
-        <div role="tablist" aria-label="Which exams" className="inline-flex rounded-lg border bg-card p-1 shadow-sheet">
-          {[false, true].map((value) => (
-            <button
-              key={String(value)}
-              type="button"
-              role="tab"
-              aria-selected={archived === value}
-              onClick={() => setArchived(value)}
-              className={cn(
-                'rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors',
-                archived === value ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {value ? 'Archived' : 'Active'}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Segmented label="Which exams" value={archived ? 'archived' : 'active'} onChange={(value) => setArchived(value === 'archived')}
+            options={[{ value: 'active', label: 'Active' }, { value: 'archived', label: 'Archived' }]} />
+          <div className="relative w-full sm:w-72">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find an exam by its title"
+              aria-label="Find an exam by its title" className="pl-9" />
+          </div>
         </div>
 
         {isPending ? (
@@ -57,21 +55,20 @@ export function ExamsPage() {
           <ProblemMessage error={error} />
         ) : exams.length === 0 ? (
           archived ? (
-            <p className="rounded-xl border border-dashed bg-card px-6 py-12 text-center text-muted-foreground">
-              Archived exams appear here: an exam you remove after candidates took it is kept with their results.
-            </p>
+            <EmptyState compact title="No archived exams">
+              An exam you remove after candidates took it is kept here, with their results.
+            </EmptyState>
           ) : (
-            <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed bg-card px-6 py-16 text-center">
-              <span className="grid size-12 place-items-center rounded-full bg-accent text-primary"><FilePlus2Icon className="size-6" /></span>
-              <div className="space-y-1">
-                <p className="font-medium">No exams yet</p>
-                <p className="text-sm text-muted-foreground">Create your first exam, then add its questions and a coding task.</p>
-              </div>
-              <Button asChild><Link to="/exams/new"><PlusIcon /> Create an exam</Link></Button>
-            </div>
+            <EmptyState icon={FilePlus2Icon} title="No exams yet"
+              action={<Button asChild><Link to="/exams/new"><PlusIcon /> Create an exam</Link></Button>}>
+              Create your first exam, then add its questions and a coding task.
+            </EmptyState>
           )
+        ) : found!.length === 0 ? (
+          <EmptyState compact title={`No exam has “${search.trim()}” in its title`}
+            action={<Button variant="outline" size="sm" onClick={() => setSearch('')}>Show every exam</Button>} />
         ) : (
-          <ExamTable exams={exams} archived={archived} onRemove={setRemoving} />
+          <ExamTable exams={found!} archived={archived} onRemove={setRemoving} />
         )}
       </div>
 
@@ -87,9 +84,9 @@ function ExamTable({ exams, archived, onRemove }: { exams: ExamSummary[]; archiv
   const navigate = useNavigate()
   const restore = useRestoreExam()
   return (
-    <div className="overflow-hidden rounded-xl border bg-card shadow-sheet">
+    <div className="sheet overflow-hidden">
       <table className="w-full text-sm">
-        <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
+        <thead className="border-b bg-muted/40 text-left text-[0.8125rem] text-muted-foreground">
           <tr>
             <th scope="col" className="px-5 py-3 font-medium">Exam</th>
             <th scope="col" className="hidden px-3 py-3 text-right font-medium sm:table-cell">Questions</th>
@@ -121,13 +118,12 @@ function ExamTable({ exams, archived, onRemove }: { exams: ExamSummary[]; archiv
                 <td className="hidden px-3 py-3.5 text-right tabular-nums sm:table-cell">{formatPoints(exam.totalPoints)}</td>
                 <td className="hidden px-3 py-3.5 md:table-cell">{formatDuration(exam.durationMinutes)}</td>
                 <td className="hidden px-3 py-3.5 lg:table-cell">
-                  <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
-                    secure ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')}>
-                    <ModeIcon className="size-3.5" /> {SECURITY_LEVELS[exam.securityLevel].label}
+                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                    <ModeIcon className={cn('size-4', secure && 'text-primary')} aria-hidden /> {SECURITY_LEVELS[exam.securityLevel].label}
                   </span>
                 </td>
                 <td className="hidden px-3 py-3.5 text-right tabular-nums md:table-cell">{exam.sessionCount}</td>
-                <td className="hidden px-3 py-3.5 text-muted-foreground xl:table-cell">{formatDateTime(exam.updatedAt)}</td>
+                <td className="hidden px-3 py-3.5 text-muted-foreground xl:table-cell">{timeAgo(exam.updatedAt)}</td>
                 <td className="px-3 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

@@ -1,4 +1,5 @@
 import { Logo } from '@proctorlab/ui/brand/Logo'
+import { ShieldCheckIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { LaunchState } from '../shared/ipc'
 import { SystemCheckScreen } from './screens/SystemCheckScreen'
@@ -15,10 +16,12 @@ export function App() {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="border-b bg-card/60">
+      <header className="border-b bg-card">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
           <Logo className="h-7" />
-          <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Secure Client</span>
+          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+            <ShieldCheckIcon className="size-4 text-primary" aria-hidden /> Secure Client
+          </span>
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">

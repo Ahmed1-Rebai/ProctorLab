@@ -12,11 +12,10 @@ import {
   type RunDetails,
   type RunKind,
 } from '@proctorlab/api-client'
-import { Badge } from '@proctorlab/ui/components/badge'
 import { Button } from '@proctorlab/ui/components/button'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
 import { QuestionPicture } from '@proctorlab/ui/exam/QuestionPicture'
-import { formatPoints } from '@proctorlab/ui/lib/format'
+import { QuestionSheet } from '@proctorlab/ui/exam/QuestionSheet'
 import { cn } from '@proctorlab/ui/lib/utils'
 import { CircleAlertIcon, FlaskConicalIcon, LoaderIcon, PlayIcon, RefreshCwIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -80,18 +79,11 @@ export function CodingWorkspace({ attemptId, question, number, ideUrl = cookieId
 
   const failure = workspace.error ?? open.error ?? token.error
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-5" aria-label={`Question ${number}: coding task`}>
-      <div className="flex items-start gap-4">
-        <span className="grid size-7 shrink-0 place-items-center rounded-md bg-accent text-sm font-semibold">{number}</span>
-        <p className="flex-1 font-medium whitespace-pre-line">{question.prompt}</p>
-        <Badge variant="secondary">{formatPoints(question.points)}</Badge>
-      </div>
+    <section id={`question-${number}`} data-question={number} className="scroll-mt-28" aria-label={`Question ${number}: coding task`}>
+      <QuestionSheet number={number} prompt={question.prompt} points={question.points}>
       {question.hasImage && (
-        <div className="pl-11">
-          <QuestionPicture src={picture.data} loading={picture.isPending} failed={picture.isError} label={`Picture for question ${number}`} />
-        </div>
+        <QuestionPicture src={picture.data} loading={picture.isPending} failed={picture.isError} label={`Picture for question ${number}`} />
       )}
-
       {frameUrl && status === 'READY' ? (
         <>
           <RunBar attemptId={attemptId} onReload={() => setFrameVersion((v) => v + 1)} />
@@ -127,6 +119,7 @@ export function CodingWorkspace({ attemptId, question, number, ideUrl = cookieId
         Your files are saved automatically, and the workspace has no internet access. Use <strong>Run</strong> and <strong>Run tests</strong> to
         execute your code: it runs on shared computers, so it may wait a moment when many people run code at once.
       </p>
+      </QuestionSheet>
     </section>
   )
 }

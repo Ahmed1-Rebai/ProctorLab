@@ -1,4 +1,5 @@
 import { Button } from '@proctorlab/ui/components/button'
+import { Trail } from '@/app/trail'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@proctorlab/ui/components/card'
 import { Input } from '@proctorlab/ui/components/input'
 import { Label } from '@proctorlab/ui/components/label'
@@ -60,7 +61,8 @@ function Editor({ environment, template }: { environment: EnvironmentDetails; te
 
   return (
     <div className="space-y-6">
-      <Link to="/environments" className="-ml-1 inline-flex items-center gap-0.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
+      <Trail above={[{ to: '/environments', label: 'Environments' }]} current={environment.name} />
+      <Link to="/environments" className="-ml-1 inline-flex items-center gap-0.5 text-sm text-muted-foreground transition-colors hover:text-foreground lg:hidden">
         <ChevronLeftIcon className="size-4" /> Environments
       </Link>
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -103,13 +105,13 @@ function Editor({ environment, template }: { environment: EnvironmentDetails; te
 
       <section className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <div className="space-y-2">
-          <h2 className="font-semibold">Builds</h2>
+          <h2 className="type-heading">Builds</h2>
           {environment.builds.length === 0 && <p className="text-sm text-muted-foreground">Build the image to use it in an exam.</p>}
-          <ul className="space-y-1">
+          <ul className="space-y-2">
             {environment.builds.map((b) => (
               <li key={b.id}>
                 <button type="button" onClick={() => setSelected(b.id)} data-build={b.number}
-                  className={cn('flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm hover:bg-accent', selected === b.id && 'border-primary bg-accent')}>
+                  className={cn('flex w-full items-center justify-between gap-2 rounded-lg bg-card px-3 py-2.5 text-left text-sm shadow-sheet transition-colors hover:bg-accent/60', selected === b.id && 'bg-accent ring-1 ring-primary')}>
                   <span>#{b.number} <span className="text-xs text-muted-foreground">{formatDateTime(b.requestedAt)}</span></span>
                   <BuildStatus build={b} />
                 </button>
@@ -136,11 +138,11 @@ function BuildLog({ environmentId, buildId, listStatus }: { environmentId: strin
   return (
     <div className="min-w-0 space-y-2" data-build-log={build.status}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="font-semibold">Build #{build.number}</h2>
+        <h2 className="type-heading">Build #{build.number}</h2>
         <BuildStatus build={build} />
       </div>
       {build.status === 'SUCCEEDED' && (
-        <div className="space-y-1 rounded-lg border bg-card p-3 text-sm">
+        <div className="sheet space-y-1 p-4 text-sm">
           <p className="break-all font-mono text-xs" data-image>{build.image}</p>
           <ul className="list-disc pl-5 text-muted-foreground">{build.checks.map((check) => <li key={check}>✓ {check}</li>)}</ul>
         </div>

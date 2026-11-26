@@ -1,4 +1,3 @@
-import { Card, CardContent } from '@proctorlab/ui/components/card'
 import { CircleAlertIcon, LoaderIcon, MonitorCheckIcon } from 'lucide-react'
 import type { LaunchState } from '../../shared/ipc'
 
@@ -7,31 +6,31 @@ const HOW_TO_OPEN = 'Sign in on the ProctorLab website, go to My exams and click
 /** Before the exam is known: waiting for a link, connecting, or a link that did not work. */
 export function LaunchScreen({ state }: { state: LaunchState }) {
   return (
-    <Card className="mx-auto mt-10 max-w-lg">
-      <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
+    <div className="sheet mx-auto mt-10 max-w-lg">
+      <div className="flex flex-col items-center gap-5 px-6 py-12 text-center">
         {state.status === 'connecting' ? (
           <>
             <LoaderIcon className="size-10 animate-spin text-primary" />
-            <h1 className="text-xl font-semibold">Opening your exam…</h1>
+            <h1 className="text-xl font-semibold tracking-tight">Opening your exam…</h1>
           </>
         ) : state.status === 'error' ? (
           <>
-            <CircleAlertIcon className="size-10 text-destructive" />
+            <span className="grid size-14 place-items-center rounded-full bg-destructive/10 text-destructive"><CircleAlertIcon className="size-7" aria-hidden /></span>
             <div className="space-y-2">
-              <h1 className="text-xl font-semibold">{state.title}</h1>
+              <h1 className="text-xl font-semibold tracking-tight">{state.title}</h1>
               <p className="text-sm text-muted-foreground">{state.message}</p>
             </div>
           </>
         ) : (
           <>
-            <MonitorCheckIcon className="size-10 text-primary" />
+            <span className="grid size-14 place-items-center rounded-full bg-accent text-primary"><MonitorCheckIcon className="size-7" aria-hidden /></span>
             <div className="space-y-2">
-              <h1 className="text-xl font-semibold">Open your exam from the website</h1>
+              <h1 className="text-xl font-semibold tracking-tight">Open your exam from the website</h1>
               <p className="text-sm text-muted-foreground">{HOW_TO_OPEN}</p>
             </div>
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }

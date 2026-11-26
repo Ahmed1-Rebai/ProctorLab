@@ -46,7 +46,7 @@ export function ReviewPage() {
       />
 
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <h2 className="type-heading flex items-center gap-2">
           Hidden tests
           {grading?.status === 'GRADED' && <Badge variant="secondary" data-testid="review-tests">{grading.passed} of {grading.total} passed</Badge>}
           {grading?.status === 'QUEUED' && <Badge variant="outline">Being graded…</Badge>}
@@ -64,7 +64,7 @@ export function ReviewPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Code</h2>
+        <h2 className="type-heading">Code</h2>
         {review.filesAvailable
           ? <CodeReview files={review.files} />
           : <p className="text-sm text-muted-foreground">The files are available once the workspace was saved at the end of the exam.</p>}

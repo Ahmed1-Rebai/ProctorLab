@@ -5,16 +5,18 @@ import { downloadInvoice, useBillingOverview } from '@/api/queries'
 import { formatMoney } from '@/components/billing/QuoteSummary'
 import { formatDateTime } from '@/components/format'
 import { PageHeader } from '@/components/PageHeader'
+import { EmptyState } from '@proctorlab/ui/components/EmptyState'
 import { ProblemMessage } from '@proctorlab/ui/components/ProblemMessage'
+import { Stat, StatRow } from '@proctorlab/ui/components/Stat'
 import { Badge } from '@proctorlab/ui/components/badge'
 import { Button } from '@proctorlab/ui/components/button'
 import { Skeleton } from '@proctorlab/ui/components/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@proctorlab/ui/components/table'
 
-const STATUS: Record<string, { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' }> = {
-  SUCCEEDED: { label: 'Paid', variant: 'secondary' },
+const STATUS: Record<string, { label: string; variant: 'success' | 'warning' | 'outline' | 'destructive' }> = {
+  SUCCEEDED: { label: 'Paid', variant: 'success' },
   PENDING: { label: 'Not finished', variant: 'outline' },
-  REQUIRES_ACTION: { label: 'Waiting for the bank', variant: 'outline' },
+  REQUIRES_ACTION: { label: 'Waiting for the bank', variant: 'warning' },
   FAILED: { label: 'Declined', variant: 'destructive' },
 }
 
@@ -32,31 +34,18 @@ export function BillingPage() {
         : `${billing.organization} pays per session, before it opens. Invoices go to ${billing.billingEmail ?? 'the owner'}.`}
         actions={<Button asChild variant="outline"><a href="/pricing" target="_blank" rel="noreferrer">See the prices</a></Button>} />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border bg-card p-5 shadow-sheet">
-          <p className="text-sm text-muted-foreground">Plan</p>
-          <p className="mt-1 text-lg font-semibold">{contract ? 'Contract' : 'Pay per session'}</p>
-        </div>
-        <div className="rounded-xl border bg-card p-5 shadow-sheet">
-          <p className="text-sm text-muted-foreground">Paid so far</p>
-          <p className="mt-1 text-lg font-semibold tabular-nums">{formatMoney(paid, billing.currency)}</p>
-        </div>
-        <div className="rounded-xl border bg-card p-5 shadow-sheet">
-          <p className="text-sm text-muted-foreground">Invoices</p>
-          <p className="mt-1 text-lg font-semibold tabular-nums">{billing.payments.filter((p) => p.invoiceNumber).length}</p>
-        </div>
-      </div>
+      <StatRow>
+        <Stat label="Plan" value={<span className="text-xl">{contract ? 'Contract' : 'Pay per session'}</span>} />
+        <Stat label="Paid so far" value={formatMoney(paid, billing.currency)} />
+        <Stat label="Invoices" value={billing.payments.filter((p) => p.invoiceNumber).length} />
+      </StatRow>
 
       {billing.payments.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-6 py-14 text-center">
-          <ReceiptTextIcon className="size-8 text-muted-foreground" />
-          <p className="font-medium">No payments yet</p>
-          <p className="max-w-md text-sm text-muted-foreground">
-            Schedule a session and invite its candidates: its page then shows what it costs, and the payment.
-          </p>
-        </div>
+        <EmptyState icon={ReceiptTextIcon} title="No payments yet">
+          Schedule a session and invite its candidates: its page then shows what it costs, and the payment.
+        </EmptyState>
       ) : (
-        <div className="overflow-hidden rounded-xl border bg-card shadow-sheet">
+        <div className="sheet overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow>

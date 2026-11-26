@@ -49,7 +49,7 @@ export function OnboardingPage({ me }: { me: Me }) {
       </header>
       <main className="mx-auto max-w-3xl space-y-10 px-6 pb-16">
         <div className="space-y-2">
-          <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em]">Welcome{me.name ? `, ${me.name.split(' ')[0]}` : ''}</h1>
+          <h1 className="type-title">Welcome{me.name ? `, ${me.name.split(' ')[0]}` : ''}</h1>
           <p className="text-muted-foreground">One step left: tell us who you run exams for.</p>
         </div>
         {isPending ? <Skeleton className="h-96 w-full rounded-xl" /> : error ? <ProblemMessage error={error} /> : (
@@ -79,7 +79,7 @@ function Invitations({ state }: { state: OnboardingState }) {
   const enter = useEnter()
   return (
     <section className="space-y-3" aria-labelledby="invited">
-      <h2 id="invited" className="text-lg font-semibold">You are invited</h2>
+      <h2 id="invited" className="type-heading">You are invited</h2>
       {state.invitations.map((invitation) => (
         <div key={invitation.organizationId} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5 shadow-sheet">
           <div className="min-w-0 space-y-1">
@@ -119,7 +119,7 @@ function CreateOrganization({ me, afterInvitations }: { me: Me; afterInvitations
 
   return (
     <section className="space-y-6" aria-labelledby="create">
-      <h2 id="create" className="text-lg font-semibold">{afterInvitations ? 'Or create your own organization' : 'Create your organization'}</h2>
+      <h2 id="create" className="type-heading">{afterInvitations ? 'Or create your own organization' : 'Create your organization'}</h2>
       <div role="radiogroup" aria-label="Kind of organization" className="grid gap-3 sm:grid-cols-2">
         {TYPES.map(({ type: value, icon: Icon, title, text }) => (
           <button key={value} type="button" role="radio" aria-checked={type === value} onClick={() => setType(value)}

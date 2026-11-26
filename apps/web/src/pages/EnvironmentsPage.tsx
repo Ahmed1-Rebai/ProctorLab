@@ -1,5 +1,5 @@
 import { Button } from '@proctorlab/ui/components/button'
-import { Card, CardContent } from '@proctorlab/ui/components/card'
+import { EmptyState } from '@proctorlab/ui/components/EmptyState'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@proctorlab/ui/components/dialog'
 import { Input } from '@proctorlab/ui/components/input'
 import { Label } from '@proctorlab/ui/components/label'
@@ -11,7 +11,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useEnvironmentMutations, useEnvironments, useTemplates, type Template } from '@/api/queries'
 import { BuildStatus } from '@/components/environment/BuildStatus'
-import { formatDateTime } from '@/components/format'
+import { timeAgo } from '@/components/format'
 import { PageHeader } from '@/components/PageHeader'
 
 /** The institution's coding environments: a template, the teacher's files, and the images built from them. */
@@ -24,29 +24,30 @@ export function EnvironmentsPage() {
       <PageHeader title="Environments"
         description="The coding environment candidates get: VS Code in the browser, with the tools and libraries you choose, and no internet."
         actions={<NewEnvironment />} />
-      {isPending && <Skeleton className="h-32 w-full" />}
+      {isPending && <Skeleton className="h-32 w-full rounded-xl" />}
       {error && <ProblemMessage error={error} />}
       {environments?.length === 0 && (
-        <p className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">No environment yet. Create one from a template.</p>
+        <EmptyState icon={BoxIcon} title="No environment yet" action={<NewEnvironment />}>
+          Create one from a template, add your project's files, then build it. A coding task then opens it for each candidate.
+        </EmptyState>
       )}
-      <ul className="grid gap-3 md:grid-cols-2">
-        {environments?.map((environment) => (
-          <li key={environment.id}>
-            <Link to={`/environments/${environment.id}`} className="block">
-              <Card className="shadow-sheet transition-colors hover:bg-accent/50">
-                <CardContent className="flex items-start gap-3">
-                  <BoxIcon className="mt-0.5 size-5 shrink-0 text-primary" />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="truncate font-medium">{environment.name}</p>
-                    <p className="text-xs text-muted-foreground">{label(environment.template)} · edited {formatDateTime(environment.updatedAt)}</p>
-                  </div>
-                  <BuildStatus build={environment.latestBuild} />
-                </CardContent>
-              </Card>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {environments && environments.length > 0 && (
+        <ul className="sheet divide-y overflow-hidden">
+          {environments.map((environment) => (
+            <li key={environment.id}>
+              <Link to={`/environments/${environment.id}`} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 transition-colors hover:bg-accent/50">
+                <BoxIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                <span className="min-w-40 flex-1">
+                  <span className="block truncate font-medium">{environment.name}</span>
+                  <span className="block text-sm text-muted-foreground">{label(environment.template)}</span>
+                </span>
+                <span className="hidden text-sm text-muted-foreground sm:block">edited {timeAgo(environment.updatedAt)}</span>
+                <BuildStatus build={environment.latestBuild} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

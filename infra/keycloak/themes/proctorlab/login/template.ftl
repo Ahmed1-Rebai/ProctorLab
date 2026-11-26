@@ -11,10 +11,24 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
+    <script>
+        // The person's light or dark choice from the app (?pl_theme= on the sign-in redirect), kept on this origin for the
+        // pages that follow (sign-up, password reset, the email link), and applied before anything is drawn.
+        (function () {
+            var key = "proctorlab-theme";
+            try {
+                var asked = new URLSearchParams(location.search).get("pl_theme");
+                if (asked === "light" || asked === "dark") localStorage.setItem(key, asked);
+                else if (asked === "system") localStorage.removeItem(key);
+                var chosen = localStorage.getItem(key);
+                if (chosen === "light" || chosen === "dark") document.documentElement.setAttribute("data-theme", chosen);
+            } catch (e) { /* no storage: the system's setting decides */ }
+        })();
+    </script>
     <meta name="robots" content="noindex, nofollow">
     <title>${title!msg("loginTitle")}</title>
     <link rel="icon" type="image/svg+xml" href="${url.resourcesPath}/img/favicon.svg">
-    <link rel="preload" href="${url.resourcesPath}/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="${url.resourcesPath}/fonts/ibm-plex-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <#if properties.styles?has_content>
         <#list properties.styles?split(' ') as style>
             <link href="${url.resourcesPath}/${style}" rel="stylesheet">
@@ -55,31 +69,53 @@
 
 <body class="${properties.kcBodyClass!} ${bodyClass}" data-page-id="login-${pageId}">
 <div class="${properties.kcLoginClass!}">
-    <aside class="pl-brand" aria-hidden="true">
-        <img class="pl-brand-logo" src="${url.resourcesPath}/img/logo-on-dark.svg" alt="">
-        <div class="pl-brand-body">
-            <p class="pl-brand-claim">Proctored exams in real development environments.</p>
-            <ul class="pl-brand-points">
-                <li>
-                    <span class="pl-brand-icon"><svg viewBox="0 0 24 24"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg></span>
-                    <span><strong>Real projects, not puzzles</strong>Each candidate codes in their own VS Code, built from your environment, with no internet.</span>
-                </li>
-                <li>
-                    <span class="pl-brand-icon"><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/></svg></span>
-                    <span><strong>Identity, room and screen checked</strong>A live selfie and ID on the phone, then camera, screens and programs watched on the candidate's computer.</span>
-                </li>
-                <li>
-                    <span class="pl-brand-icon"><svg viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg></span>
-                    <span><strong>Graded, then certified</strong>Hidden tests grade every submission; passing candidates get a certificate anyone can verify.</span>
-                </li>
-            </ul>
-        </div>
-        <p class="pl-brand-foot">For universities, hiring teams, certification centres and trainers.</p>
+    <#-- The logo leads back to the welcome page: the web client's Home URL in Keycloak (baseUrl in realm-export.json). -->
+    <#assign home = (client.baseUrl)!"">
+    <aside class="pl-brand">
+        <#if home?has_content>
+            <a class="pl-brand-home" href="${home}" aria-label="ProctorLab home"><img class="pl-brand-logo" src="${url.resourcesPath}/img/logo-on-dark.svg" alt=""></a>
+        <#else>
+            <img class="pl-brand-logo" src="${url.resourcesPath}/img/logo-on-dark.svg" alt="">
+        </#if>
+        <p class="pl-brand-claim">Coding exams in a real editor, watched as they happen.</p>
+        <#-- The product itself: the candidate's exam (a real screenshot), tilted, with what happens around it. -->
+        <figure class="pl-stage" aria-hidden="true">
+            <div class="pl-stage-plane">
+                <div class="pl-window">
+                    <div class="pl-window-bar"><span></span><span></span><span></span><em>Candidate: the exam</em></div>
+                    <img class="pl-only-light" src="${url.resourcesPath}/img/exam-light.webp" alt="" width="2160" height="1350" loading="lazy">
+                    <img class="pl-only-dark" src="${url.resourcesPath}/img/exam-dark.webp" alt="" width="2160" height="1350" loading="lazy">
+                </div>
+                <div class="pl-chip pl-chip-timer"><span class="pl-chip-icon pl-icon pl-icon-clock"></span>01:24:09</div>
+                <div class="pl-chip pl-chip-checkin"><span class="pl-chip-dot"></span><span><strong>Check-in approved</strong>Selfie, document and room</span></div>
+                <div class="pl-chip pl-chip-score">
+                    <img class="pl-only-light" src="${url.resourcesPath}/img/score-light.webp" alt="" width="1140" height="930" loading="lazy">
+                    <img class="pl-only-dark" src="${url.resourcesPath}/img/score-dark.webp" alt="" width="1140" height="930" loading="lazy">
+                </div>
+            </div>
+        </figure>
+        <ul class="pl-brand-facts" aria-hidden="true">
+            <li>Offline VS Code for each candidate</li>
+            <li>Identity and room checked on the phone</li>
+            <li>Graded by hidden tests, certified</li>
+        </ul>
     </aside>
 
     <main class="pl-main">
         <div class="${properties.kcFormCardClass!}">
-            <img class="pl-card-logo" src="${url.resourcesPath}/img/logo.svg" alt="ProctorLab">
+            <#if home?has_content>
+                <a class="pl-card-home" href="${home}" aria-label="ProctorLab home"><img class="pl-card-logo" src="${url.resourcesPath}/img/logo.svg" alt=""></a>
+            <#else>
+                <img class="pl-card-logo" src="${url.resourcesPath}/img/logo.svg" alt="ProctorLab">
+            </#if>
+            <#-- Sign in and create an account are two sides of one door: a switch between them, on those two pages. -->
+            <#if (pageId == "login.ftl" || pageId == "login" || pageId == "register.ftl" || pageId == "register") && realm.registrationAllowed>
+                <#assign onRegister = pageId?starts_with("register")>
+                <nav class="pl-switch" aria-label="Sign in or create an account">
+                    <a href="${url.loginUrl}" <#if !onRegister>aria-current="page"</#if>>Sign in</a>
+                    <a href="${url.registrationUrl}" <#if onRegister>aria-current="page"</#if>>Create an account</a>
+                </nav>
+            </#if>
             <header class="${properties.kcFormHeaderClass!}">
                 <#if !(auth?has_content && auth.showUsername() && !auth.showResetCredentials())>
                     <h1 id="kc-page-title"><#nested "header"></h1>
@@ -132,7 +168,16 @@
             </div>
             <@loginFooter.content/>
         </div>
-        <p class="pl-legal">Taking an exam? Sign in with the email your invitation was sent to.</p>
+        <footer class="pl-legal">
+            <p>Taking an exam? Sign in with the email your invitation was sent to.</p>
+            <#if home?has_content>
+                <nav aria-label="ProctorLab">
+                    <a href="${home}">Home</a>
+                    <a href="${home}pricing">Pricing</a>
+                    <a href="${home}verify">Verify a certificate</a>
+                </nav>
+            </#if>
+        </footer>
     </main>
 </div>
 </body>

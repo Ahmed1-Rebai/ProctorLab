@@ -84,8 +84,8 @@ export function CheckedPhoto({ src, boxes, alt }: { src: string; boxes: (Box & {
           className={cn('absolute rounded-md border-2', box.failed ? 'border-destructive' : 'border-warning')}
           style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.width * 100}%`, height: `${box.height * 100}%` }}
         >
-          <span className={cn('absolute -top-6 left-0 rounded px-1.5 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap text-white',
-            box.failed ? 'bg-destructive' : 'bg-warning text-black')}>
+          <span className={cn('absolute -top-6 left-0 rounded px-1.5 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap text-primary-foreground',
+            box.failed ? 'bg-destructive' : 'bg-warning')}>
             {box.label}
           </span>
         </span>

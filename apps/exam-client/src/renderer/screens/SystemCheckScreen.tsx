@@ -51,14 +51,14 @@ export function SystemCheckScreen({ onStarted }: { onStarted: (attemptId: string
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-sm text-muted-foreground">{candidateName} · {candidateEmail}</p>
-          <h1 className="text-2xl font-semibold">{session.title}</h1>
+          <p className="text-sm text-muted-foreground">{candidateName}, {candidateEmail}</p>
+          <h1 className="type-title">{session.title}</h1>
           <p className="text-sm text-muted-foreground">
-            {formatDuration(session.durationMinutes)} · {plural(session.questionCount, 'question')} · open until {formatDateTime(session.endsAt)}
+            {formatDuration(session.durationMinutes)}, {plural(session.questionCount, 'question')}, open until {formatDateTime(session.endsAt)}
           </p>
         </div>
-        {session.attemptStatus === 'IN_PROGRESS' && <Badge variant="secondary">Started: your timer is running</Badge>}
-        {session.attemptStatus === 'CHECKING_IN' && <Badge variant="secondary">Check-in started</Badge>}
+        {session.attemptStatus === 'IN_PROGRESS' && <Badge variant="warning">Started: your time is running</Badge>}
+        {session.attemptStatus === 'CHECKING_IN' && <Badge variant="info">Check-in started</Badge>}
       </div>
 
       <div className="grid gap-6 md:grid-cols-[1fr_320px]">
@@ -71,14 +71,14 @@ export function SystemCheckScreen({ onStarted }: { onStarted: (attemptId: string
               </div>
               {items && (
                 ready ? (
-                  <Badge variant="secondary" className="border-success/30 bg-success/10 text-success gap-1">
-                    <ShieldCheckIcon className="size-3.5" />
+                  <Badge variant="success">
+                    <ShieldCheckIcon />
                     All {items.length} checks passed
                   </Badge>
                 ) : (
-                  <Badge variant="outline" className="border-destructive/30 bg-destructive/10 text-destructive gap-1">
-                    <ShieldAlertIcon className="size-3.5" />
-                    Action required ({items.filter(i => !i.ok).length})
+                  <Badge variant="destructive">
+                    <ShieldAlertIcon />
+                    {items.filter((i) => !i.ok).length} to fix
                   </Badge>
                 )
               )}
@@ -108,7 +108,7 @@ export function SystemCheckScreen({ onStarted }: { onStarted: (attemptId: string
       </div>
 
       {session.sessionStatus !== 'OPEN' ? (
-        <p className="rounded-xl border bg-card p-4 text-sm">
+        <p className="sheet p-4 text-[0.9375rem]">
           {session.sessionStatus === 'SCHEDULED'
             ? `This session opens at ${formatDateTime(session.startsAt)}. Keep this window open.`
             : 'This session is closed.'}
@@ -153,11 +153,11 @@ function CheckRow({ item }: { item: CheckItem }) {
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="font-medium text-sm">{item.label}</p>
-          <p className={cn('text-xs font-mono', item.ok ? 'text-muted-foreground' : 'font-medium text-destructive')}>
+          <p className={cn('text-sm', item.ok ? 'text-muted-foreground' : 'font-medium text-destructive')}>
             {item.found}
           </p>
         </div>
-        {!item.ok && <p className="text-xs text-destructive/90">{item.fix}</p>}
+        {!item.ok && <p className="text-sm text-destructive">{item.fix}</p>}
       </div>
     </li>
   )
@@ -192,10 +192,10 @@ function StartPanel({ ready, report, onStarted }: { ready: boolean; report: Devi
   return (
     <Card>
       <CardContent>
-        <div className="flex items-center gap-1.5 pb-3 text-xs text-muted-foreground">
-          <LockIcon className="size-3.5 text-success" />
-          <span>Kiosk Lockdown Active · Anti-Tamper Telemetry Online</span>
-        </div>
+        <p className="flex items-center gap-2 pb-4 text-sm text-muted-foreground">
+          <LockIcon className="size-4 shrink-0 text-primary" aria-hidden />
+          From the start to the end of the exam, this window stays in front and your computer is checked.
+        </p>
         <form onSubmit={submit} className="flex flex-wrap items-end gap-4">
           <div className="min-w-56 flex-1 space-y-2">
             <Label htmlFor="access-code">Access code</Label>

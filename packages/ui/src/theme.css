@@ -2,8 +2,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/ibm-plex-sans";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+@import "@fontsource/ibm-plex-mono/latin-600.css";
 
 /* Tailwind scans each app's own folder; the shared components live here. */
 @source "./";
@@ -11,16 +13,24 @@
 /* Dark mode is the .dark class on <html>: chosen by the person (light, dark) or following the system (lib/color-scheme.ts). */
 @custom-variant dark (&:is(.dark *));
 
-/* shadcn/ui tokens, tinted with the ProctorLab logo palette (navy #11234A, blue #0A5EF8). */
 /*
- * ProctorLab palette, from the logo (navy #11234A, signal blue #0A5EF8).
- * Light: exam paper — a cool off-white page, white sheets, navy ink.
- * Dark: night navy, never a neutral black, so the brand stays recognisable in both.
+ * ProctorLab design tokens (shadcn/ui names), from the logo: ink navy #11234A and signal blue #0A5EF8.
+ *
+ * The desk and the paper. The page is a cool off-white desk; what people read and fill in lies on white sheets
+ * (--card) with a hairline edge. Dark is night navy, never a neutral black, so the brand stays recognisable.
  * The sidebar is navy in both themes: the one strong surface of the app.
+ *
+ * Signal blue is for the one main action of a screen and for "you are here". Green, amber and red mean
+ * what they mean to a proctor (fine, look, act) and nothing else; each is dark enough to be read as text
+ * on a sheet (4.5:1), so a state is never carried by a background alone.
+ *
+ * Type is IBM Plex: a sans drawn for dense screens, plain enough to disappear behind an exam question, and its
+ * mono for what is read character by character (an access code read aloud across a room, a timer, code), where
+ * the dotted zero cannot be taken for an O.
  */
 :root {
   color-scheme: light;
-  --background: oklch(0.982 0.004 264.5);
+  --background: oklch(0.975 0.006 264.5);
   --foreground: oklch(0.255 0.07 264);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.255 0.07 264);
@@ -28,17 +38,17 @@
   --popover-foreground: oklch(0.255 0.07 264);
   --primary: oklch(0.543 0.241 261.9);
   --primary-foreground: oklch(0.99 0.004 264);
-  --secondary: oklch(0.958 0.01 262);
+  --secondary: oklch(0.955 0.011 262);
   --secondary-foreground: oklch(0.255 0.07 264);
-  --muted: oklch(0.958 0.01 262);
-  --muted-foreground: oklch(0.49 0.04 265);
-  --accent: oklch(0.948 0.026 264.5);
+  --muted: oklch(0.955 0.011 262);
+  --muted-foreground: oklch(0.47 0.045 265);
+  --accent: oklch(0.945 0.028 264.5);
   --accent-foreground: oklch(0.255 0.07 264);
-  --destructive: oklch(0.567 0.215 27);
-  --success: oklch(0.56 0.13 158);
-  --warning: oklch(0.72 0.15 75);
-  --border: oklch(0.912 0.014 263);
-  --input: oklch(0.89 0.018 263);
+  --destructive: oklch(0.55 0.215 27);
+  --success: oklch(0.5 0.125 158);
+  --warning: oklch(0.52 0.125 62);
+  --border: oklch(0.905 0.016 263);
+  --input: oklch(0.66 0.035 263);
   --ring: oklch(0.543 0.241 261.9);
   --chart-1: oklch(0.543 0.241 261.9);
   --chart-2: oklch(0.693 0.162 259);
@@ -46,16 +56,18 @@
   --chart-4: oklch(0.72 0.12 200);
   --chart-5: oklch(0.8 0.1 90);
   --radius: 0.625rem;
-  --shadow-sheet: 0 1px 2px oklch(0.255 0.07 264 / 6%), 0 0 0 1px oklch(0.255 0.07 264 / 6%);
+  /* A sheet on the desk: a hairline edge and almost no lift. Raised: menus and dialogs, above the sheets. */
+  --shadow-sheet: 0 1px 2px oklch(0.255 0.07 264 / 5%), 0 0 0 1px oklch(0.255 0.07 264 / 7%);
+  --shadow-raised: 0 0 0 1px oklch(0.255 0.07 264 / 8%), 0 8px 24px -6px oklch(0.255 0.07 264 / 16%), 0 2px 6px -2px oklch(0.255 0.07 264 / 10%);
   --sidebar: oklch(0.225 0.072 264.5);
   --sidebar-foreground: oklch(0.86 0.025 264);
-  --sidebar-primary: oklch(0.62 0.21 261);
+  --sidebar-primary: oklch(0.57 0.225 261.5);
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(0.29 0.075 264.5);
   --sidebar-accent-foreground: oklch(0.99 0 0);
   --sidebar-border: oklch(1 0 0 / 9%);
   --sidebar-ring: oklch(0.693 0.162 259);
-  --sidebar-muted: oklch(0.66 0.04 265);
+  --sidebar-muted: oklch(0.7 0.04 265);
 }
 
 .dark {
@@ -64,47 +76,49 @@
   --foreground: oklch(0.945 0.012 264.5);
   --card: oklch(0.214 0.052 265.5);
   --card-foreground: oklch(0.945 0.012 264.5);
-  --popover: oklch(0.235 0.056 265.5);
+  --popover: oklch(0.245 0.056 265.5);
   --popover-foreground: oklch(0.945 0.012 264.5);
-  --primary: oklch(0.67 0.18 259);
+  --primary: oklch(0.69 0.17 259);
   --primary-foreground: oklch(0.16 0.05 266);
   --secondary: oklch(0.262 0.058 265.5);
   --secondary-foreground: oklch(0.945 0.012 264.5);
   --muted: oklch(0.262 0.058 265.5);
-  --muted-foreground: oklch(0.73 0.035 265);
-  --accent: oklch(0.275 0.065 265);
+  --muted-foreground: oklch(0.74 0.035 265);
+  --accent: oklch(0.285 0.068 265);
   --accent-foreground: oklch(0.945 0.012 264.5);
-  --destructive: oklch(0.69 0.19 22);
-  --success: oklch(0.73 0.15 158);
-  --warning: oklch(0.8 0.14 78);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.67 0.18 259);
-  --chart-1: oklch(0.67 0.18 259);
+  --destructive: oklch(0.72 0.17 22);
+  --success: oklch(0.77 0.15 158);
+  --warning: oklch(0.82 0.14 78);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 36%);
+  --ring: oklch(0.69 0.17 259);
+  --chart-1: oklch(0.69 0.17 259);
   --chart-2: oklch(0.543 0.241 261.9);
   --chart-3: oklch(0.945 0.012 264.5);
   --chart-4: oklch(0.72 0.12 200);
   --chart-5: oklch(0.8 0.1 90);
-  --shadow-sheet: 0 0 0 1px oklch(1 0 0 / 7%);
+  --shadow-sheet: 0 0 0 1px oklch(1 0 0 / 8%);
+  --shadow-raised: 0 0 0 1px oklch(1 0 0 / 12%), 0 12px 32px -8px oklch(0.1 0.04 266 / 70%);
   --sidebar: oklch(0.145 0.042 266);
   --sidebar-foreground: oklch(0.84 0.025 264);
-  --sidebar-primary: oklch(0.67 0.18 259);
+  --sidebar-primary: oklch(0.69 0.17 259);
   --sidebar-primary-foreground: oklch(0.16 0.05 266);
   --sidebar-accent: oklch(0.22 0.055 265.5);
   --sidebar-accent-foreground: oklch(0.99 0 0);
   --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.67 0.18 259);
-  --sidebar-muted: oklch(0.62 0.035 265);
+  --sidebar-ring: oklch(0.69 0.17 259);
+  --sidebar-muted: oklch(0.68 0.035 265);
 }
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: 'Geist Variable', sans-serif;
+  --font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
   /* Only for what is read character by character: access codes, timers, code. */
-  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --color-warning: var(--warning);
   --color-sidebar-muted: var(--sidebar-muted);
   --shadow-sheet: var(--shadow-sheet);
+  --shadow-raised: var(--shadow-raised);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -155,15 +169,59 @@
   }
   html {
     @apply font-sans;
-    font-feature-settings: "ss01", "cv11";
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
   h1, h2, h3 {
     text-wrap: balance;
   }
+  p {
+    text-wrap: pretty;
+  }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }
+}
+
+/*
+ * The type scale: four voices, used by name so that a page title is the same size on every page.
+ *   type-title    the one h1 of a page
+ *   type-heading  a section of the page (h2)
+ *   type-label    the name of a figure or a column: small, quiet, never capitals
+ *   type-figure   a number that is read at a glance (a count, a score, a price)
+ */
+@utility type-title {
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+@utility type-heading {
+  font-size: 1.125rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+@utility type-label {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+@utility type-figure {
+  font-size: 1.625rem;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A white sheet lying on the desk: tables, lists, forms. */
+@utility sheet {
+  border-radius: var(--radius-xl);
+  background-color: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow-sheet);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -171,34 +229,4 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-@keyframes workflowFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.995);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes microPulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.04);
-    opacity: 0.85;
-  }
-}
-
-.animate-workflow-fade {
-  animation: workflowFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-micro-pulse {
-  animation: microPulse 2.5s ease-in-out infinite;
 }

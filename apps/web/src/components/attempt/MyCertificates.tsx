@@ -21,10 +21,10 @@ export function MyCertificates() {
   if (!certificates?.length) return null
   return (
     <section className="space-y-4" aria-labelledby="my-certificates">
-      <h2 id="my-certificates" className="text-lg font-semibold tracking-tight">Your certificates</h2>
+      <h2 id="my-certificates" className="type-heading">Your certificates</h2>
       <ul className="grid gap-4 md:grid-cols-2">
         {certificates.map((c) => (
-          <li key={c.code} className="relative overflow-hidden rounded-xl border bg-card p-5 shadow-sheet">
+          <li key={c.code} className="sheet relative overflow-hidden p-5">
             <span className="absolute inset-y-0 left-0 w-1.5 bg-sidebar" aria-hidden="true" />
             <div className="flex items-start gap-4">
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><AwardIcon className="size-5" /></span>

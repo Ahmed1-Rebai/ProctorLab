@@ -34,7 +34,7 @@ export function OpenInSecureClient({ session }: { session: MySession }) {
   const resuming = session.attemptStatus === 'IN_PROGRESS'
   return (
     <>
-      <Button onClick={openClient}>
+      <Button size="lg" onClick={openClient}>
         <MonitorCheckIcon /> {resuming ? 'Continue in Secure Client' : 'Open in Secure Client'}
       </Button>
       <Dialog open={open} onOpenChange={(value) => { setOpen(value); if (!value) launch.reset() }}>

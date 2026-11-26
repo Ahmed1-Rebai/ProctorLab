@@ -1,11 +1,13 @@
 import { createApiClient, unwrap, type Schemas } from '@proctorlab/api-client'
-import { CheckIcon } from 'lucide-react'
+import { CheckIcon, MinusIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { formatMoney, QuoteSummary, type Quote } from '@/components/billing/QuoteSummary'
 import { Logo } from '@proctorlab/ui/brand/Logo'
 import { Button } from '@proctorlab/ui/components/button'
+import { Input } from '@proctorlab/ui/components/input'
 import { Skeleton } from '@proctorlab/ui/components/skeleton'
 import { ThemeToggle } from '@proctorlab/ui/components/ThemeToggle'
+import { formatDuration } from '@proctorlab/ui/lib/format'
 import { cn } from '@proctorlab/ui/lib/utils'
 
 type PriceList = Schemas['PriceListView']
@@ -15,6 +17,12 @@ const api = createApiClient({ baseUrl: window.location.origin })
 
 const DURATIONS = [30, 60, 90, 120, 180, 240]
 
+/** What the server prices: from 5 minutes to 10 hours, from 1 to 100 000 candidates. */
+const MAX_MINUTES = 600
+const MAX_CANDIDATES = 100_000
+/** The slider covers the usual sizes; a larger session is typed in. */
+const SLIDER_MAX = 500
+
 /**
  * The public pricing page (/pricing): how a session's price is made (the coding environment's measured memory, the time
  * allowed, the candidates), and a calculator that asks the server, so that it shows exactly what will be charged.
@@ -23,7 +31,11 @@ export function PricingApp() {
   const [prices, setPrices] = useState<PriceList>()
   const [workload, setWorkload] = useState('JAVA_MAVEN')
   const [duration, setDuration] = useState(120)
+  const [customDuration, setCustomDuration] = useState(false)
   const [candidates, setCandidates] = useState(40)
+  // The number as typed, so that the field can be empty while someone types; the price uses the last valid one.
+  const [typedCandidates, setTypedCandidates] = useState('40')
+  const step = prices?.durationStepMinutes ?? 15
   const [secureClient, setSecureClient] = useState(true)
   const [quote, setQuote] = useState<Quote>()
 
@@ -39,6 +51,12 @@ export function PricingApp() {
     }, 150)
     return () => clearTimeout(timer)
   }, [workload, duration, candidates, secureClient])
+
+  function chooseCandidates(value: number) {
+    const clamped = Math.min(MAX_CANDIDATES, Math.max(1, Math.round(value)))
+    setCandidates(clamped)
+    setTypedCandidates(String(clamped))
+  }
 
   return (
     <div className="min-h-svh bg-background">
@@ -85,25 +103,58 @@ export function PricingApp() {
 
             <fieldset className="space-y-3">
               <legend className="text-sm font-semibold">Time allowed</legend>
-              <div className="flex flex-wrap gap-2" role="radiogroup">
-                {DURATIONS.map((d) => (
-                  <button key={d} type="button" role="radio" aria-checked={duration === d} onClick={() => setDuration(d)}
-                    className={cn('rounded-full border px-4 py-1.5 text-sm tabular-nums', duration === d ? 'border-primary bg-primary text-primary-foreground' : 'hover:border-primary/50')}>
-                    {d < 60 ? `${d} min` : `${d / 60} h${d % 60 ? ` ${d % 60}` : ''}`}
-                  </button>
-                ))}
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Time allowed">
+                {DURATIONS.map((d) => {
+                  const selected = !customDuration && duration === d
+                  return (
+                    <button key={d} type="button" role="radio" aria-checked={selected} onClick={() => { setCustomDuration(false); setDuration(d) }}
+                      className={cn('rounded-full border px-4 py-1.5 text-sm tabular-nums transition-colors',
+                        selected ? 'border-primary bg-primary text-primary-foreground' : 'hover:border-primary/50')}>
+                      {formatDuration(d)}
+                    </button>
+                  )
+                })}
+                <button type="button" role="radio" aria-checked={customDuration} onClick={() => setCustomDuration(true)}
+                  className={cn('rounded-full border px-4 py-1.5 text-sm transition-colors',
+                    customDuration ? 'border-primary bg-primary text-primary-foreground' : 'border-dashed hover:border-primary/50')}>
+                  Custom
+                </button>
               </div>
+              {customDuration && (
+                <div className="flex flex-wrap items-center gap-4 rounded-xl bg-muted/60 p-3">
+                  <div className="flex items-center gap-1">
+                    <Button type="button" variant="outline" size="icon" aria-label={`${step} minutes less`}
+                      disabled={duration <= step} onClick={() => setDuration((d) => Math.max(step, d - step))}>
+                      <MinusIcon />
+                    </Button>
+                    <output aria-live="polite" className="min-w-28 text-center text-lg font-semibold tabular-nums">{formatDuration(duration)}</output>
+                    <Button type="button" variant="outline" size="icon" aria-label={`${step} minutes more`}
+                      disabled={duration + step > MAX_MINUTES} onClick={() => setDuration((d) => Math.min(MAX_MINUTES, d + step))}>
+                      <PlusIcon />
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">In steps of {step} minutes, up to {MAX_MINUTES / 60} hours.</p>
+                </div>
+              )}
             </fieldset>
 
             <fieldset className="space-y-3">
-              <legend className="flex w-full items-baseline justify-between text-sm font-semibold">
-                <span>Candidates</span>
-                <span className="text-2xl font-semibold tabular-nums">{candidates}</span>
+              <legend className="flex w-full items-center justify-between gap-4 text-sm font-semibold">
+                <label htmlFor="candidates">Candidates</label>
+                <Input id="candidates" type="number" inputMode="numeric" min={1} max={MAX_CANDIDATES} value={typedCandidates}
+                  onChange={(e) => {
+                    setTypedCandidates(e.target.value)
+                    const value = Number(e.target.value)
+                    if (e.target.value !== '' && Number.isFinite(value) && value >= 1) setCandidates(Math.min(MAX_CANDIDATES, Math.round(value)))
+                  }}
+                  onBlur={() => chooseCandidates(candidates)}
+                  className="h-11 w-32 text-right text-2xl font-semibold tabular-nums md:text-2xl" />
               </legend>
-              <input type="range" min={1} max={500} value={candidates} onChange={(e) => setCandidates(Number(e.target.value))}
+              <input type="range" min={1} max={SLIDER_MAX} value={Math.min(candidates, SLIDER_MAX)} onChange={(e) => chooseCandidates(Number(e.target.value))}
                 className="w-full accent-primary" aria-label="Candidates" />
               <p className="text-xs text-muted-foreground">
                 {prices?.discounts.map((d) => `${d.percent} % off from ${d.fromCandidates}`).join(', ')}.
+                {' '}More than {SLIDER_MAX}? Type the number, up to {MAX_CANDIDATES.toLocaleString('en')}.
               </p>
             </fieldset>
 
